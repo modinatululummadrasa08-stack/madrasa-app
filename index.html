@@ -26,7 +26,29 @@
 </head>
 <body class="bg-gray-100 text-gray-800">
 
-    <div class="flex h-screen overflow-hidden">
+    <!-- লগইন স্ক্রিন -->
+    <div id="loginScreen" class="fixed inset-0 z-[100] bg-emerald-900 flex items-center justify-center p-4">
+        <form id="loginForm" class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm space-y-4">
+            <div class="text-center">
+                <div class="text-4xl mb-2">🕌</div>
+                <h1 class="text-xl font-bold text-gray-800">মদিনাতুল উলুম মাদ্রাসা</h1>
+                <p class="text-sm text-gray-500">মাদ্রাসা ম্যানেজমেন্ট সিস্টেমে লগইন করুন</p>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold mb-1">ইমেইল</label>
+                <input id="loginEmail" type="email" required class="w-full border rounded-lg px-3 py-2 focus:outline-emerald-600" placeholder="আপনার ইমেইল">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold mb-1">পাসওয়ার্ড</label>
+                <input id="loginPassword" type="password" required class="w-full border rounded-lg px-3 py-2 focus:outline-emerald-600" placeholder="আপনার পাসওয়ার্ড">
+            </div>
+            <p id="loginError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+            <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>
+            <p class="text-xs text-center text-gray-400">শুধু অনুমতিপ্রাপ্ত ব্যবহারকারীদের জন্য</p>
+        </form>
+    </div>
+
+    <div id="appRoot" class="flex h-screen overflow-hidden hidden">
 
         <!-- মোবাইল ওভারলে -->
         <div id="sidebarOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden md:hidden" onclick="toggleSidebar()"></div>
@@ -239,6 +261,9 @@
                             <div class="py-2 text-sm text-gray-700">
                                 <button onclick="switchTab('profile'); toggleAdminMenu();" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-emerald-50 hover:text-emerald-700 transition-colors">
                                     <span class="mr-3 text-base">👤</span> Admin Profile
+                                </button>
+                                <button onclick="logoutUser()" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-red-50 hover:text-red-700 transition-colors">
+                                    <span class="mr-3 text-base">🚪</span> লগআউট
                                 </button>
                                 <div class="border-t border-gray-100 my-1"></div>
                                 <button onclick="switchTab('admin-users'); toggleAdminMenu();" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-emerald-50 hover:text-emerald-700 transition-colors">
@@ -836,6 +861,40 @@
         };
         if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
         const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // লগইন ছাড়া অ্যাপ দেখানো হবে না
+        auth.onAuthStateChanged(function (user) {
+            const loginScreen = document.getElementById('loginScreen');
+            const appRoot = document.getElementById('appRoot');
+            if (user) {
+                loginScreen.classList.add('hidden');
+                appRoot.classList.remove('hidden');
+                loadStudents();
+            } else {
+                loginScreen.classList.remove('hidden');
+                appRoot.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+            errorEl.classList.add('hidden');
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (err) {
+                console.error(err);
+                errorEl.textContent = 'লগইন হয়নি। ইমেইল ও পাসওয়ার্ড ঠিক আছে কিনা দেখুন।';
+                errorEl.classList.remove('hidden');
+            }
+        });
+
+        function logoutUser() {
+            auth.signOut();
+        }
 
         async function handleFormSubmit(e, successMsg) {
             e.preventDefault();
@@ -891,7 +950,6 @@
                 listEl.textContent = 'তালিকা লোড করা যায়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।';
             }
         }
-        loadStudents();
 
         function toggleAdminMenu() {
             const menu = document.getElementById('adminDropdownMenu');

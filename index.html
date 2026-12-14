@@ -522,6 +522,7 @@
                 <div id="tab-student-profiles" class="space-y-4 tab-content hidden">
                     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                         <h3 class="text-lg font-bold text-gray-800 mb-4">সকল শিক্ষার্থীর তালিকা ও প্রোফাইল</h3>
+                        <div id="studentList" class="space-y-2 text-sm text-gray-600">তালিকা লোড হচ্ছে...</div>
                     </div>
                 </div>
 
@@ -778,6 +779,10 @@
                 dashBtn.className = "w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition";
             }
 
+            if (tabName === 'student-profiles' && typeof loadStudents === 'function') {
+                loadStudents();
+            }
+
             if (window.innerWidth < 768) {
                 toggleSidebar();
             }
@@ -820,14 +825,73 @@
             }
         });
 
-        function handleFormSubmit(e, successMsg) {
+        const firebaseConfig = {
+            apiKey: "AIzaSyBOHwF3PriNh6bTgK56uk6Lg_1kfakHn8g",
+            authDomain: "madrasa-management-app-c68da.firebaseapp.com",
+            projectId: "madrasa-management-app-c68da",
+            storageBucket: "madrasa-management-app-c68da.firebasestorage.app",
+            messagingSenderId: "352012911839",
+            appId: "1:352012911839:web:ca1e4312bb63e08b07956a",
+            measurementId: "G-LRNH83N7JD"
+        };
+        if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+        const db = firebase.firestore();
+
+        async function handleFormSubmit(e, successMsg) {
             e.preventDefault();
-            alert(successMsg);
-            e.target.reset();
+            const form = e.target;
+            const fields = {};
+            form.querySelectorAll('input, select, textarea').forEach(function (el, i) {
+                const labelEl = el.closest('div') ? el.closest('div').querySelector('label') : null;
+                const key = (labelEl ? labelEl.textContent.trim().replace(/[:：]$/, '') : '') || el.placeholder || ('field_' + i);
+                fields[key] = el.type === 'checkbox' ? el.checked : el.value;
+            });
+            try {
+                await db.collection('students').add({
+                    fields: fields,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                alert(successMsg);
+                form.reset();
+                loadStudents();
+            } catch (err) {
+                console.error(err);
+                alert('দুঃখিত, তথ্য সেভ হয়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।\n' + err.message);
+            }
         }
 
-        const firebaseConfig = { apiKey: "test", authDomain: "test", projectId: "test" };
-        if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+        async function loadStudents() {
+            const listEl = document.getElementById('studentList');
+            if (!listEl) return;
+            try {
+                const snap = await db.collection('students').orderBy('createdAt', 'desc').limit(100).get();
+                if (snap.empty) {
+                    listEl.textContent = 'এখনো কোনো শিক্ষার্থীর তথ্য সেভ হয়নি। ভর্তি ফরম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
+                    return;
+                }
+                listEl.innerHTML = '';
+                snap.forEach(function (doc) {
+                    const f = doc.data().fields || {};
+                    const name = f['নাম'] || f['শিক্ষার্থীর নাম'] || 'নাম দেওয়া হয়নি';
+                    const cls = f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || '';
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
+                    const left = document.createElement('span');
+                    left.className = 'font-semibold text-gray-800';
+                    left.textContent = name;
+                    const right = document.createElement('span');
+                    right.className = 'text-gray-500';
+                    right.textContent = cls;
+                    row.appendChild(left);
+                    row.appendChild(right);
+                    listEl.appendChild(row);
+                });
+            } catch (err) {
+                console.error(err);
+                listEl.textContent = 'তালিকা লোড করা যায়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।';
+            }
+        }
+        loadStudents();
 
         function toggleAdminMenu() {
             const menu = document.getElementById('adminDropdownMenu');

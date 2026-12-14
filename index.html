@@ -688,6 +688,14 @@
                         <h3 class="text-lg font-bold text-gray-800 mb-4">মাদ্রাসা প্রোফাইল ও সেটিংস</h3>
                     </div>
                 </div>
+                <div id="tab-coming-soon" class="space-y-4 tab-content hidden">
+                    <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm max-w-xl mx-auto text-center">
+                        <div class="text-5xl mb-4">🛠️</div>
+                        <h3 id="comingSoonTitle" class="text-xl font-bold text-gray-800 mb-2">শীঘ্রই আসছে</h3>
+                        <p class="text-gray-500 mb-6">এই অংশটির কাজ এখনো চলছে। খুব শীঘ্রই এখানে এই সুবিধাটি পাওয়া যাবে, ইনশাআল্লাহ।</p>
+                        <button onclick="switchTab('dashboard')" class="px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-medium shadow-sm transition hover:bg-emerald-800">ড্যাশবোর্ডে ফিরে যান</button>
+                    </div>
+                </div>
 
             </main>
         </div>
@@ -720,6 +728,40 @@
             const targetTab = document.getElementById('tab-' + tabName);
             if (targetTab) {
                 targetTab.classList.remove('hidden');
+            } else {
+                // পেজটি এখনো তৈরি না হলে ফাঁকা না দেখিয়ে "শীঘ্রই আসছে" পেজ দেখাও
+                const comingSoonTitles = {
+                    'student-idcard': 'আইডি কার্ড ও প্রশংসাপত্র',
+                    'ac-classes': 'শ্রেণি ও শাখা',
+                    'ac-routine': 'ক্লাস রুটিন',
+                    'ac-syllabus': 'সিলেবাস ও লেসন প্ল্যান',
+                    'ac-hifz': 'হিফজ ডায়েরি',
+                    'att-student': 'শিক্ষার্থী উপস্থিতি',
+                    'att-staff': 'শিক্ষক ও স্টাফ উপস্থিতি',
+                    'acc-dues': 'বকেয়া তালিকা ও নোটিশ',
+                    'acc-income-expense': 'আয়-ব্যয়',
+                    'acc-reports': 'ফাইন্যান্সিয়াল রিপোর্ট',
+                    'exam-setup': 'পরীক্ষা ব্যবস্থাপনা',
+                    'exam-marks': 'মার্কস ইনপুট',
+                    'exam-results': 'রেজাল্ট কার্ড ও মেরিট লিস্ট',
+                    'hr-directory': 'শিক্ষক ও স্টাফ তালিকা',
+                    'hr-payroll': 'বেতন ও পেরোল',
+                    'hr-leave': 'ছুটির আবেদন',
+                    'hostel-rooms': 'রুম ও সিট বুকিং',
+                    'hostel-meals': 'মেস ও মিল ট্র্যাকার',
+                    'module-library': 'লাইব্রেরি ম্যানেজমেন্ট',
+                    'module-feedback': 'অভিযোগ ও মতামত',
+                    'system-roles': 'ইউজার রোল ও পারমিশন',
+                    'system-app': 'অ্যাপ সেটিং'
+                };
+                const titleEl = document.getElementById('comingSoonTitle');
+                if (titleEl) {
+                    titleEl.textContent = (comingSoonTitles[tabName] || 'এই অংশটি') + ' — শীঘ্রই আসছে';
+                }
+                const comingSoonTab = document.getElementById('tab-coming-soon');
+                if (comingSoonTab) {
+                    comingSoonTab.classList.remove('hidden');
+                }
             }
 
             const navButtons = document.querySelectorAll('aside nav button');

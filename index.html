@@ -692,7 +692,12 @@
         }
 
         // ট্যাব সুইচিং ফাংশন
-        function switchTab(tabName) {
+        let currentTab = 'dashboard';
+        function switchTab(tabName, fromHistory) {
+            if (!fromHistory && tabName !== currentTab) {
+                history.pushState({ tab: tabName }, '', '#' + tabName);
+            }
+            currentTab = tabName;
             const tabs = document.querySelectorAll('.tab-content');
             tabs.forEach(tab => tab.classList.add('hidden'));
 
@@ -1133,6 +1138,13 @@
                 if (dy > 140 && sc2 && sc2.scrollTop === 0) location.reload();
             }, { passive: true });
         })();
+
+
+        window.addEventListener('popstate', function (e) {
+            var tab = (e.state && e.state.tab) || 'dashboard';
+            switchTab(tab, true);
+        });
+        history.replaceState({ tab: 'dashboard' }, '', '#dashboard');
 
         function toggleAdminMenu() {
             const menu = document.getElementById('adminDropdownMenu');

@@ -6,6 +6,7 @@
     <script>
         if (localStorage.getItem('desktopMode') === '1') {
             document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1280');
+            document.documentElement.classList.add('desktop-mode');
         }
         function toggleDesktopMode() {
             var on = localStorage.getItem('desktopMode') === '1';
@@ -32,6 +33,8 @@
         body {
             font-family: 'SolaimanLipi', sans-serif;
         }
+            .desktop-mode body { padding-top: 90px; }
+        .desktop-mode header { margin-top: 0; }
     </style>
 </head>
 <body class="bg-gray-100 text-gray-800">

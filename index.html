@@ -1304,7 +1304,7 @@
             if (m.special === 'reports') return renderReports(box);
             if (m.special === 'results') return renderResults(box);
             let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(m.title) + '</h3>';
-            html += '<form class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'' + key + '\')">';
+            html += '<form id="modform-' + key + '" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'' + key + '\')">';
             m.fields.forEach(function (f, i) {
                 const req = f[2] ? ' required' : '';
                 if (f[1] === 'select') {
@@ -1343,7 +1343,7 @@
                 }).filter(Boolean).join(' &nbsp;|&nbsp; ');
                 const labels = {name:'নাম', role:'পদবি', phone:'মোবাইল', subject:'বিষয়', address:'ঠিকানা', className:'শ্রেণি', date:'তারিখ', status:'অবস্থা', amount:'টাকা', title:'শিরোনাম'};
                 const fallback = Object.keys(r.data).filter(function(k){return k!=='createdAt' && typeof r.data[k]!=='object' && r.data[k]!=='';}).map(function(k){return '<span class="text-gray-400">'+esc(labels[k]||k)+':</span> <b class="text-gray-700">'+esc(r.data[k])+'</b>';}).join(' &nbsp;|&nbsp; ');
-                return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || fallback || 'তথ্য') + '</div><button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="shrink-0 text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button></div>';
+                return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || fallback || 'তথ্য') + '</div><button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="shrink-0 text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button></span></div>';
             }).join('');
         }
         async function saveModule(e, key) {
@@ -1355,12 +1355,27 @@
                 if (el) data[f[0]] = f[1] === 'number' ? Number(el.value || 0) : el.value;
             });
             try {
-                await db.collection(m.col).add(data);
+                if (e.target.dataset.editId) { delete data.createdAt; await db.collection(m.col).doc(e.target.dataset.editId).update(data); delete e.target.dataset.editId; }
+                else await db.collection(m.col).add(data);
                 e.target.reset();
                 loadModule(key);
                 if (key === 'hr-directory') updateDashboardStats();
             } catch (err) { alert('সংরক্ষণ হয়নি। ' + err.message); }
             return false;
+        }
+        function editModule(key, id) {
+            const m = MODULES[key];
+            const row = (modCache[key] || []).find(function (r) { return r.id === id; });
+            const form = document.getElementById('modform-' + key);
+            if (!row || !form) return;
+            const alias = { 'নাম':'name', 'পদবি':'role', 'মোবাইল নম্বর':'phone', 'বিষয়':'subject', 'ঠিকানা':'address' };
+            m.fields.forEach(function (f, i) {
+                const el = form.elements['f' + i];
+                if (el) el.value = row.data[f[0]] !== undefined ? row.data[f[0]] : (row.data[alias[f[0]]] || '');
+            });
+            form.dataset.editId = id;
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            alert('তথ্য ফর্মে বসিয়ে দিয়েছি। ঠিক করে "সংরক্ষণ করুন" চাপুন।');
         }
         async function deleteModule(key, id) {
             if (!confirm('এই তথ্যটি মুছে ফেলবেন?')) return;

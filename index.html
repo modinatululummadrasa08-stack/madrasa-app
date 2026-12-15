@@ -816,6 +816,12 @@
             }
         });
 
+        // আগেরবারের ইমেইল মনে রাখা (শুধু ইমেইল, পাসওয়ার্ড নয়)
+        try {
+            const savedEmail = localStorage.getItem('madrasaLoginEmail');
+            if (savedEmail) document.getElementById('loginEmail').value = savedEmail;
+        } catch (e) {}
+
         async function doLogin() {
             const email = document.getElementById('loginEmail').value.trim();
             const password = document.getElementById('loginPassword').value;
@@ -824,7 +830,10 @@
             const statusEl = document.getElementById('loginStatus');
             statusEl.textContent = 'লগইন হচ্ছে...';
             try {
+                // লগইনের আগেই স্থায়ীভাবে মনে রাখার ব্যবস্থা নিশ্চিত করা
+                try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
                 await auth.signInWithEmailAndPassword(email, password);
+                try { localStorage.setItem('madrasaLoginEmail', email); } catch (e) {}
                 statusEl.textContent = 'লগইন সফল, অ্যাপ খুলছে...';
             } catch (err) {
                 console.error(err);

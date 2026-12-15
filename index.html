@@ -930,9 +930,10 @@
                 }
                 listEl.innerHTML = '';
                 snap.forEach(function (doc) {
-                    const f = doc.data().fields || {};
-                    const name = f['নাম'] || f['শিক্ষার্থীর নাম'] || 'নাম দেওয়া হয়নি';
-                    const cls = f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || '';
+                    const data = doc.data();
+                    const f = data.fields || data;
+                    const name = f['নাম'] || f['শিক্ষার্থীর নাম'] || f.name || f.studentName || f.fullName || 'নাম দেওয়া হয়নি';
+                    const cls = f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || f.className || f.class || f.jamat || '';
                     const row = document.createElement('div');
                     row.className = 'flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
                     const left = document.createElement('span');

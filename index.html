@@ -312,8 +312,8 @@
                                     <div class="flex justify-between items-start">
                                         <div>
                                             <p class="text-xs text-gray-400 font-medium mb-1">মোট ছাত্র</p>
-                                            <h3 class="text-xl font-bold text-gray-800">১২৫</h3>
-                                            <p class="text-[10px] text-emerald-600 mt-1">[গত মাসে +৩০]</p>
+                                            <h3 id="totalStudents" class="text-xl font-bold text-gray-800">…</h3>
+                                            <p class="text-[10px] text-emerald-600 mt-1">Firestore থেকে সরাসরি</p>
                                         </div>
                                         <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
                                             <i class="fas fa-user-graduate"></i>
@@ -871,6 +871,7 @@
                 loginScreen.classList.add('hidden');
                 appRoot.classList.remove('hidden');
                 loadStudents();
+                updateDashboardStats();
             } else {
                 loginScreen.classList.remove('hidden');
                 appRoot.classList.add('hidden');
@@ -913,6 +914,7 @@
                 alert(successMsg);
                 form.reset();
                 loadStudents();
+                updateDashboardStats();
             } catch (err) {
                 console.error(err);
                 alert('দুঃখিত, তথ্য সেভ হয়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।\n' + err.message);
@@ -949,6 +951,19 @@
             } catch (err) {
                 console.error(err);
                 listEl.textContent = 'তালিকা লোড করা যায়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।';
+            }
+        }
+
+
+        async function updateDashboardStats() {
+            const el = document.getElementById('totalStudents');
+            if (!el) return;
+            try {
+                const snap = await db.collection('students').get();
+                el.textContent = String(snap.size).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
+            } catch (err) {
+                console.error(err);
+                el.textContent = '—';
             }
         }
 

@@ -64,6 +64,12 @@
         main, #mainScroll { background-image: radial-gradient(circle at 1px 1px, rgba(0,75,107,.10) 1px, transparent 0); background-size: 26px 26px; }
         #sidebar { background: linear-gradient(180deg,#ffffff 0%,#e0f2fe 55%,#d1fae5 100%) !important; }
         .bg-white.rounded-2xl, .bg-white.rounded-xl { background: linear-gradient(145deg,#ffffff,#f0fdf9) !important; border: 1px solid rgba(6,95,70,.12) !important; box-shadow: 0 8px 24px rgba(0,42,74,.08) !important; }
+    
+        @media (max-width: 767px) {
+            #tab-student-admission { margin-left: -0.75rem; margin-right: -0.75rem; }
+            #tab-student-admission input, #tab-student-admission select, #tab-student-admission textarea { width: 100% !important; padding: .8rem !important; }
+            #tab-student-admission .grid { grid-template-columns: 1fr !important; }
+        }
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -537,9 +543,9 @@
                 </div>
 
                 <div id="tab-student-admission" class="space-y-4 tab-content hidden">
-                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm max-w-2xl">
+                    <div class="bg-white p-3 md:p-6 rounded-2xl border border-gray-100 shadow-sm w-full">
                         <h3 class="text-lg font-bold text-gray-800 mb-4">নতুন শিক্ষার্থীর ভর্তি ফরম</h3>
-                        <div class="p-6 bg-white rounded-2xl shadow-md max-w-4xl mx-auto border-2 border-emerald-700">
+                        <div class="p-4 md:p-6 bg-white rounded-2xl shadow-md w-full border-2 border-emerald-700">
                             <div class="text-center border-b-2 border-emerald-700 pb-4 mb-6">
                                 <h1 class="text-2xl font-bold text-emerald-900">মদিনাতুল উলূম মাদ্রাসা বাঁশখালী</h1>
                                 <p class="text-sm font-semibold text-gray-700">হাজীগাঁও, পুকুড়িয়া, বাঁশখালী, চট্টগ্রাম।</p>

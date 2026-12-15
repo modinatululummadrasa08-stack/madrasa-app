@@ -45,6 +45,7 @@
             <p id="loginError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
             <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>
             <p class="text-xs text-center text-gray-400">শুধু অনুমতিপ্রাপ্ত ব্যবহারকারীদের জন্য</p>
+            <p id="loginStatus" class="text-xs text-center text-gray-400"></p>
         </form>
     </div>
 
@@ -821,11 +822,15 @@
             const password = document.getElementById('loginPassword').value;
             const errorEl = document.getElementById('loginError');
             errorEl.classList.add('hidden');
+            const statusEl = document.getElementById('loginStatus');
+            statusEl.textContent = 'লগইন হচ্ছে...';
             try {
                 await auth.signInWithEmailAndPassword(email, password);
+                statusEl.textContent = 'লগইন সফল, অ্যাপ খুলছে...';
             } catch (err) {
                 console.error(err);
-                errorEl.textContent = 'লগইন হয়নি। ইমেইল ও পাসওয়ার্ড ঠিক আছে কিনা দেখুন।';
+                statusEl.textContent = '';
+                errorEl.textContent = 'লগইন হয়নি। ইমেইল ও পাসওয়ার্ড ঠিক আছে কিনা দেখুন। (' + (err.code || err.message) + ')';
                 errorEl.classList.remove('hidden');
             }
         });

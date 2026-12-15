@@ -41,6 +41,10 @@
             <div>
                 <label class="block text-sm font-semibold mb-1">পাসওয়ার্ড</label>
                 <input id="loginPassword" type="password" required class="w-full border rounded-lg px-3 py-2 focus:outline-emerald-600" placeholder="আপনার পাসওয়ার্ড">
+                <label class="flex items-center gap-2 mt-2 text-sm text-gray-600 cursor-pointer">
+                    <input id="showPassword" type="checkbox" class="rounded text-emerald-700" onchange="document.getElementById('loginPassword').type = this.checked ? 'text' : 'password'">
+                    পাসওয়ার্ড দেখুন
+                </label>
             </div>
             <p id="loginError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
             <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>

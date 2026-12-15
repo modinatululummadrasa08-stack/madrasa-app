@@ -695,7 +695,7 @@
         let currentTab = 'dashboard';
         function switchTab(tabName, fromHistory) {
             if (!fromHistory && tabName !== currentTab) {
-                history.pushState({ tab: tabName }, '', '#' + tabName);
+                history.pushState({ tab: tabName }, '', '?tab=' + tabName);
             }
             currentTab = tabName;
             const tabs = document.querySelectorAll('.tab-content');
@@ -1144,7 +1144,7 @@
             var tab = (e.state && e.state.tab) || 'dashboard';
             switchTab(tab, true);
         });
-        history.replaceState({ tab: 'dashboard' }, '', '#dashboard');
+        history.replaceState({ tab: 'dashboard' }, '', '?tab=dashboard');
 
         function toggleAdminMenu() {
             const menu = document.getElementById('adminDropdownMenu');

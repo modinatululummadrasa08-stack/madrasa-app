@@ -1341,7 +1341,9 @@
                     const v = r.data[f[0]];
                     return (v === undefined || v === '') ? '' : '<span class="text-gray-400">' + esc(f[0]) + ':</span> <b class="text-gray-700">' + esc(v) + '</b>';
                 }).filter(Boolean).join(' &nbsp;|&nbsp; ');
-                return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || esc(JSON.stringify(r.data).slice(0, 120))) + '</div><button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="shrink-0 text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button></div>';
+                const labels = {name:'নাম', role:'পদবি', phone:'মোবাইল', subject:'বিষয়', address:'ঠিকানা', className:'শ্রেণি', date:'তারিখ', status:'অবস্থা', amount:'টাকা', title:'শিরোনাম'};
+                const fallback = Object.keys(r.data).filter(function(k){return k!=='createdAt' && typeof r.data[k]!=='object' && r.data[k]!=='';}).map(function(k){return '<span class="text-gray-400">'+esc(labels[k]||k)+':</span> <b class="text-gray-700">'+esc(r.data[k])+'</b>';}).join(' &nbsp;|&nbsp; ');
+                return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || fallback || 'তথ্য') + '</div><button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="shrink-0 text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button></div>';
             }).join('');
         }
         async function saveModule(e, key) {

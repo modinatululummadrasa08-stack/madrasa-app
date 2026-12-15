@@ -300,143 +300,47 @@
             <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 md:p-6 space-y-6">
                 
                 <!-- ১. ড্যাশবোর্ড প্যানেল -->
-                <div id="tab-dashboard" class="space-y-6 tab-content">   
-                    <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-md">
-                        <h1 id="disp-name" class="text-xl md:text-2xl font-bold">মদিনাতুল উলুম মাদ্রাসা বাঁশখালী</h1>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="lg:col-span-2 space-y-6">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-                                    <div class="flex justify-between items-start">
-                                        <div>
-                                            <p class="text-xs text-gray-400 font-medium mb-1">মোট ছাত্র</p>
-                                            <h3 id="totalStudents" class="text-xl font-bold text-gray-800">…</h3>
-                                            <p class="text-[10px] text-emerald-600 mt-1">Firestore থেকে সরাসরি</p>
-                                        </div>
-                                        <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
-                                            <i class="fas fa-user-graduate"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-                                    <div class="flex justify-between items-start">
-                                        <div>
-                                            <p class="text-xs text-gray-400 font-medium mb-1">আজকের উপস্থিতি</p>
-                                            <h3 class="text-xl font-bold text-gray-800">৯২%</h3>
-                                            <p class="text-[10px] text-blue-600 mt-1">[৯২% ছাত্র, ৯৮% শিক্ষক]</p>
-                                        </div>
-                                        <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
-                                            <i class="fas fa-id-badge"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-                                    <div class="flex justify-between items-start">
-                                        <div>
-                                            <p class="text-xs text-gray-400 font-medium mb-1">আবাসন উপস্থিতি</p>
-                                            <h3 class="text-xl font-bold text-gray-800">98%</h3>
-                                            <p class="text-[10px] text-rose-600 mt-1">[সিট খালি আছে +১৫]</p>
-                                        </div>
-                                        <div class="w-10 h-10 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center">
-                                            <i class="fas fa-building"></i>
-                                        </div>
-                                    </div>
-                                </div>
+                <div id="tab-dashboard" class="space-y-6 tab-content">
+                        <div class="bg-slate-900 text-white p-6 rounded-2xl shadow">
+                            <h2 class="text-2xl font-bold">মদিনাতুল উলুম মাদ্রাসা বাঁশখালী</h2>
+                            <p class="text-slate-300 text-sm mt-1">সব তথ্য সরাসরি ডেটাবেস থেকে দেখানো হচ্ছে</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+                                <p class="text-xs text-gray-400 font-medium mb-1">মোট ছাত্র</p>
+                                <h3 id="totalStudents" class="text-2xl font-bold text-gray-800">…</h3>
                             </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
-                                    <div>
-                                        <p class="text-xs text-gray-400 font-medium mb-1">মাসিক আয়</p>
-                                        <h3 class="text-xl font-bold text-emerald-700">৪৫,০০০ টাকা</h3>
-                                    </div>
-                                    <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
-                                        <i class="fas fa-hand-holding-usd"></i>
-                                    </div>
-                                </div>
-                                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
-                                    <div>
-                                        <p class="text-xs text-gray-400 font-medium mb-1">মাসিক ব্যয়</p>
-                                        <h3 class="text-xl font-bold text-rose-600">৩২,০০০ টাকা</h3>
-                                    </div>
-                                    <div class="w-10 h-10 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center">
-                                        <i class="fas fa-file-invoice-dollar"></i>
-                                    </div>
-                                </div>
+                            <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+                                <p class="text-xs text-gray-400 font-medium mb-1">মোট শিক্ষক</p>
+                                <h3 id="totalTeachers" class="text-2xl font-bold text-gray-800">…</h3>
                             </div>
-
-                            <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                                <div class="flex justify-between items-center">
-                                    <h3 class="font-bold text-gray-800 text-sm">Financial Performance</h3>
-                                    <select class="text-xs bg-gray-50 border border-gray-200 px-2 py-1 rounded-lg text-gray-600">
-                                        <option>All Months</option>
-                                        <option>2026</option>
-                                    </select>
-                                </div>
-                                <div class="h-64">
-                                    <canvas id="financialChart"></canvas>
-                                </div>
+                            <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+                                <p class="text-xs text-gray-400 font-medium mb-1">মোট ফি জমা</p>
+                                <h3 id="totalFees" class="text-2xl font-bold text-emerald-700">…</h3>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+                                <p class="text-xs text-gray-400 font-medium mb-1">নোটিশ</p>
+                                <h3 id="totalNotices" class="text-2xl font-bold text-gray-800">…</h3>
                             </div>
                         </div>
-                        
-                        <div class="space-y-6">
-                            <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                                <h3 class="font-bold text-gray-800 text-sm">Quick Actions</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                                <h3 class="text-lg font-bold text-gray-800 mb-4">সাম্প্রতিক যোগ হওয়া ছাত্র</h3>
+                                <div id="recentStudents" class="space-y-2 text-sm text-gray-600">লোড হচ্ছে...</div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                                <h3 class="text-lg font-bold text-gray-800 mb-4">দ্রুত কাজ</h3>
                                 <div class="grid grid-cols-2 gap-3">
-                                    <button onclick="switchTab('student-admission')" class="p-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl flex flex-col items-center justify-center gap-2 transition text-xs font-semibold">
-                                        <i class="fas fa-user-plus text-lg text-emerald-700"></i> নতুন ভর্তি
-                                    </button>
-                                    <button onclick="switchTab('acc-collect')" class="p-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl flex flex-col items-center justify-center gap-2 transition text-xs font-semibold">
-                                        <i class="fas fa-wallet text-lg text-emerald-700"></i> ফি জমা নিন
-                                    </button>
-                                    <button onclick="switchTab('att-report')" class="p-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl flex flex-col items-center justify-center gap-2 transition text-xs font-semibold">
-                                        <i class="fas fa-sms text-lg text-emerald-700"></i> এসএমএস পাঠান
-                                    </button>
-                                    <button onclick="switchTab('module-notice')" class="p-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl flex flex-col items-center justify-center gap-2 transition text-xs font-semibold">
-                                        <i class="fas fa-bullhorn text-lg text-emerald-700"></i> নোটিশ জারি
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                                <h3 class="font-bold text-gray-800 text-sm">Recent Activity Feed</h3>
-                                <div class="space-y-3 text-xs">
-                                    <div class="flex items-start gap-3 pb-3 border-b border-gray-100">
-                                        <div class="w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                                            <i class="fas fa-wallet text-[10px]"></i>
-                                        </div>
-                                        <div>
-                                            <p class="text-gray-700 font-medium">আব্দুল্লাহ কি ফি জমা দিয়েছেন.</p>
-                                            <span class="text-[10px] text-gray-400">৫ মিনিট আগে</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-3 pb-3 border-b border-gray-100">
-                                        <div class="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                                            <i class="fas fa-user-plus text-[10px]"></i>
-                                        </div>
-                                        <div>
-                                            <p class="text-gray-700 font-medium">নতুন শিক্ষার্থী ভর্তি: ২০ মিনিট আগে</p>
-                                            <span class="text-[10px] text-gray-400">২০ মিনিট আগে</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-3">
-                                        <div class="w-7 h-7 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                                            <i class="fas fa-bullhorn text-[10px]"></i>
-                                        </div>
-                                        <div>
-                                            <p class="text-gray-700 font-medium">নতুন নোটিশ জারি করা হয়েছে।</p>
-                                            <span class="text-[10px] text-gray-400">১ ঘণ্টা আগে</span>
-                                        </div>
-                                    </div>
+                                    <button onclick="switchTab('student-admission')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold rounded-xl px-4 py-4 transition">নতুন ভর্তি</button>
+                                    <button onclick="switchTab('student-profiles')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold rounded-xl px-4 py-4 transition">ছাত্রের তালিকা</button>
+                                    <button onclick="switchTab('acc-collect')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold rounded-xl px-4 py-4 transition">ফি জমা নিন</button>
+                                    <button onclick="switchTab('module-notice')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold rounded-xl px-4 py-4 transition">নোটিশ জারি</button>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                
-                <!-- Admin Profile Tab -->
+
+                    <!-- Admin Profile Tab -->
                 <div id="tab-profile" class="tab-content hidden max-w-md mx-auto bg-white p-6 rounded-lg shadow-md mt-6 border border-gray-200">
                     <h2 class="text-xl font-semibold mb-4 text-emerald-800">Admin Profile</h2>
                     <div class="mb-4">
@@ -457,14 +361,14 @@
                     <div class="space-y-3">
                         <div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl border">
                             <div>
-                                <p class="font-bold text-sm">মুহতামিম সাহেব (Super Admin)</p>
+                                <p class="font-bold text-sm">লগইন করা ব্যবহারকারী</p>
                                 <p class="text-xs text-gray-500">Full Access</p>
                             </div>
                             <span class="bg-emerald-100 text-emerald-700 text-xs px-3 py-1 rounded-full font-semibold">Active</span>
                         </div>
                         <div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl border">
                             <div>
-                                <p class="font-bold text-sm">হিসাবরক্ষক (Accountant)</p>
+                                <p class="font-bold text-sm"></p>
                                 <p class="text-xs text-gray-500">Accounts & Dues Access</p>
                             </div>
                             <span class="bg-emerald-100 text-emerald-700 text-xs px-3 py-1 rounded-full font-semibold">Active</span>
@@ -697,25 +601,46 @@
                 </div>
 
                 <div id="tab-acc-collect" class="space-y-4 tab-content hidden">
-                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                        <h3 class="text-lg font-bold text-gray-800 mb-4">ফি কালেকশন কাউন্টার</h3>
+                        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">ফি কালেকশন কাউন্টার</h3>
+                            <form id="feeForm" class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
+                                <input id="feeStudent" required placeholder="ছাত্রের নাম" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">
+                                <input id="feeClass" placeholder="শ্রেণি" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">
+                                <input id="feeMonth" placeholder="মাস (যেমন: ডিসেম্বর)" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">
+                                <input id="feeAmount" required type="number" min="0" placeholder="টাকার পরিমাণ" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">
+                                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 shadow transition md:col-span-4">ফি জমা সংরক্ষণ করুন</button>
+                            </form>
+                            <div id="feeList" class="space-y-2 text-sm text-gray-600">লোড হচ্ছে...</div>
+                        </div>
                     </div>
-                </div>
+
                 <div id="tab-att-report" class="space-y-4 tab-content hidden">
-                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                        <h3 class="text-lg font-bold text-gray-800 mb-4">অনুপস্থিতির রিপোর্ট ও SMS</h3>
+                        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">হাজিরা রেকর্ড</h3>
+                            <div id="attendanceList" class="space-y-2 text-sm text-gray-600">লোড হচ্ছে...</div>
+                        </div>
                     </div>
-                </div>
+
                 <div id="tab-module-notice" class="space-y-4 tab-content hidden">
-                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                        <h3 class="text-lg font-bold text-gray-800 mb-4">নোটিশ বোর্ড ও এসএমএস ব্রডকাস্ট</h3>
+                        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">নোটিশ বোর্ড</h3>
+                            <form id="noticeForm" class="space-y-3 mb-6">
+                                <input id="noticeTitle" required placeholder="নোটিশের শিরোনাম" class="w-full border rounded-lg px-3 py-2 focus:outline-emerald-600">
+                                <textarea id="noticeBody" required rows="3" placeholder="নোটিশের বিবরণ" class="w-full border rounded-lg px-3 py-2 focus:outline-emerald-600"></textarea>
+                                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 shadow transition">নোটিশ জারি করুন</button>
+                            </form>
+                            <div id="noticeList" class="space-y-3 text-sm text-gray-600">লোড হচ্ছে...</div>
+                        </div>
                     </div>
-                </div>
+
                 <div id="tab-system-profile" class="space-y-4 tab-content hidden">
-                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm max-w-xl">
-                        <h3 class="text-lg font-bold text-gray-800 mb-4">মাদ্রাসা প্রোফাইল ও সেটিংস</h3>
+                        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                            <h3 class="text-lg font-bold text-gray-800 mb-2">মাদ্রাসা প্রোফাইল</h3>
+                            <p class="text-gray-700 font-semibold">মদিনাতুল উলুম মাদ্রাসা বাঁশখালী</p>
+                            <p class="text-sm text-gray-500">হাজীগাঁও, পুকুড়িয়া, বাঁশখালী, চট্টগ্রাম</p>
+                        </div>
                     </div>
-                </div>
+
                 <div id="tab-coming-soon" class="space-y-4 tab-content hidden">
                     <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm max-w-xl mx-auto text-center">
                         <div class="text-5xl mb-4">🛠️</div>
@@ -806,8 +731,12 @@
                 dashBtn.className = "w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition";
             }
 
-            if (tabName === 'student-profiles' && typeof loadStudents === 'function') {
-                loadStudents();
+            if (typeof loadStudents === 'function') {
+                if (tabName === 'student-profiles') loadStudents();
+                if (tabName === 'dashboard') loadStudents().then(updateDashboardStats);
+                if (tabName === 'acc-collect') loadFees();
+                if (tabName === 'module-notice') loadNotices();
+                if (tabName === 'att-report') loadAttendance();
             }
 
             if (window.innerWidth < 768) {
@@ -872,8 +801,10 @@
             if (user) {
                 loginScreen.classList.add('hidden');
                 appRoot.classList.remove('hidden');
-                loadStudents();
-                updateDashboardStats();
+                loadStudents().then(updateDashboardStats);
+                loadFees();
+                loadNotices();
+                loadAttendance();
             } else {
                 loginScreen.classList.remove('hidden');
                 appRoot.classList.add('hidden');
@@ -915,8 +846,10 @@
                 });
                 alert(successMsg);
                 form.reset();
-                loadStudents();
-                updateDashboardStats();
+                loadStudents().then(updateDashboardStats);
+                loadFees();
+                loadNotices();
+                loadAttendance();
             } catch (err) {
                 console.error(err);
                 alert('দুঃখিত, তথ্য সেভ হয়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।\n' + err.message);
@@ -1053,25 +986,138 @@
                 await db.collection('students').doc(id).delete();
                 alert('মুছে ফেলা হয়েছে।');
                 document.getElementById('studentDetail').classList.add('hidden');
-                loadStudents();
-                updateDashboardStats();
+                loadStudents().then(updateDashboardStats);
+                loadFees();
+                loadNotices();
+                loadAttendance();
             } catch (err) {
                 console.error(err);
                 alert('মুছে ফেলা যায়নি।\n' + err.message);
             }
         }
 
+        function toBn(n) {
+            return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
+        }
+
         async function updateDashboardStats() {
-            const el = document.getElementById('totalStudents');
+            try {
+                const [students, teachers, fees, notices] = await Promise.all([
+                    db.collection('students').get(),
+                    db.collection('teachers').get(),
+                    db.collection('fees').get(),
+                    db.collection('notices').get()
+                ]);
+                document.getElementById('totalStudents').textContent = toBn(students.size);
+                document.getElementById('totalTeachers').textContent = toBn(teachers.size);
+                let feeTotal = 0;
+                fees.forEach(function (d) { feeTotal += Number(d.data().amount) || 0; });
+                document.getElementById('totalFees').textContent = toBn(feeTotal.toLocaleString('en-US')) + ' টাকা';
+                document.getElementById('totalNotices').textContent = toBn(notices.size);
+                const recent = document.getElementById('recentStudents');
+                recent.innerHTML = '';
+                const list = allStudents.slice(0, 5);
+                if (!list.length) { recent.textContent = 'এখনো কোনো ছাত্র যোগ হয়নি।'; }
+                list.forEach(function (s) {
+                    const row = document.createElement('div');
+                    row.className = 'flex justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
+                    const a = document.createElement('span'); a.className = 'font-semibold text-gray-800'; a.textContent = studentName(s.fields);
+                    const b = document.createElement('span'); b.className = 'text-gray-500'; b.textContent = studentClass(s.fields);
+                    row.appendChild(a); row.appendChild(b); recent.appendChild(row);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadFees() {
+            const el = document.getElementById('feeList');
             if (!el) return;
             try {
-                const snap = await db.collection('students').get();
-                el.textContent = String(snap.size).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
-            } catch (err) {
-                console.error(err);
-                el.textContent = '—';
-            }
+                const snap = await db.collection('fees').orderBy('createdAt', 'desc').limit(100).get();
+                el.innerHTML = '';
+                if (snap.empty) { el.textContent = 'এখনো কোনো ফি জমা হয়নি।'; return; }
+                snap.forEach(function (doc) {
+                    const d = doc.data();
+                    const row = document.createElement('div');
+                    row.className = 'flex justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
+                    const a = document.createElement('span'); a.className = 'font-semibold text-gray-800';
+                    a.textContent = (d.student || '') + (d.className ? ' (' + d.className + ')' : '') + (d.month ? ' — ' + d.month : '');
+                    const b = document.createElement('span'); b.className = 'text-emerald-700 font-semibold';
+                    b.textContent = toBn(Number(d.amount || 0).toLocaleString('en-US')) + ' টাকা';
+                    row.appendChild(a); row.appendChild(b); el.appendChild(row);
+                });
+            } catch (err) { console.error(err); el.textContent = 'তালিকা লোড করা যায়নি।'; }
         }
+
+        async function loadNotices() {
+            const el = document.getElementById('noticeList');
+            if (!el) return;
+            try {
+                const snap = await db.collection('notices').orderBy('createdAt', 'desc').limit(50).get();
+                el.innerHTML = '';
+                if (snap.empty) { el.textContent = 'এখনো কোনো নোটিশ জারি হয়নি।'; return; }
+                snap.forEach(function (doc) {
+                    const d = doc.data();
+                    const box = document.createElement('div');
+                    box.className = 'border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
+                    const h = document.createElement('p'); h.className = 'font-bold text-gray-800'; h.textContent = d.title || '';
+                    const b = document.createElement('p'); b.className = 'text-gray-600 mt-1'; b.textContent = d.body || '';
+                    box.appendChild(h); box.appendChild(b); el.appendChild(box);
+                });
+            } catch (err) { console.error(err); el.textContent = 'তালিকা লোড করা যায়নি।'; }
+        }
+
+        async function loadAttendance() {
+            const el = document.getElementById('attendanceList');
+            if (!el) return;
+            try {
+                const snap = await db.collection('attendance').limit(100).get();
+                el.innerHTML = '';
+                if (snap.empty) { el.textContent = 'এখনো কোনো হাজিরার রেকর্ড নেই।'; return; }
+                snap.forEach(function (doc) {
+                    const d = doc.data();
+                    const row = document.createElement('div');
+                    row.className = 'flex justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
+                    const a = document.createElement('span'); a.className = 'font-semibold text-gray-800';
+                    a.textContent = d.className || d.name || 'হাজিরা';
+                    const b = document.createElement('span'); b.className = 'text-gray-500';
+                    b.textContent = d.date || '';
+                    row.appendChild(a); row.appendChild(b); el.appendChild(row);
+                });
+            } catch (err) { console.error(err); el.textContent = 'তালিকা লোড করা যায়নি।'; }
+        }
+
+        document.addEventListener('submit', async function (e) {
+            if (e.target.id === 'feeForm') {
+                e.preventDefault();
+                try {
+                    await db.collection('fees').add({
+                        student: document.getElementById('feeStudent').value.trim(),
+                        className: document.getElementById('feeClass').value.trim(),
+                        month: document.getElementById('feeMonth').value.trim(),
+                        amount: Number(document.getElementById('feeAmount').value) || 0,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    e.target.reset();
+                    loadFees();
+                    updateDashboardStats();
+                    alert('ফি জমা সংরক্ষণ করা হয়েছে।');
+                } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
+            }
+            if (e.target.id === 'noticeForm') {
+                e.preventDefault();
+                try {
+                    await db.collection('notices').add({
+                        title: document.getElementById('noticeTitle').value.trim(),
+                        body: document.getElementById('noticeBody').value.trim(),
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    e.target.reset();
+                    loadNotices();
+                    updateDashboardStats();
+                    alert('নোটিশ জারি করা হয়েছে।');
+                } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
+            }
+        });
 
         function toggleAdminMenu() {
             const menu = document.getElementById('adminDropdownMenu');

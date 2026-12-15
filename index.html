@@ -547,7 +547,9 @@
                 <div id="tab-student-profiles" class="space-y-4 tab-content hidden">
                     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                         <h3 class="text-lg font-bold text-gray-800 mb-4">সকল শিক্ষার্থীর তালিকা ও প্রোফাইল</h3>
+                        <input id="studentSearch" type="text" placeholder="নাম বা শ্রেণি দিয়ে খুঁজুন..." oninput="renderStudents()" class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-emerald-600">
                         <div id="studentList" class="space-y-2 text-sm text-gray-600">তালিকা লোড হচ্ছে...</div>
+                        <div id="studentDetail" class="hidden mt-6 border border-emerald-200 bg-emerald-50 rounded-2xl p-5"></div>
                     </div>
                 </div>
 
@@ -921,39 +923,143 @@
             }
         }
 
+        let allStudents = [];
+
+        function studentName(f) {
+            return f['নাম'] || f['শিক্ষার্থীর নাম'] || f.name || f.studentName || f.fullName || 'নাম দেওয়া হয়নি';
+        }
+        function studentClass(f) {
+            return f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || f.className || f.class || f.jamat || '';
+        }
+
         async function loadStudents() {
             const listEl = document.getElementById('studentList');
             if (!listEl) return;
             try {
-                const snap = await db.collection('students').orderBy('createdAt', 'desc').limit(100).get();
-                if (snap.empty) {
-                    listEl.textContent = 'এখনো কোনো শিক্ষার্থীর তথ্য সেভ হয়নি। ভর্তি ফরম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
-                    return;
-                }
-                listEl.innerHTML = '';
+                const snap = await db.collection('students').orderBy('createdAt', 'desc').limit(500).get();
+                allStudents = [];
                 snap.forEach(function (doc) {
                     const data = doc.data();
-                    const f = data.fields || data;
-                    const name = f['নাম'] || f['শিক্ষার্থীর নাম'] || f.name || f.studentName || f.fullName || 'নাম দেওয়া হয়নি';
-                    const cls = f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || f.className || f.class || f.jamat || '';
-                    const row = document.createElement('div');
-                    row.className = 'flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
-                    const left = document.createElement('span');
-                    left.className = 'font-semibold text-gray-800';
-                    left.textContent = name;
-                    const right = document.createElement('span');
-                    right.className = 'text-gray-500';
-                    right.textContent = cls;
-                    row.appendChild(left);
-                    row.appendChild(right);
-                    listEl.appendChild(row);
+                    allStudents.push({ id: doc.id, fields: data.fields || data, hasFields: !!data.fields });
                 });
+                renderStudents();
             } catch (err) {
                 console.error(err);
                 listEl.textContent = 'তালিকা লোড করা যায়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।';
             }
         }
 
+        function renderStudents() {
+            const listEl = document.getElementById('studentList');
+            if (!listEl) return;
+            const q = (document.getElementById('studentSearch').value || '').trim();
+            const shown = allStudents.filter(function (s) {
+                return !q || studentName(s.fields).includes(q) || studentClass(s.fields).includes(q);
+            });
+            listEl.innerHTML = '';
+            if (!shown.length) {
+                listEl.textContent = allStudents.length ? 'খুঁজে পাওয়া যায়নি।' : 'এখনো কোনো শিক্ষার্থীর তথ্য সেভ হয়নি। ভর্তি ফরম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
+                return;
+            }
+            shown.forEach(function (s) {
+                const row = document.createElement('button');
+                row.className = 'w-full flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50 hover:bg-emerald-50 text-left transition';
+                const left = document.createElement('span');
+                left.className = 'font-semibold text-gray-800';
+                left.textContent = studentName(s.fields);
+                const right = document.createElement('span');
+                right.className = 'text-gray-500';
+                right.textContent = studentClass(s.fields);
+                row.appendChild(left);
+                row.appendChild(right);
+                row.onclick = function () { showStudentDetail(s.id); };
+                listEl.appendChild(row);
+            });
+        }
+
+        function showStudentDetail(id) {
+            const s = allStudents.find(function (x) { return x.id === id; });
+            const box = document.getElementById('studentDetail');
+            if (!s || !box) return;
+            box.innerHTML = '';
+            box.classList.remove('hidden');
+            const title = document.createElement('h4');
+            title.className = 'text-base font-bold text-gray-800 mb-4';
+            title.textContent = studentName(s.fields) + ' — বিস্তারিত তথ্য';
+            box.appendChild(title);
+            Object.keys(s.fields).forEach(function (key) {
+                if (key === 'createdAt') return;
+                const wrap = document.createElement('div');
+                wrap.className = 'mb-3';
+                const label = document.createElement('label');
+                label.className = 'block text-xs font-semibold text-gray-600 mb-1';
+                label.textContent = key;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'w-full border rounded-lg px-3 py-2 bg-white focus:outline-emerald-600 detail-field';
+                input.dataset.key = key;
+                input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
+                wrap.appendChild(label);
+                wrap.appendChild(input);
+                box.appendChild(wrap);
+            });
+            const actions = document.createElement('div');
+            actions.className = 'flex gap-3 mt-5';
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 rounded-xl font-bold shadow transition';
+            saveBtn.textContent = 'পরিবর্তন সংরক্ষণ করুন';
+            saveBtn.onclick = function () { saveStudentDetail(id); };
+            const delBtn = document.createElement('button');
+            delBtn.className = 'bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl font-bold shadow transition';
+            delBtn.textContent = 'মুছে ফেলুন';
+            delBtn.onclick = function () { deleteStudent(id); };
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'bg-white border border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl font-bold transition';
+            closeBtn.textContent = 'বন্ধ করুন';
+            closeBtn.onclick = function () { box.classList.add('hidden'); };
+            actions.appendChild(saveBtn);
+            actions.appendChild(delBtn);
+            actions.appendChild(closeBtn);
+            box.appendChild(actions);
+            box.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function saveStudentDetail(id) {
+            const s = allStudents.find(function (x) { return x.id === id; });
+            if (!s) return;
+            const updated = {};
+            document.querySelectorAll('#studentDetail .detail-field').forEach(function (input) {
+                updated[input.dataset.key] = input.value;
+            });
+            try {
+                if (s.hasFields) {
+                    await db.collection('students').doc(id).update({ fields: updated });
+                } else {
+                    await db.collection('students').doc(id).update(updated);
+                }
+                alert('তথ্য সংরক্ষণ করা হয়েছে।');
+                document.getElementById('studentDetail').classList.add('hidden');
+                loadStudents();
+            } catch (err) {
+                console.error(err);
+                alert('সংরক্ষণ হয়নি।\n' + err.message);
+            }
+        }
+
+        async function deleteStudent(id) {
+            const s = allStudents.find(function (x) { return x.id === id; });
+            if (!confirm((s ? studentName(s.fields) : 'এই শিক্ষার্থীর') + ' তথ্য মুছে ফেলতে চান? এটা ফিরিয়ে আনা যাবে না।')) return;
+            try {
+                await db.collection('students').doc(id).delete();
+                alert('মুছে ফেলা হয়েছে।');
+                document.getElementById('studentDetail').classList.add('hidden');
+                loadStudents();
+                updateDashboardStats();
+            } catch (err) {
+                console.error(err);
+                alert('মুছে ফেলা যায়নি।\n' + err.message);
+            }
+        }
 
         async function updateDashboardStats() {
             const el = document.getElementById('totalStudents');

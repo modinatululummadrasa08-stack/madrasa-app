@@ -28,7 +28,7 @@
 
     <!-- লগইন স্ক্রিন -->
     <div id="loginScreen" class="fixed inset-0 z-[100] bg-emerald-900 flex items-center justify-center p-4">
-        <form id="loginForm" class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm space-y-4">
+        <form id="loginForm" onsubmit="return false;" class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm space-y-4">
             <div class="text-center">
                 <div class="text-4xl mb-2">🕌</div>
                 <h1 class="text-xl font-bold text-gray-800">মদিনাতুল উলুম মাদ্রাসা</h1>
@@ -47,7 +47,7 @@
                 </label>
             </div>
             <p id="loginError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
-            <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>
+            <button type="button" onclick="doLogin()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>
             <p class="text-xs text-center text-gray-400">শুধু অনুমতিপ্রাপ্ত ব্যবহারকারীদের জন্য</p>
             <p id="loginStatus" class="text-xs text-center text-gray-400"></p>
         </form>
@@ -820,8 +820,7 @@
             }
         });
 
-        document.getElementById('loginForm').addEventListener('submit', async function (e) {
-            e.preventDefault();
+        async function doLogin() {
             const email = document.getElementById('loginEmail').value.trim();
             const password = document.getElementById('loginPassword').value;
             const errorEl = document.getElementById('loginError');
@@ -837,7 +836,7 @@
                 errorEl.textContent = 'লগইন হয়নি। ইমেইল ও পাসওয়ার্ড ঠিক আছে কিনা দেখুন। (' + (err.code || err.message) + ')';
                 errorEl.classList.remove('hidden');
             }
-        });
+        }
 
         function logoutUser() {
             auth.signOut();

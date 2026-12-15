@@ -2,7 +2,17 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=1280">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        if (localStorage.getItem('desktopMode') === '1') {
+            document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1280');
+        }
+        function toggleDesktopMode() {
+            var on = localStorage.getItem('desktopMode') === '1';
+            localStorage.setItem('desktopMode', on ? '0' : '1');
+            location.reload();
+        }
+    </script>
     <title>মাদ্রাসা ম্যানেজমেন্ট সিস্টেম</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -237,6 +247,7 @@
                 </div>
              
                 <div class="flex items-center gap-4">
+                    <button onclick="toggleDesktopMode()" class="text-gray-600 hover:text-emerald-700 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap">ডেস্কটপ মোড</button>
                     <button class="text-gray-500 hover:text-emerald-700 relative">
                         <i class="fas fa-bell"></i>
                         <span class="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full"></span>

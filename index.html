@@ -749,43 +749,6 @@
             }
         }
 
-        // ফাইন্যান্সিয়াল গ্রাফ রেন্ডার করার জন্য Chart.js ইনিশিয়ালাইজেশন
-        const ctx = document.getElementById('financialChart').getContext('2d');
-        const financialChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: ['Jan', 'Feb', 'March', 'April', 'May', 'June'],
-                datasets: [
-                    {
-                        label: 'Income',
-                        data: [12000, 17000, 20000, 25000, 28000, 32000],
-                        backgroundColor: '#065f46',
-                        borderRadius: 4
-                    },
-                    {
-                        label: 'Expense',
-                        data: [8000, 10000, 12000, 14000, 15000, 18000],
-                        backgroundColor: '#1e293b',
-                        borderRadius: 4
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true
-                    }
-                }
-            }
-        });
-
         const firebaseConfig = {
             apiKey: "AIzaSyBOHwF3PriNh6bTgK56uk6Lg_1kfakHn8g",
             authDomain: "madrasa-management-app-c68da.firebaseapp.com",

@@ -674,6 +674,28 @@
                         </div>
                     </div>
 
+                <div id="tab-student-idcard" class="space-y-4 tab-content hidden"><div id="mod-student-idcard"></div></div>
+                <div id="tab-ac-classes" class="space-y-4 tab-content hidden"><div id="mod-ac-classes"></div></div>
+                <div id="tab-ac-routine" class="space-y-4 tab-content hidden"><div id="mod-ac-routine"></div></div>
+                <div id="tab-ac-syllabus" class="space-y-4 tab-content hidden"><div id="mod-ac-syllabus"></div></div>
+                <div id="tab-ac-hifz" class="space-y-4 tab-content hidden"><div id="mod-ac-hifz"></div></div>
+                <div id="tab-att-student" class="space-y-4 tab-content hidden"><div id="mod-att-student"></div></div>
+                <div id="tab-att-staff" class="space-y-4 tab-content hidden"><div id="mod-att-staff"></div></div>
+                <div id="tab-acc-dues" class="space-y-4 tab-content hidden"><div id="mod-acc-dues"></div></div>
+                <div id="tab-acc-income-expense" class="space-y-4 tab-content hidden"><div id="mod-acc-income-expense"></div></div>
+                <div id="tab-acc-reports" class="space-y-4 tab-content hidden"><div id="mod-acc-reports"></div></div>
+                <div id="tab-exam-setup" class="space-y-4 tab-content hidden"><div id="mod-exam-setup"></div></div>
+                <div id="tab-exam-marks" class="space-y-4 tab-content hidden"><div id="mod-exam-marks"></div></div>
+                <div id="tab-exam-results" class="space-y-4 tab-content hidden"><div id="mod-exam-results"></div></div>
+                <div id="tab-hr-directory" class="space-y-4 tab-content hidden"><div id="mod-hr-directory"></div></div>
+                <div id="tab-hr-payroll" class="space-y-4 tab-content hidden"><div id="mod-hr-payroll"></div></div>
+                <div id="tab-hr-leave" class="space-y-4 tab-content hidden"><div id="mod-hr-leave"></div></div>
+                <div id="tab-hostel-rooms" class="space-y-4 tab-content hidden"><div id="mod-hostel-rooms"></div></div>
+                <div id="tab-hostel-meals" class="space-y-4 tab-content hidden"><div id="mod-hostel-meals"></div></div>
+                <div id="tab-module-library" class="space-y-4 tab-content hidden"><div id="mod-module-library"></div></div>
+                <div id="tab-module-feedback" class="space-y-4 tab-content hidden"><div id="mod-module-feedback"></div></div>
+                <div id="tab-system-roles" class="space-y-4 tab-content hidden"><div id="mod-system-roles"></div></div>
+                <div id="tab-system-app" class="space-y-4 tab-content hidden"><div id="mod-system-app"></div></div>
                 <div id="tab-coming-soon" class="space-y-4 tab-content hidden">
                     <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm max-w-xl mx-auto text-center">
                         <div class="text-5xl mb-4">🛠️</div>
@@ -775,6 +797,7 @@
                 if (tabName === 'acc-collect') loadFees();
                 if (tabName === 'module-notice') loadNotices();
                 if (tabName === 'att-report') loadAttendance();
+                if (typeof loadModule === 'function' && MODULES[tabName]) loadModule(tabName);
             }
 
             if (window.innerWidth < 768) {
@@ -1207,6 +1230,168 @@
                 menu.classList.add('hidden');
             }
         });
+    
+        // ===== সব মডিউল সচল: সাধারণ (generic) ব্যবস্থা =====
+        const MODULES = {
+            'student-idcard': { title: 'আইডি কার্ড ও প্রশংসাপত্র', special: 'idcard' },
+            'ac-classes': { title: 'শ্রেণি ও শাখা', col: 'modules_ac_classes', fields: [['শ্রেণির নাম','text',1],['শাখা','text'],['শ্রেণি শিক্ষক','text'],['কক্ষ নম্বর','text'],['আসন সংখ্যা','number']] },
+            'ac-routine': { title: 'ক্লাস রুটিন', col: 'modules_ac_routine', fields: [['শ্রেণি','text',1],['বার','select',1,['শনিবার','রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার']],['সময়','text',1],['বিষয়','text',1],['শিক্ষক','text']] },
+            'ac-syllabus': { title: 'সিলেবাস ও লেসন প্ল্যান', col: 'modules_ac_syllabus', fields: [['শ্রেণি','text',1],['বিষয়','text',1],['অধ্যায় / পাঠ','text',1],['শেষ করার তারিখ','date'],['বিবরণ','textarea']] },
+            'ac-hifz': { title: 'হিফজ ডায়েরি', col: 'modules_ac_hifz', fields: [['ছাত্রের নাম','text',1],['তারিখ','date',1],['সবক (নতুন পাঠ)','text'],['সাত সবক','text'],['আমুখতা','text'],['মন্তব্য','textarea']] },
+            'att-student': { title: 'শিক্ষার্থী উপস্থিতি', col: 'attendance', fields: [['ছাত্রের নাম','text',1],['শ্রেণি','text'],['তারিখ','date',1],['অবস্থা','select',1,['উপস্থিত','অনুপস্থিত','ছুটিতে','দেরি']]] },
+            'att-staff': { title: 'শিক্ষক ও স্টাফ উপস্থিতি', col: 'attendance', fields: [['নাম','text',1],['পদবি','text'],['তারিখ','date',1],['অবস্থা','select',1,['উপস্থিত','অনুপস্থিত','ছুটিতে','দেরি']]] },
+            'acc-dues': { title: 'বকেয়া তালিকা ও নোটিশ', col: 'modules_acc_dues', fields: [['ছাত্রের নাম','text',1],['শ্রেণি','text'],['মাস','text'],['বকেয়া টাকা','number',1],['মোবাইল নম্বর','text']] },
+            'acc-income-expense': { title: 'আয়-ব্যয়', col: 'modules_income_expense', fields: [['ধরন','select',1,['আয়','ব্যয়']],['খাত','text',1],['টাকার পরিমাণ','number',1],['তারিখ','date',1],['বিবরণ','textarea']] },
+            'acc-reports': { title: 'ফাইন্যান্সিয়াল রিপোর্ট', special: 'reports' },
+            'exam-setup': { title: 'পরীক্ষা ব্যবস্থাপনা', col: 'modules_exam_setup', fields: [['পরীক্ষার নাম','text',1],['শ্রেণি','text'],['শুরুর তারিখ','date'],['শেষের তারিখ','date'],['পূর্ণমান','number']] },
+            'exam-marks': { title: 'মার্কস ইনপুট', col: 'modules_exam_marks', fields: [['ছাত্রের নাম','text',1],['শ্রেণি','text'],['পরীক্ষা','text',1],['বিষয়','text',1],['প্রাপ্ত নম্বর','number',1],['পূর্ণমান','number']] },
+            'exam-results': { title: 'রেজাল্ট কার্ড ও মেরিট লিস্ট', special: 'results' },
+            'hr-directory': { title: 'শিক্ষক ও স্টাফ তালিকা', col: 'teachers', fields: [['নাম','text',1],['পদবি','text'],['বিষয়','text'],['মোবাইল নম্বর','text'],['ঠিকানা','textarea']] },
+            'hr-payroll': { title: 'বেতন ও পেরোল', col: 'modules_hr_payroll', fields: [['নাম','text',1],['মাস','text',1],['বেতন','number',1],['বোনাস','number'],['কর্তন','number'],['অবস্থা','select',0,['পরিশোধিত','বাকি']]] },
+            'hr-leave': { title: 'ছুটির আবেদন', col: 'modules_hr_leave', fields: [['নাম','text',1],['ছুটির কারণ','textarea',1],['শুরুর তারিখ','date',1],['শেষের তারিখ','date',1],['অবস্থা','select',0,['অপেক্ষমাণ','অনুমোদিত','বাতিল']]] },
+            'hostel-rooms': { title: 'রুম ও সিট বুকিং', col: 'modules_hostel_rooms', fields: [['রুম নম্বর','text',1],['সিট নম্বর','text'],['ছাত্রের নাম','text',1],['শ্রেণি','text'],['মাসিক ভাড়া','number']] },
+            'hostel-meals': { title: 'মেস ও মিল ট্র্যাকার', col: 'modules_hostel_meals', fields: [['তারিখ','date',1],['বেলা','select',1,['সকাল','দুপুর','রাত']],['খাবারের বিবরণ','text',1],['মিল সংখ্যা','number'],['খরচ','number']] },
+            'module-library': { title: 'লাইব্রেরি ম্যানেজমেন্ট', col: 'modules_library', fields: [['বইয়ের নাম','text',1],['লেখক','text'],['কপি সংখ্যা','number'],['যাকে দেওয়া হয়েছে','text'],['ফেরতের তারিখ','date']] },
+            'module-feedback': { title: 'অভিযোগ ও মতামত', col: 'modules_feedback', fields: [['নাম','text',1],['মোবাইল নম্বর','text'],['বিষয়','text',1],['বিবরণ','textarea',1],['অবস্থা','select',0,['নতুন','দেখা হয়েছে','সমাধান হয়েছে']]] },
+            'system-roles': { title: 'ইউজার রোল ও পারমিশন', col: 'modules_system_roles', fields: [['নাম','text',1],['ইমেইল','email',1],['রোল','select',1,['অ্যাডমিন','শিক্ষক','স্টাফ','শুধু দেখা']],['মন্তব্য','textarea']] },
+            'system-app': { title: 'অ্যাপ সেটিং', col: 'modules_system_app', fields: [['সেটিংয়ের নাম','text',1],['মান','text',1],['বিবরণ','textarea']] }
+        };
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+        const modCache = {};
+        async function loadModule(key) {
+            const m = MODULES[key]; if (!m) return;
+            const box = document.getElementById('mod-' + key); if (!box) return;
+            if (m.special === 'idcard') return renderIdCard(box);
+            if (m.special === 'reports') return renderReports(box);
+            if (m.special === 'results') return renderResults(box);
+            let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(m.title) + '</h3>';
+            html += '<form class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'' + key + '\')">';
+            m.fields.forEach(function (f, i) {
+                const req = f[2] ? ' required' : '';
+                if (f[1] === 'select') {
+                    html += '<select name="f' + i + '"' + req + ' class="border rounded-lg px-3 py-2 focus:outline-emerald-600"><option value="">' + esc(f[0]) + '</option>' + f[3].map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>';
+                } else if (f[1] === 'textarea') {
+                    html += '<textarea name="f' + i + '"' + req + ' rows="2" placeholder="' + esc(f[0]) + '" class="border rounded-lg px-3 py-2 focus:outline-emerald-600 md:col-span-3"></textarea>';
+                } else {
+                    html += '<input name="f' + i + '" type="' + f[1] + '"' + req + ' placeholder="' + esc(f[0]) + '" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">';
+                }
+            });
+            html += '<button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 shadow transition md:col-span-3">সংরক্ষণ করুন</button></form>';
+            html += '<div id="modlist-' + key + '" class="space-y-2 text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            box.innerHTML = html;
+            try {
+                const snap = await db.collection(m.col).orderBy('createdAt', 'desc').limit(200).get();
+                modCache[key] = [];
+                snap.forEach(function (doc) { modCache[key].push({ id: doc.id, data: doc.data() }); });
+            } catch (e) {
+                try {
+                    const snap = await db.collection(m.col).limit(200).get();
+                    modCache[key] = [];
+                    snap.forEach(function (doc) { modCache[key].push({ id: doc.id, data: doc.data() }); });
+                } catch (e2) { modCache[key] = []; }
+            }
+            renderModuleList(key);
+        }
+        function renderModuleList(key) {
+            const m = MODULES[key];
+            const el = document.getElementById('modlist-' + key); if (!el) return;
+            const rows = modCache[key] || [];
+            if (!rows.length) { el.innerHTML = '<p class="text-gray-400">এখনো কোনো তথ্য নেই। উপরের ফর্মে যোগ করুন।</p>'; return; }
+            el.innerHTML = rows.map(function (r) {
+                const parts = m.fields.map(function (f) {
+                    const v = r.data[f[0]];
+                    return (v === undefined || v === '') ? '' : '<span class="text-gray-400">' + esc(f[0]) + ':</span> <b class="text-gray-700">' + esc(v) + '</b>';
+                }).filter(Boolean).join(' &nbsp;|&nbsp; ');
+                return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || esc(JSON.stringify(r.data).slice(0, 120))) + '</div><button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="shrink-0 text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button></div>';
+            }).join('');
+        }
+        async function saveModule(e, key) {
+            e.preventDefault();
+            const m = MODULES[key];
+            const data = { createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+            m.fields.forEach(function (f, i) {
+                const el = e.target.elements['f' + i];
+                if (el) data[f[0]] = f[1] === 'number' ? Number(el.value || 0) : el.value;
+            });
+            try {
+                await db.collection(m.col).add(data);
+                e.target.reset();
+                loadModule(key);
+                if (key === 'hr-directory') updateDashboardStats();
+            } catch (err) { alert('সংরক্ষণ হয়নি। ' + err.message); }
+            return false;
+        }
+        async function deleteModule(key, id) {
+            if (!confirm('এই তথ্যটি মুছে ফেলবেন?')) return;
+            try {
+                await db.collection(MODULES[key].col).doc(id).delete();
+                loadModule(key);
+                if (key === 'hr-directory') updateDashboardStats();
+            } catch (err) { alert('মোছা যায়নি। ' + err.message); }
+        }
+        async function renderIdCard(box) {
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">আইডি কার্ড ও প্রশংসাপত্র</h3><select id="idcardStudent" class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-emerald-600" onchange="showIdCard()"><option value="">ছাত্র বেছে নিন</option></select><div id="idcardView"></div></div>';
+            if (!allStudents.length) { try { await loadStudents(); } catch (e) {} }
+            const sel = document.getElementById('idcardStudent');
+            allStudents.forEach(function (s, i) {
+                const o = document.createElement('option'); o.value = i;
+                o.textContent = studentName(s.fields) + (studentClass(s.fields) ? ' (' + studentClass(s.fields) + ')' : '');
+                sel.appendChild(o);
+            });
+        }
+        function showIdCard() {
+            const i = document.getElementById('idcardStudent').value;
+            const view = document.getElementById('idcardView');
+            if (i === '') { view.innerHTML = ''; return; }
+            const s = allStudents[Number(i)]; const f = s.fields;
+            const rows = Object.keys(f).filter(function (k) { return f[k] !== '' && f[k] != null; }).slice(0, 8).map(function (k) {
+                return '<div class="flex justify-between border-b border-dashed py-1"><span class="text-gray-500">' + esc(k) + '</span><b>' + esc(f[k]) + '</b></div>';
+            }).join('');
+            view.innerHTML = '<div class="max-w-sm mx-auto rounded-2xl overflow-hidden shadow border"><div class="text-white text-center py-4 px-4" style="background:linear-gradient(120deg,#004B6B,#065f46)"><p class="font-bold text-lg">মদিনাতুল উলূম মাদ্রাসা বাঁশখালী</p><p class="text-sm text-emerald-100">হাজীগাঁও, পুকুরিয়া, বাঁশখালী, চট্টগ্রাম</p></div><div class="p-5 text-sm"><p class="text-center text-xl font-bold text-gray-800 mb-1">' + esc(studentName(f)) + '</p><p class="text-center text-emerald-700 font-semibold mb-3">' + esc(studentClass(f)) + '</p>' + rows + '</div></div><div class="text-center mt-4"><button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 shadow transition">প্রিন্ট করুন</button></div>';
+        }
+        async function renderReports(box) {
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">ফাইন্যান্সিয়াল রিপোর্ট</h3><div id="reportBody" class="text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            try {
+                const fees = await db.collection('fees').get();
+                let feeTotal = 0; fees.forEach(function (d) { feeTotal += Number(d.data().amount || 0); });
+                const ie = await db.collection('modules_income_expense').get();
+                let income = 0, expense = 0;
+                ie.forEach(function (d) { const x = d.data(); if (x['ধরন'] === 'আয়') income += Number(x['টাকার পরিমাণ'] || 0); else expense += Number(x['টাকার পরিমাণ'] || 0); });
+                const dues = await db.collection('modules_acc_dues').get();
+                let dueTotal = 0; dues.forEach(function (d) { dueTotal += Number(d.data()['বকেয়া টাকা'] || 0); });
+                const card = function (label, val, color) { return '<div class="rounded-2xl p-5 ' + color + '"><p class="text-sm text-gray-500">' + label + '</p><p class="text-2xl font-bold">' + toBn(val.toLocaleString('en-US')) + ' টাকা</p></div>'; };
+                document.getElementById('reportBody').innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                    card('মোট ফি জমা', feeTotal, 'bg-emerald-50 text-emerald-800') +
+                    card('মোট আয়', income, 'bg-blue-50 text-blue-800') +
+                    card('মোট ব্যয়', expense, 'bg-red-50 text-red-800') +
+                    card('মোট বকেয়া', dueTotal, 'bg-amber-50 text-amber-800') +
+                    card('অবশিষ্ট (ফি + আয় − ব্যয়)', feeTotal + income - expense, 'bg-gray-100 text-gray-800 md:col-span-2') + '</div>';
+            } catch (err) {
+                document.getElementById('reportBody').textContent = 'রিপোর্ট লোড করা যায়নি। ' + err.message;
+            }
+        }
+        async function renderResults(box) {
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">রেজাল্ট কার্ড ও মেরিট লিস্ট</h3><div id="resultBody" class="text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            try {
+                const snap = await db.collection('modules_exam_marks').get();
+                const byStudent = {};
+                snap.forEach(function (d) {
+                    const x = d.data(); const name = x['ছাত্রের নাম'] || 'অজানা';
+                    if (!byStudent[name]) byStudent[name] = { name: name, cls: x['শ্রেণি'] || '', exam: x['পরীক্ষা'] || '', total: 0, full: 0, subjects: [] };
+                    byStudent[name].total += Number(x['প্রাপ্ত নম্বর'] || 0);
+                    byStudent[name].full += Number(x['পূর্ণমান'] || 0);
+                    byStudent[name].subjects.push(x['বিষয়'] + ': ' + x['প্রাপ্ত নম্বর']);
+                });
+                const list = Object.values(byStudent).sort(function (a, b) { return b.total - a.total; });
+                if (!list.length) { document.getElementById('resultBody').innerHTML = '<p class="text-gray-400">এখনো নম্বর দেওয়া হয়নি। আগে "মার্কস ইনপুট" থেকে নম্বর দিন।</p>'; return; }
+                document.getElementById('resultBody').innerHTML = list.map(function (s, i) {
+                    return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3 mb-2"><div><b class="text-gray-800">' + toBn(i + 1) + '. ' + esc(s.name) + '</b> <span class="text-gray-400">' + esc(s.cls) + ' ' + esc(s.exam) + '</span><div class="text-gray-500">' + esc(s.subjects.join(' | ')) + '</div></div><b class="text-emerald-700 text-lg">' + toBn(s.total) + (s.full ? ' / ' + toBn(s.full) : '') + '</b></div>';
+                }).join('');
+            } catch (err) {
+                document.getElementById('resultBody').textContent = 'ফলাফল লোড করা যায়নি। ' + err.message;
+            }
+        }
+
     </script>
 </body>
     </html>

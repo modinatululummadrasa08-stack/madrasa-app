@@ -170,7 +170,23 @@
             </div>
             <p id="loginError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
             <button type="button" onclick="doLogin()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>
-            <p class="text-xs text-center text-gray-400">শুধু অনুমতিপ্রাপ্ত ব্যবহারকারীদের জন্য</p>
+            <button type="button" onclick="forgotPassword()" class="w-full text-sm font-semibold" style="color:#c4b5fd">পাসওয়ার্ড ভুলে গেছেন?</button>
+            <div style="border-top:1px solid rgba(196,181,253,.35);padding-top:14px">
+                <p class="text-sm text-center" style="color:#ddd6fe">নতুন ব্যবহারকারী? উপরে আপনার ইমেইল লিখুন, আমরা ইমেইলে ৬ সংখ্যার কোড পাঠাবো। কোডটা এখানে বসালেই নিজের পাসওয়ার্ড সেট করে অ্যাপে ঢুকতে পারবেন।</p>
+                <button type="button" id="sendCodeBtn" onclick="sendLoginCode()" class="w-full font-bold py-2.5 rounded-xl shadow transition" style="margin-top:10px;background:transparent;color:#c4b5fd;border:2px solid #7c3aed">ইমেইলে কোড পাঠান</button>
+                <div id="codeBox" class="hidden" style="margin-top:12px">
+                    <label class="block text-sm font-semibold mb-1">ইমেইলে পাওয়া কোড</label>
+                    <input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="w-full border rounded-lg px-3 py-2 text-center" style="letter-spacing:6px;font-size:1.2rem" placeholder="------">
+                    <button type="button" onclick="verifyLoginCode()" class="w-full text-white font-bold py-2.5 rounded-xl shadow transition" style="margin-top:10px;background:#7c3aed">কোড যাচাই করুন</button>
+                </div>
+                <div id="setPwBox" class="hidden" style="margin-top:12px">
+                    <label class="block text-sm font-semibold mb-1">নিজের পাসওয়ার্ড সেট করুন</label>
+                    <input id="setPwInput" type="password" class="w-full border rounded-lg px-3 py-2" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
+                    <button type="button" onclick="createAccountWithCode()" class="w-full text-white font-bold py-2.5 rounded-xl shadow transition" style="margin-top:10px;background:#7c3aed">পাসওয়ার্ড সেট করে ঢুকুন</button>
+                </div>
+            </div>
+            <p id="loginInfo" class="hidden text-sm rounded-lg px-3 py-2" style="background:rgba(124,58,237,.18);color:#ede9fe;border:1px solid rgba(167,139,250,.55)"></p>
+            <p class="text-xs text-center text-gray-400">সবাই দেখতে পারবেন; যোগ-এডিট-মুছা শুধু অ্যাডমিনের</p>
             <p id="loginStatus" class="text-xs text-center text-gray-400"></p>
         </form>
     </div>
@@ -1006,6 +1022,7 @@
             if (user) {
                 loginScreen.classList.add('hidden');
                 appRoot.classList.remove('hidden');
+                applyViewOnly();
                 loadStudents().then(updateDashboardStats);
                 loadFees();
                 loadNotices();
@@ -1043,12 +1060,187 @@
             }
         }
 
+        // ---------- ইমেইলে কোড পাঠিয়ে নতুন অ্যাকাউন্ট (Cloudflare Worker + Brevo) ----------
+        const CODE_WORKER = 'https://madrasa-login-code.modinatululummadrasa08.workers.dev';
+        const ADMIN_EMAIL = 'modinatululummadrasa08@gmail.com';
+        let codeEmail = '';
+
+        function isAdmin() {
+            const u = auth.currentUser;
+            return !!(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL);
+        }
+
+        // শুধু-দেখা (view-only): অ্যাডমিন ছাড়া কেউ যোগ/এডিট/মুছতে পারবে না
+        function adminOnlyGuard() {
+            if (isAdmin()) return true;
+            alert('আপনি শুধু দেখতে পারবেন। যোগ, এডিট বা মুছার অনুমতি শুধু অ্যাডমিনের।');
+            return false;
+        }
+        function applyViewOnly() {
+            const viewOnly = !!auth.currentUser && !isAdmin();
+            document.body.classList.toggle('view-only', viewOnly);
+            if (!viewOnly) return;
+            const root = document.getElementById('appRoot');
+            if (!root) return;
+            root.querySelectorAll('button, input, select, textarea').forEach(function (el) {
+                const txt = (el.textContent || '').trim();
+                const onclick = el.getAttribute('onclick') || '';
+                const keep =
+                    el.closest('#sidebar') || el.closest('header') ||
+                    el.id === 'studentSearch' || el.id === 'idcardStudent' ||
+                    el.type === 'search' ||
+                    (el.placeholder && el.placeholder.indexOf('খুঁজুন') !== -1) ||
+                    onclick.indexOf('switchTab') !== -1 ||
+                    onclick.indexOf('window.print') !== -1 ||
+                    onclick.indexOf('logoutUser') !== -1 ||
+                    txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1;
+                if (keep) return;
+                if (el.tagName === 'BUTTON') {
+                    if (/সেভ|সংরক্ষণ|যোগ|এডিট|মুছ|জমা|পাঠান|তৈরি|পরিবর্তন|হালনাগাদ|আপডেট/.test(txt) || el.type === 'submit') {
+                        el.style.display = 'none';
+                    }
+                    el.disabled = true;
+                } else {
+                    el.disabled = true;
+                }
+            });
+        }
+        // নতুন তালিকা/ফর্ম লোড হলেও view-only বজায় রাখা
+        (function () {
+            let timer = null;
+            const obs = new MutationObserver(function () {
+                if (!document.body.classList.contains('view-only')) return;
+                clearTimeout(timer);
+                timer = setTimeout(applyViewOnly, 60);
+            });
+            document.addEventListener('DOMContentLoaded', function () {
+                const root = document.getElementById('appRoot');
+                if (root) obs.observe(root, { childList: true, subtree: true });
+            });
+        })();
+        function showLoginInfo(msg) {
+            const el = document.getElementById('loginInfo');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+        function showLoginError(msg) {
+            const el = document.getElementById('loginError');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+        function codeErrorText(error) {
+            if (error === 'limit') return 'এক ঘণ্টায় অনেকবার কোড পাঠানো হয়েছে। একটু পরে আবার চেষ্টা করুন।';
+            if (error === 'email') return 'ইমেইল ঠিকানাটা ঠিক মনে হচ্ছে না, আবার দেখে লিখুন।';
+            if (error === 'expired') return 'কোডটার মেয়াদ শেষ হয়ে গেছে। নতুন করে কোড পাঠান।';
+            if (error === 'wrong') return 'কোডটা মিলছে না। ইমেইল দেখে ঠিক কোডটা বসান।';
+            if (error === 'tries') return 'অনেকবার ভুল কোড দেওয়া হয়েছে। নতুন করে কোড পাঠান।';
+            return 'হয়নি। আবার চেষ্টা করুন।';
+        }
+
+        async function sendLoginCode() {
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            document.getElementById('loginError').classList.add('hidden');
+            if (!email) { showLoginError('আগে উপরে আপনার ইমেইল ঠিকানা লিখুন।'); return; }
+            const statusEl = document.getElementById('loginStatus');
+            statusEl.textContent = 'কোড পাঠানো হচ্ছে...';
+            try {
+                const res = await fetch(CODE_WORKER + '/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+                const data = await res.json().catch(function () { return {}; });
+                statusEl.textContent = '';
+                if (!data.ok) { showLoginError(codeErrorText(data.error)); return; }
+                codeEmail = email;
+                try { localStorage.setItem('madrasaLoginEmail', email); } catch (e) {}
+                document.getElementById('codeBox').classList.remove('hidden');
+                document.getElementById('setPwBox').classList.add('hidden');
+                showLoginInfo('আপনার ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে। ইমেইল খুলে কোডটা দেখে নিচের ঘরে বসান। কোড ১০ মিনিট পর্যন্ত কাজ করবে। না পেলে স্প্যাম/জাঙ্ক ফোল্ডারও দেখুন।');
+                document.getElementById('loginCode').focus();
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = '';
+                showLoginError('কোড পাঠানো যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।');
+            }
+        }
+
+        async function verifyLoginCode() {
+            const code = document.getElementById('loginCode').value.trim();
+            document.getElementById('loginError').classList.add('hidden');
+            if (!codeEmail) { showLoginError('আগে "ইমেইলে কোড পাঠান" বোতামে চাপ দিন।'); return; }
+            if (!code) { showLoginError('ইমেইলে পাওয়া কোডটা বসান।'); return; }
+            const statusEl = document.getElementById('loginStatus');
+            statusEl.textContent = 'কোড যাচাই হচ্ছে...';
+            try {
+                const res = await fetch(CODE_WORKER + '/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: codeEmail, code: code })
+                });
+                const data = await res.json().catch(function () { return {}; });
+                statusEl.textContent = '';
+                if (!data.ok) { showLoginError(codeErrorText(data.error)); return; }
+                document.getElementById('codeBox').classList.add('hidden');
+                document.getElementById('setPwBox').classList.remove('hidden');
+                showLoginInfo('আলহামদুলিল্লাহ, কোড ঠিক আছে। এখন নিজের একটা পাসওয়ার্ড সেট করুন, এরপর থেকে ইমেইল আর এই পাসওয়ার্ড দিয়েই লগইন করতে পারবেন।');
+                document.getElementById('setPwInput').focus();
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = '';
+                showLoginError('কোড যাচাই করা যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।');
+            }
+        }
+
+        async function createAccountWithCode() {
+            const pw = document.getElementById('setPwInput').value;
+            document.getElementById('loginError').classList.add('hidden');
+            if (!codeEmail) { showLoginError('আগে ইমেইলে কোড নিয়ে যাচাই করুন।'); return; }
+            if (!pw || pw.length < 6) { showLoginError('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'); return; }
+            const statusEl = document.getElementById('loginStatus');
+            statusEl.textContent = 'অ্যাকাউন্ট খোলা হচ্ছে...';
+            try {
+                try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
+                await auth.createUserWithEmailAndPassword(codeEmail, pw);
+                try { localStorage.setItem('madrasaLoginEmail', codeEmail); } catch (e) {}
+                statusEl.textContent = 'অ্যাকাউন্ট হয়েছে, অ্যাপ খুলছে...';
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = '';
+                if (err.code === 'auth/email-already-in-use') {
+                    showLoginError('এই ইমেইলে আগেই অ্যাকাউন্ট আছে। উপরে ইমেইল আর আপনার পাসওয়ার্ড দিয়ে লগইন করুন। পাসওয়ার্ড মনে না থাকলে "পাসওয়ার্ড ভুলে গেছেন?" চাপুন।');
+                } else if (err.code === 'auth/weak-password') {
+                    showLoginError('পাসওয়ার্ডটা দুর্বল। কমপক্ষে ৬ অক্ষরের শক্ত পাসওয়ার্ড দিন।');
+                } else if (err.code === 'auth/invalid-email') {
+                    showLoginError('ইমেইল ঠিকানাটা ঠিক মনে হচ্ছে না, আবার দেখে লিখুন।');
+                } else {
+                    showLoginError('অ্যাকাউন্ট খোলা যায়নি। আবার চেষ্টা করুন। (' + (err.code || err.message || '') + ')');
+                }
+            }
+        }
+
+        async function forgotPassword() {
+            const email = document.getElementById('loginEmail').value.trim();
+            document.getElementById('loginError').classList.add('hidden');
+            if (!email) { showLoginError('আগে উপরে আপনার ইমেইল ঠিকানা লিখুন, তারপর "পাসওয়ার্ড ভুলে গেছেন?" চাপুন।'); return; }
+            try {
+                await auth.sendPasswordResetEmail(email, { url: location.origin + location.pathname });
+                showLoginInfo('আপনার ইমেইলে পাসওয়ার্ড বদলানোর লিংক পাঠানো হয়েছে। ইমেইল খুলে লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড সেট করুন। লিংক না পেলে স্প্যাম/জাঙ্ক ফোল্ডারও দেখুন।');
+            } catch (err) {
+                console.error(err);
+                if (err.code === 'auth/invalid-email') showLoginError('ইমেইল ঠিকানাটা ঠিক মনে হচ্ছে না, আবার দেখে লিখুন।');
+                else if (err.code === 'auth/too-many-requests') showLoginError('অনেকবার চেষ্টা হয়েছে, একটু পরে আবার চেষ্টা করুন।');
+                else showLoginError('পাঠানো যায়নি। আবার চেষ্টা করুন। (' + (err.code || err.message || '') + ')');
+            }
+        }
+
         function logoutUser() {
             auth.signOut();
         }
 
         async function handleFormSubmit(e, successMsg) {
             e.preventDefault();
+            if (!adminOnlyGuard()) return;
             const form = e.target;
             const fields = {};
             form.querySelectorAll('input, select, textarea').forEach(function (el, i) {
@@ -1149,6 +1341,7 @@
                 input.className = 'w-full border rounded-lg px-3 py-2 bg-white focus:outline-emerald-600 detail-field';
                 input.dataset.key = key;
                 input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
+                if (!isAdmin()) input.disabled = true;
                 wrap.appendChild(label);
                 wrap.appendChild(input);
                 box.appendChild(wrap);
@@ -1167,14 +1360,15 @@
             closeBtn.className = 'bg-white border border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl font-bold transition';
             closeBtn.textContent = 'বন্ধ করুন';
             closeBtn.onclick = function () { box.classList.add('hidden'); };
-            actions.appendChild(saveBtn);
-            actions.appendChild(delBtn);
+            if (isAdmin()) actions.appendChild(saveBtn);
+            if (isAdmin()) actions.appendChild(delBtn);
             actions.appendChild(closeBtn);
             box.appendChild(actions);
             box.scrollIntoView({ behavior: 'smooth' });
         }
 
         async function saveStudentDetail(id) {
+            if (!adminOnlyGuard()) return;
             const s = allStudents.find(function (x) { return x.id === id; });
             if (!s) return;
             const updated = {};
@@ -1197,6 +1391,7 @@
         }
 
         async function deleteStudent(id) {
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
             const s = allStudents.find(function (x) { return x.id === id; });
             if (!confirm((s ? studentName(s.fields) : 'এই শিক্ষার্থীর') + ' তথ্য মুছে ফেলতে চান? এটা ফিরিয়ে আনা যাবে না।')) return;
             try {
@@ -1304,6 +1499,9 @@
         }
 
         document.addEventListener('submit', async function (e) {
+            if ((e.target.id === 'feeForm' || e.target.id === 'noticeForm') && !isAdmin()) {
+                e.preventDefault(); adminOnlyGuard(); return;
+            }
             if (e.target.id === 'feeForm') {
                 e.preventDefault();
                 try {
@@ -1511,11 +1709,12 @@
                 }).filter(Boolean).join(' &nbsp;|&nbsp; ');
                 const labels = {name:'নাম', role:'পদবি', phone:'মোবাইল', subject:'বিষয়', address:'ঠিকানা', className:'শ্রেণি', date:'তারিখ', status:'অবস্থা', amount:'টাকা', title:'শিরোনাম'};
                 const fallback = Object.keys(r.data).filter(function(k){return k!=='createdAt' && typeof r.data[k]!=='object' && r.data[k]!=='';}).map(function(k){return '<span class="text-gray-400">'+esc(labels[k]||k)+':</span> <b class="text-gray-700">'+esc(r.data[k])+'</b>';}).join(' &nbsp;|&nbsp; ');
-                return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || fallback || 'তথ্য') + '</div><span class="shrink-0 flex gap-1"><button onclick="editModule(\'' + key + '\',\'' + r.id + '\')" class="text-emerald-700 hover:bg-emerald-50 rounded-lg px-3 py-1.5 font-semibold">এডিট</button><button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button></span></span></div>';
+                return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || fallback || 'তথ্য') + '</div><span class="shrink-0 flex gap-1">' + (isAdmin() ? '<button onclick="editModule(\'' + key + '\',\'' + r.id + '\')" class="text-emerald-700 hover:bg-emerald-50 rounded-lg px-3 py-1.5 font-semibold">এডিট</button>' : '') + (isAdmin() ? '<button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button>' : '') + '</span></span></div>';
             }).join('');
         }
         async function saveModule(e, key) {
             e.preventDefault();
+            if (!adminOnlyGuard()) return;
             const m = MODULES[key];
             const data = { createdAt: firebase.firestore.FieldValue.serverTimestamp() };
             m.fields.forEach(function (f, i) {
@@ -1532,6 +1731,7 @@
             return false;
         }
         function editModule(key, id) {
+            if (!adminOnlyGuard()) return;
             const m = MODULES[key];
             const row = (modCache[key] || []).find(function (r) { return r.id === id; });
             const form = document.getElementById('modform-' + key);
@@ -1546,6 +1746,7 @@
             alert('তথ্য ফর্মে বসিয়ে দিয়েছি। ঠিক করে "সংরক্ষণ করুন" চাপুন।');
         }
         async function deleteModule(key, id) {
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
             if (!confirm('এই তথ্যটি মুছে ফেলবেন?')) return;
             try {
                 await db.collection(MODULES[key].col).doc(id).delete();

@@ -187,25 +187,7 @@
         #mainScroll { background-image: radial-gradient(900px 520px at 85% -5%, rgba(124,58,237,.20), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(251,191,36,.06), transparent 60%), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none'><g stroke='%23a78bfa' stroke-opacity='.14' stroke-width='1.1'><circle cx='0' cy='0' r='44'/><circle cx='120' cy='0' r='44'/><circle cx='0' cy='120' r='44'/><circle cx='120' cy='120' r='44'/><circle cx='60' cy='60' r='44'/><path d='M60 14 L106 60 L60 106 L14 60 Z'/><path d='M0 60 L60 0 L120 60 L60 120 Z' stroke-opacity='.09'/></g><g stroke='%23fbbf24' stroke-opacity='.13' stroke-width='1'><circle cx='60' cy='60' r='20'/><circle cx='60' cy='60' r='7'/><circle cx='60' cy='0' r='8'/><circle cx='60' cy='120' r='8'/><circle cx='0' cy='60' r='8'/><circle cx='120' cy='60' r='8'/></g><g fill='%23c4b5fd' fill-opacity='.15'><circle cx='60' cy='60' r='2.2'/><circle cx='30' cy='30' r='1.6'/><circle cx='90' cy='30' r='1.6'/><circle cx='30' cy='90' r='1.6'/><circle cx='90' cy='90' r='1.6'/></g></g></svg>") !important; background-size: auto, auto, 120px 120px !important; background-position: center top, center bottom, center top !important; background-repeat: no-repeat, no-repeat, repeat !important; background-color: #1e0d3d !important; }
         @media print { #mainScroll { background-image: none !important; background-color: #ffffff !important; } }
         body.view-only .admin-only-menu { display: none !important; }
-        /* শুধু-দেখা: পাবলিক অ্যাডমিনের মতোই সব দেখবে, কিন্তু ঘর/বোতাম নিষ্ক্রিয়; পেজে লাল সিল */
-        body.view-only #mainScroll .tab-content { position: relative; }
-        .authority-seal {
-            position: absolute; top: 110px; left: 50%; z-index: 40;
-            transform: translateX(-50%) rotate(-8deg);
-            pointer-events: none; user-select: none;
-            color: rgba(248, 113, 113, .92);
-            border: 4px double rgba(239, 68, 68, .9);
-            border-radius: 14px;
-            background: rgba(127, 29, 29, .10);
-            padding: 14px 26px;
-            font-size: clamp(1.15rem, 4.5vw, 1.9rem);
-            font-weight: 800; line-height: 1.35; text-align: center;
-            letter-spacing: .02em; white-space: normal;
-            width: max-content; max-width: min(88%, 560px);
-            box-shadow: inset 0 0 0 2px rgba(239,68,68,.25);
-            text-shadow: 0 1px 2px rgba(0,0,0,.35);
-        }
-        @media print { .authority-seal { display: none !important; } }
+        /* শুধু-দেখা: পাবলিক অ্যাডমিনের মতোই সব দেখবে, কিন্তু ঘর/বোতাম নিষ্ক্রিয় */
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1209,23 +1191,14 @@
             const root = document.getElementById('appRoot');
             if (!root) return;
             if (!viewOnly) {
-                // অ্যাডমিন এলে সিল ও নিষ্ক্রিয় অবস্থা তুলে দেওয়া
-                root.querySelectorAll('.authority-seal, .view-only-note').forEach(function (el) { el.remove(); });
+                // অ্যাডমিন এলে নিষ্ক্রিয় অবস্থা তুলে দেওয়া
+                root.querySelectorAll('.view-only-note').forEach(function (el) { el.remove(); });
                 root.querySelectorAll('[data-view-only-disabled="1"]').forEach(function (el) {
                     el.disabled = false;
                     delete el.dataset.viewOnlyDisabled;
                 });
                 return;
             }
-            // প্রতিটা পেজে লাল সিল (একবার করে)
-            root.querySelectorAll('#mainScroll .tab-content').forEach(function (tab) {
-                if (tab.querySelector(':scope > .authority-seal')) return;
-                const seal = document.createElement('div');
-                seal.className = 'authority-seal';
-                seal.setAttribute('aria-hidden', 'true');
-                seal.textContent = 'এই পেজটি শুধু কর্তৃপক্ষের জন্য প্রযোজ্য';
-                tab.appendChild(seal);
-            });
             // সব দেখা যাবে, কিন্তু কাজ করা যাবে না: ঘর ও কাজের বোতাম নিষ্ক্রিয়
             root.querySelectorAll('button, input, select, textarea').forEach(function (el) {
                 const txt = (el.textContent || '').trim();

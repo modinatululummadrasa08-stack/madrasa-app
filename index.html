@@ -149,9 +149,13 @@
         #loginScreen { overflow-y: auto; align-items: flex-start !important; padding-top: calc(env(safe-area-inset-top, 0px) + 28px) !important; padding-bottom: 28px !important; }
         #loginScreen form { margin-top: auto; margin-bottom: auto; }
 
-        #splashScreen { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; background:radial-gradient(900px 600px at 50% -10%, rgba(124,58,237,.45), transparent 60%), #150826; transition:opacity .8s ease; }
+        #splashScreen { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; overflow:hidden; background:radial-gradient(900px 600px at 50% -10%, rgba(124,58,237,.45), transparent 60%), #150826; transition:opacity .8s ease; }
+        #splashScreen::before { content:""; position:absolute; inset:-120px; background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><g fill='none' stroke='%23c4b5fd' stroke-width='1'><rect x='28' y='28' width='40' height='40'/><rect x='28' y='28' width='40' height='40' transform='rotate(45 48 48)'/><circle cx='48' cy='48' r='10' stroke='%23fbbf24'/><circle cx='48' cy='48' r='3' stroke='%23fbbf24'/><path d='M48 0 L58 10 L48 20 L38 10 Z'/><path d='M48 76 L58 86 L48 96 L38 86 Z'/><path d='M0 48 L10 58 L20 48 L10 38 Z'/><path d='M76 48 L86 58 L96 48 L86 38 Z'/></g></svg>"); background-size:96px 96px; opacity:0; animation:splashPatternIn 2.6s ease forwards, splashPatternDrift 36s ease-in-out infinite alternate; pointer-events:none; }
+        #splashScreen::after { content:""; position:absolute; inset:0; background:radial-gradient(560px 560px at 50% 46%, rgba(21,8,38,.78), rgba(21,8,38,.25) 62%, transparent 82%); pointer-events:none; }
+        @keyframes splashPatternIn { from{opacity:0} to{opacity:.16} }
+        @keyframes splashPatternDrift { from{transform:translate3d(0,0,0)} to{transform:translate3d(48px,32px,0)} }
         #splashScreen.splash-hide { opacity:0; pointer-events:none; }
-        .splash-inner { text-align:center; max-width:440px; width:100%; }
+        .splash-inner { text-align:center; max-width:440px; width:100%; position:relative; z-index:1; }
         .splash-item { opacity:0; transform:translateY(18px); animation:splashIn 1.1s ease forwards; }
         .splash-logo { width:110px; height:auto; border-radius:22%; margin:0 auto 10px; display:block; }
         .splash-arabic { width:84%; max-width:340px; height:auto; margin:0 auto; display:block; filter:brightness(0) invert(1); transform-origin:center; }

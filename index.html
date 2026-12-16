@@ -187,11 +187,25 @@
         #mainScroll { background-image: radial-gradient(900px 520px at 85% -5%, rgba(124,58,237,.20), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(251,191,36,.06), transparent 60%), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none'><g stroke='%23a78bfa' stroke-opacity='.14' stroke-width='1.1'><circle cx='0' cy='0' r='44'/><circle cx='120' cy='0' r='44'/><circle cx='0' cy='120' r='44'/><circle cx='120' cy='120' r='44'/><circle cx='60' cy='60' r='44'/><path d='M60 14 L106 60 L60 106 L14 60 Z'/><path d='M0 60 L60 0 L120 60 L60 120 Z' stroke-opacity='.09'/></g><g stroke='%23fbbf24' stroke-opacity='.13' stroke-width='1'><circle cx='60' cy='60' r='20'/><circle cx='60' cy='60' r='7'/><circle cx='60' cy='0' r='8'/><circle cx='60' cy='120' r='8'/><circle cx='0' cy='60' r='8'/><circle cx='120' cy='60' r='8'/></g><g fill='%23c4b5fd' fill-opacity='.15'><circle cx='60' cy='60' r='2.2'/><circle cx='30' cy='30' r='1.6'/><circle cx='90' cy='30' r='1.6'/><circle cx='30' cy='90' r='1.6'/><circle cx='90' cy='90' r='1.6'/></g></g></svg>") !important; background-size: auto, auto, 120px 120px !important; background-position: center top, center bottom, center top !important; background-repeat: no-repeat, no-repeat, repeat !important; background-color: #1e0d3d !important; }
         @media print { #mainScroll { background-image: none !important; background-color: #ffffff !important; } }
         body.view-only .admin-only-menu { display: none !important; }
-        /* শুধু-দেখা: পূরণের ফর্ম ও ঘর পুরোপুরি লুকানো, শুধু তালিকা/তথ্য দেখা যাবে */
-        body.view-only #mainScroll form { display: none !important; }
-        body.view-only #mainScroll input:not(#studentSearch),
-        body.view-only #mainScroll select:not(#idcardStudent),
-        body.view-only #mainScroll textarea { display: none !important; }
+        /* শুধু-দেখা: পাবলিক অ্যাডমিনের মতোই সব দেখবে, কিন্তু ঘর/বোতাম নিষ্ক্রিয়; পেজে লাল সিল */
+        body.view-only #mainScroll .tab-content { position: relative; }
+        .authority-seal {
+            position: absolute; top: 110px; left: 50%; z-index: 40;
+            transform: translateX(-50%) rotate(-8deg);
+            pointer-events: none; user-select: none;
+            color: rgba(248, 113, 113, .92);
+            border: 4px double rgba(239, 68, 68, .9);
+            border-radius: 14px;
+            background: rgba(127, 29, 29, .10);
+            padding: 14px 26px;
+            font-size: clamp(1.15rem, 4.5vw, 1.9rem);
+            font-weight: 800; line-height: 1.35; text-align: center;
+            letter-spacing: .02em; white-space: normal;
+            width: max-content; max-width: min(88%, 560px);
+            box-shadow: inset 0 0 0 2px rgba(239,68,68,.25);
+            text-shadow: 0 1px 2px rgba(0,0,0,.35);
+        }
+        @media print { .authority-seal { display: none !important; } }
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1192,39 +1206,31 @@
         function applyViewOnly() {
             const viewOnly = !!auth.currentUser && !isAdmin();
             document.body.classList.toggle('view-only', viewOnly);
-            if (!viewOnly) return;
             const root = document.getElementById('appRoot');
             if (!root) return;
-            // পূরণের ফর্ম পুরোপুরি লুকানো (CSS-এও আছে, এখানে নিশ্চিত করা)
-            root.querySelectorAll('#mainScroll form').forEach(function (f) { f.style.display = 'none'; });
-            // ভর্তি ফরমের পেজে ফরমের বদলে শুধু-দেখার বার্তা
-            const adm = document.getElementById('tab-student-admission');
-            if (adm && !adm.querySelector('.view-only-note')) {
-                const card = adm.querySelector('form');
-                if (card && card.parentElement) card.parentElement.style.display = 'none';
-                const note = document.createElement('p');
-                note.className = 'view-only-note text-sm text-gray-500 mt-2';
-                note.textContent = 'আপনি শুধু দেখতে পারবেন। নতুন ভর্তি যোগ করার অনুমতি শুধু অ্যাডমিনের।';
-                adm.firstElementChild.appendChild(note);
-            }
-            // সেটিংস ধরনের পেজে ঘর/বোতাম লুকিয়ে শুধু শিরোনাম ও বার্তা
-            ['tab-profile','tab-admin-security','tab-admin-backup','tab-admin-notifications','tab-admin-settings'].forEach(function (id) {
-                const tab = document.getElementById(id);
-                if (!tab || tab.querySelector('.view-only-note')) return;
-                Array.prototype.forEach.call(tab.children, function (ch) {
-                    if (ch.tagName !== 'H2') ch.style.display = 'none';
+            if (!viewOnly) {
+                // অ্যাডমিন এলে সিল ও নিষ্ক্রিয় অবস্থা তুলে দেওয়া
+                root.querySelectorAll('.authority-seal, .view-only-note').forEach(function (el) { el.remove(); });
+                root.querySelectorAll('[data-view-only-disabled="1"]').forEach(function (el) {
+                    el.disabled = false;
+                    delete el.dataset.viewOnlyDisabled;
                 });
-                const note = document.createElement('p');
-                note.className = 'view-only-note text-sm text-gray-500';
-                note.textContent = 'আপনি শুধু দেখতে পারবেন। এখানে বদল করার অনুমতি শুধু অ্যাডমিনের।';
-                tab.appendChild(note);
+                return;
+            }
+            // প্রতিটা পেজে লাল সিল (একবার করে)
+            root.querySelectorAll('#mainScroll .tab-content').forEach(function (tab) {
+                if (tab.querySelector(':scope > .authority-seal')) return;
+                const seal = document.createElement('div');
+                seal.className = 'authority-seal';
+                seal.setAttribute('aria-hidden', 'true');
+                seal.textContent = 'এই পেজটি শুধু কর্তৃপক্ষের জন্য প্রযোজ্য';
+                tab.appendChild(seal);
             });
+            // সব দেখা যাবে, কিন্তু কাজ করা যাবে না: ঘর ও কাজের বোতাম নিষ্ক্রিয়
             root.querySelectorAll('button, input, select, textarea').forEach(function (el) {
                 const txt = (el.textContent || '').trim();
                 const onclick = el.getAttribute('onclick') || '';
-                // যেসব কাজ তারা করতে পারবে না, সেই বোতামও দেখা যাবে না
-                const actionBtn = ['নতুন ভর্তি','ফি জমা নিন','নোটিশ জারি','মার্কস ইনপুট'].indexOf(txt) !== -1;
-                const keep = !actionBtn && (
+                const keep =
                     el.closest('#sidebar') || el.closest('header') ||
                     el.closest('#studentList') ||
                     el.id === 'studentSearch' || el.id === 'idcardStudent' ||
@@ -1233,10 +1239,12 @@
                     onclick.indexOf('switchTab') !== -1 ||
                     onclick.indexOf('window.print') !== -1 ||
                     onclick.indexOf('logoutUser') !== -1 ||
-                    txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1);
+                    txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1;
                 if (keep) return;
-                el.style.display = 'none';
-                el.disabled = true;
+                if (!el.disabled) {
+                    el.disabled = true;
+                    el.dataset.viewOnlyDisabled = '1';
+                }
             });
         }
         // নতুন তালিকা/ফর্ম লোড হলেও view-only বজায় রাখা

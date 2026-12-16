@@ -1122,6 +1122,7 @@
                 loadAttendance();
             } else {
                 loginLoggedFor = '';
+                stopPresence();
                 loginScreen.classList.remove('hidden');
                 appRoot.classList.add('hidden');
             }
@@ -1212,41 +1213,129 @@
                 if (root) obs.observe(root, { childList: true, subtree: true });
             });
         })();
-        // ---------- কে কখন ঢুকেছে (লগইন তালিকা, শুধু অ্যাডমিন দেখবে) ----------
+        // ---------- কে কখন ঢুকেছে (প্রতি ইমেইল একবার, অ্যাক্টিভ/আনঅ্যাক্টিভ/লগআউট, শুধু অ্যাডমিন দেখবে) ----------
         let loginLoggedFor = '';
+        let presenceEmail = '';
+        let presenceTimer = null;
+        let presenceLoggedOut = false;
+        function presenceDevice() {
+            const ua = navigator.userAgent || '';
+            return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ? 'মোবাইল' : 'কম্পিউটার';
+        }
+        function presenceWrite(data) {
+            if (!presenceEmail) return Promise.resolve();
+            try {
+                return db.collection('presence').doc(presenceEmail).set(data, { merge: true })
+                    .catch(function () { /* Rules-এ অনুমতি না থাকলে নীরবে এড়িয়ে যাও */ });
+            } catch (e) { return Promise.resolve(); }
+        }
+        function presenceHeartbeat() {
+            if (!presenceEmail || presenceLoggedOut) return;
+            presenceWrite({
+                email: presenceEmail,
+                status: 'active',
+                lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
         function logLoginOnce(user) {
             try {
                 const email = (user && user.email ? user.email : '').toLowerCase();
                 if (!email || loginLoggedFor === email) return;
                 loginLoggedFor = email;
+                presenceEmail = email;
+                presenceLoggedOut = false;
                 const ua = navigator.userAgent || '';
-                const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+                // আগের লগ (ইতিহাসের জন্য)
                 db.collection('loginLogs').add({
                     email: email,
                     time: firebase.firestore.FieldValue.serverTimestamp(),
-                    device: isMobile ? 'মোবাইল' : 'কম্পিউটার',
+                    device: presenceDevice(),
                     userAgent: ua.slice(0, 180)
-                }).catch(function () { /* Rules-এ অনুমতি না থাকলে নীরবে এড়িয়ে যাও */ });
+                }).catch(function () { /* নীরবে এড়িয়ে যাও */ });
+                // presence: প্রতি ইমেইলের একটাই ডক
+                presenceWrite({
+                    email: email,
+                    status: 'active',
+                    loginAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
+                    logoutAt: null,
+                    device: presenceDevice(),
+                    userAgent: ua.slice(0, 180)
+                });
+                if (presenceTimer) clearInterval(presenceTimer);
+                presenceTimer = setInterval(presenceHeartbeat, 30000);
             } catch (e) { /* অ্যাপ যেন না ভাঙে */ }
         }
-        async function loadLoginLogs() {
+        function stopPresence() {
+            if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+            presenceEmail = '';
+        }
+        // পেজ ছাড়লে/লুকালে শেষ সময়টা লিখে রাখার চেষ্টা
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'hidden') presenceHeartbeat();
+        });
+        window.addEventListener('pagehide', function () { presenceHeartbeat(); });
+        let presenceListTimer = null;
+        async function loadLoginLogs(silent) {
             const box = document.getElementById('loginLogBody');
             if (!box) return;
             if (!isAdmin()) {
                 box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3><p class="text-gray-500">এই তালিকা শুধু অ্যাডমিন দেখতে পারবেন।</p></div>';
                 return;
             }
-            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">কে কখন ঢুকেছে</h3><div class="text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            if (!silent) {
+                box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">কে কখন ঢুকেছে</h3><div class="text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            }
+            // তালিকা খোলা থাকলে প্রতি ৩০ সেকেন্ডে নিজে হালনাগাদ হবে
+            if (presenceListTimer) clearInterval(presenceListTimer);
+            presenceListTimer = setInterval(function () {
+                const tab = document.getElementById('tab-admin-login-log');
+                if (tab && !tab.classList.contains('hidden') && isAdmin()) loadLoginLogs(true);
+            }, 30000);
             try {
-                const snap = await db.collection('loginLogs').orderBy('time', 'desc').limit(200).get();
-                const rows = [];
-                const emails = {};
+                const map = {};
+                // আগের লগইনগুলো (presence চালুর আগের ইমেইলও যেন থাকে)
+                try {
+                    const logSnap = await db.collection('loginLogs').orderBy('time', 'asc').limit(500).get();
+                    logSnap.forEach(function (d) {
+                        const x = d.data();
+                        if (!x.email) return;
+                        const key = String(x.email).toLowerCase();
+                        if (!map[key]) {
+                            map[key] = { email: key, loginAt: x.time || null, lastSeen: x.time || null, logoutAt: null, status: '', device: x.device || '' };
+                        }
+                    });
+                } catch (e) { /* এড়িয়ে যাও */ }
+                const snap = await db.collection('presence').get();
                 snap.forEach(function (d) {
                     const x = d.data();
-                    if (x.email) emails[String(x.email).toLowerCase()] = true;
-                    rows.push(x);
+                    const key = String(x.email || d.id).toLowerCase();
+                    const old = map[key] || {};
+                    map[key] = {
+                        email: key,
+                        loginAt: x.loginAt || old.loginAt || null,
+                        lastSeen: x.lastSeen || old.lastSeen || null,
+                        logoutAt: x.logoutAt || null,
+                        status: x.status || '',
+                        device: x.device || old.device || ''
+                    };
                 });
-                const totalPeople = Object.keys(emails).length;
+                const rows = Object.keys(map).map(function (k) { return map[k]; });
+                const nowMs = Date.now();
+                const stateOf = function (x) {
+                    const seenMs = x.lastSeen && x.lastSeen.toMillis ? x.lastSeen.toMillis() : 0;
+                    if (x.status === 'logout') return 'logout';
+                    if (seenMs && nowMs - seenMs <= 90000) return 'active';
+                    return 'inactive';
+                };
+                rows.sort(function (a, b) {
+                    const sa = stateOf(a) === 'active' ? 0 : 1;
+                    const sb = stateOf(b) === 'active' ? 0 : 1;
+                    if (sa !== sb) return sa - sb;
+                    const ta = a.lastSeen && a.lastSeen.toMillis ? a.lastSeen.toMillis() : 0;
+                    const tb = b.lastSeen && b.lastSeen.toMillis ? b.lastSeen.toMillis() : 0;
+                    return tb - ta;
+                });
                 const fmt = function (t) {
                     if (!t || !t.toDate) return '—';
                     const dt = t.toDate();
@@ -1257,25 +1346,41 @@
                     const min = ('0' + dt.getMinutes()).slice(-2);
                     return toBn(dt.getDate()) + ' ' + months[dt.getMonth()] + ' ' + toBn(dt.getFullYear()) + ', ' + ampm + ' ' + toBn(h) + ':' + toBn(min);
                 };
+                const activeCount = rows.filter(function (x) { return stateOf(x) === 'active'; }).length;
                 let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
                     '<h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3>' +
-                    '<p class="text-gray-600 mb-4">মোট <b>' + toBn(totalPeople) + ' জন</b> আলাদা ইমেইল দিয়ে ঢুকেছে, মোট ঢুকেছে <b>' + toBn(rows.length) + ' বার</b> (সর্বশেষ ২০০ বার দেখানো হচ্ছে)।</p>';
+                    '<p class="text-gray-600 mb-4">মোট <b>' + toBn(rows.length) + 'টা জিমেইল</b> দিয়ে লগইন করেছে, এখন অ্যাক্টিভ আছে <b>' + toBn(activeCount) + ' জন</b>। প্রতিটা জিমেইল একবারই দেখানো হচ্ছে।</p>';
                 if (!rows.length) {
                     html += '<p class="text-gray-400">এখনো কোনো লগইনের রেকর্ড নেই। কেউ ঢুকলে এখানে দেখা যাবে।</p>';
                 } else {
                     html += rows.map(function (x) {
                         const dev = x.device || '—';
                         const icon = dev === 'মোবাইল' ? 'fa-mobile-screen' : 'fa-computer';
+                        const st = stateOf(x);
+                        let badge = '';
+                        let detail = 'ঢুকেছে: ' + fmt(x.loginAt);
+                        if (st === 'active') {
+                            badge = '<span class="shrink-0 text-sm font-bold" style="color:#22c55e"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px"></span>অ্যাক্টিভ</span>';
+                        } else if (st === 'logout') {
+                            badge = '<span class="shrink-0 text-sm font-bold" style="color:#f97316">লগআউট</span>';
+                            detail += '<br>লগআউট করেছে: ' + fmt(x.logoutAt || x.lastSeen);
+                        } else {
+                            badge = '<span class="shrink-0 text-sm font-bold" style="color:#9ca3af">আনঅ্যাক্টিভ</span>';
+                            detail += '<br>বের হয়েছে: ' + fmt(x.lastSeen);
+                        }
                         return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3 mb-2">' +
                             '<div class="min-w-0"><b class="text-gray-800 break-all">' + esc(x.email || '—') + '</b>' +
-                            '<div class="text-gray-500 text-sm">' + fmt(x.time) + '</div></div>' +
-                            '<span class="shrink-0 text-sm font-semibold" style="color:#a78bfa"><i class="fas ' + icon + '"></i> ' + esc(dev) + '</span></div>';
+                            '<div class="text-gray-500 text-sm">' + detail + '</div></div>' +
+                            '<div class="shrink-0 text-right">' + badge +
+                            '<div class="text-sm font-semibold" style="color:#a78bfa"><i class="fas ' + icon + '"></i> ' + esc(dev) + '</div></div></div>';
                     }).join('');
                 }
                 html += '</div>';
                 box.innerHTML = html;
             } catch (err) {
-                box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3><p class="text-gray-500">তালিকা লোড করা যায়নি। ' + esc(err.message) + '</p></div>';
+                if (!silent) {
+                    box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3><p class="text-gray-500">তালিকা লোড করা যায়নি। ' + esc(err.message) + '</p></div>';
+                }
             }
         }
         function showLoginInfo(msg) {
@@ -1452,7 +1557,17 @@
             }
         }
 
-        function logoutUser() {
+        async function logoutUser() {
+            try {
+                presenceLoggedOut = true;
+                if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+                const write = presenceWrite({
+                    status: 'logout',
+                    logoutAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                await Promise.race([write, new Promise(function (r) { setTimeout(r, 2000); })]);
+            } catch (e) { /* যাই হোক, লগআউট হবে */ }
             auth.signOut();
         }
 

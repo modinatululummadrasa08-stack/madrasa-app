@@ -173,6 +173,7 @@
         /* ===== বোর্ডের জ্যামিতিক নকশা (জালি-আরবেস্ক) ===== */
         #mainScroll { background-image: radial-gradient(900px 520px at 85% -5%, rgba(124,58,237,.20), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(251,191,36,.06), transparent 60%), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none'><g stroke='%23a78bfa' stroke-opacity='.9' stroke-width='1.5'><circle cx='0' cy='0' r='44'/><circle cx='120' cy='0' r='44'/><circle cx='0' cy='120' r='44'/><circle cx='120' cy='120' r='44'/><circle cx='60' cy='60' r='44'/><path d='M60 14 L106 60 L60 106 L14 60 Z'/><path d='M0 60 L60 0 L120 60 L60 120 Z' stroke-opacity='.55'/></g><g stroke='%23fbbf24' stroke-opacity='.85' stroke-width='1.4'><circle cx='60' cy='60' r='20'/><circle cx='60' cy='60' r='7'/><circle cx='60' cy='0' r='8'/><circle cx='60' cy='120' r='8'/><circle cx='0' cy='60' r='8'/><circle cx='120' cy='60' r='8'/></g><g fill='%23c4b5fd' fill-opacity='.95'><circle cx='60' cy='60' r='2.2'/><circle cx='30' cy='30' r='1.6'/><circle cx='90' cy='30' r='1.6'/><circle cx='30' cy='90' r='1.6'/><circle cx='90' cy='90' r='1.6'/></g></g></svg>") !important; background-size: auto, auto, 120px 120px !important; background-position: center top, center bottom, center top !important; background-repeat: no-repeat, no-repeat, repeat !important; background-color: #1e0d3d !important; }
         @media print { #mainScroll { background-image: none !important; background-color: #ffffff !important; } }
+        body.view-only .admin-only-menu { display: none !important; }
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -464,6 +465,7 @@
                         <button onclick="switchTab('admin-branches')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সব শাখা</button>
                         <button onclick="switchTab('admin-sms-buy')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">SMS কিনুন</button>
                         <button onclick="switchTab('system-app')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সেটিংস</button>
+                        <button id="loginLogMenuBtn" onclick="switchTab('admin-login-log')" class="admin-only-menu w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">কে কখন ঢুকেছে</button>
                     </div>
                 </div>
             </nav>
@@ -978,6 +980,7 @@
                 <div id="tab-admin-year-download" class="space-y-4 tab-content hidden"><div id="mod-admin-year-download"></div></div>
                 <div id="tab-admin-branches" class="space-y-4 tab-content hidden"><div id="mod-admin-branches"></div></div>
                 <div id="tab-admin-sms-buy" class="space-y-4 tab-content hidden"><div id="mod-admin-sms-buy"></div></div>
+                <div id="tab-admin-login-log" class="space-y-4 tab-content hidden"><div id="loginLogBody"></div></div>
                 <div id="tab-coming-soon" class="space-y-4 tab-content hidden">
                     <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm max-w-xl mx-auto text-center">
                         <div class="text-5xl mb-4">🛠️</div>
@@ -1078,6 +1081,7 @@
                 if (tabName === 'dashboard') loadStudents().then(updateDashboardStats);
                 if (tabName === 'acc-collect') loadFees();
                 if (tabName === 'module-notice') loadNotices();
+                if (tabName === 'admin-login-log' && typeof loadLoginLogs === 'function') loadLoginLogs();
                 if (typeof loadModule === 'function' && MODULES[tabName]) loadModule(tabName);
             }
 
@@ -1111,11 +1115,13 @@
                 loginScreen.classList.add('hidden');
                 appRoot.classList.remove('hidden');
                 applyViewOnly();
+                logLoginOnce(user);
                 loadStudents().then(updateDashboardStats);
                 loadFees();
                 loadNotices();
                 loadAttendance();
             } else {
+                loginLoggedFor = '';
                 loginScreen.classList.remove('hidden');
                 appRoot.classList.add('hidden');
             }
@@ -1206,6 +1212,72 @@
                 if (root) obs.observe(root, { childList: true, subtree: true });
             });
         })();
+        // ---------- কে কখন ঢুকেছে (লগইন তালিকা, শুধু অ্যাডমিন দেখবে) ----------
+        let loginLoggedFor = '';
+        function logLoginOnce(user) {
+            try {
+                const email = (user && user.email ? user.email : '').toLowerCase();
+                if (!email || loginLoggedFor === email) return;
+                loginLoggedFor = email;
+                const ua = navigator.userAgent || '';
+                const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+                db.collection('loginLogs').add({
+                    email: email,
+                    time: firebase.firestore.FieldValue.serverTimestamp(),
+                    device: isMobile ? 'মোবাইল' : 'কম্পিউটার',
+                    userAgent: ua.slice(0, 180)
+                }).catch(function () { /* Rules-এ অনুমতি না থাকলে নীরবে এড়িয়ে যাও */ });
+            } catch (e) { /* অ্যাপ যেন না ভাঙে */ }
+        }
+        async function loadLoginLogs() {
+            const box = document.getElementById('loginLogBody');
+            if (!box) return;
+            if (!isAdmin()) {
+                box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3><p class="text-gray-500">এই তালিকা শুধু অ্যাডমিন দেখতে পারবেন।</p></div>';
+                return;
+            }
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">কে কখন ঢুকেছে</h3><div class="text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            try {
+                const snap = await db.collection('loginLogs').orderBy('time', 'desc').limit(200).get();
+                const rows = [];
+                const emails = {};
+                snap.forEach(function (d) {
+                    const x = d.data();
+                    if (x.email) emails[String(x.email).toLowerCase()] = true;
+                    rows.push(x);
+                });
+                const totalPeople = Object.keys(emails).length;
+                const fmt = function (t) {
+                    if (!t || !t.toDate) return '—';
+                    const dt = t.toDate();
+                    const months = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+                    let h = dt.getHours();
+                    const ampm = h < 12 ? 'সকাল' : (h < 17 ? 'দুপুর' : (h < 19 ? 'বিকেল' : 'রাত'));
+                    h = h % 12; if (h === 0) h = 12;
+                    const min = ('0' + dt.getMinutes()).slice(-2);
+                    return toBn(dt.getDate()) + ' ' + months[dt.getMonth()] + ' ' + toBn(dt.getFullYear()) + ', ' + ampm + ' ' + toBn(h) + ':' + toBn(min);
+                };
+                let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
+                    '<h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3>' +
+                    '<p class="text-gray-600 mb-4">মোট <b>' + toBn(totalPeople) + ' জন</b> আলাদা ইমেইল দিয়ে ঢুকেছে, মোট ঢুকেছে <b>' + toBn(rows.length) + ' বার</b> (সর্বশেষ ২০০ বার দেখানো হচ্ছে)।</p>';
+                if (!rows.length) {
+                    html += '<p class="text-gray-400">এখনো কোনো লগইনের রেকর্ড নেই। কেউ ঢুকলে এখানে দেখা যাবে।</p>';
+                } else {
+                    html += rows.map(function (x) {
+                        const dev = x.device || '—';
+                        const icon = dev === 'মোবাইল' ? 'fa-mobile-screen' : 'fa-computer';
+                        return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3 mb-2">' +
+                            '<div class="min-w-0"><b class="text-gray-800 break-all">' + esc(x.email || '—') + '</b>' +
+                            '<div class="text-gray-500 text-sm">' + fmt(x.time) + '</div></div>' +
+                            '<span class="shrink-0 text-sm font-semibold" style="color:#a78bfa"><i class="fas ' + icon + '"></i> ' + esc(dev) + '</span></div>';
+                    }).join('');
+                }
+                html += '</div>';
+                box.innerHTML = html;
+            } catch (err) {
+                box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3><p class="text-gray-500">তালিকা লোড করা যায়নি। ' + esc(err.message) + '</p></div>';
+            }
+        }
         function showLoginInfo(msg) {
             const el = document.getElementById('loginInfo');
             el.textContent = msg;
@@ -1985,7 +2057,7 @@
                 ['নোট','fa-note-sticky'], ['শিক্ষক ও স্টাফ','fa-chalkboard-user'], ['রোল','fa-user-shield'],
                 ['কার্যক্রম','fa-chart-line'], ['পরিবর্তন','fa-clock-rotate-left'], ['কাঠামো','fa-sitemap'],
                 ['শিক্ষাবর্ষ','fa-calendar-plus'], ['ডাটা নামান','fa-download'], ['শাখা','fa-code-branch'],
-                ['SMS কিনুন','fa-cart-shopping'], ['সেটিংস','fa-gear']
+                ['SMS কিনুন','fa-cart-shopping'], ['সেটিংস','fa-gear'], ['কে কখন ঢুকেছে','fa-right-to-bracket']
             ];
             document.querySelectorAll('#sidebar nav [id$="-dropdown"]').forEach(function (dropdown) {
                 var items = dropdown.querySelectorAll('button');

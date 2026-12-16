@@ -123,150 +123,166 @@
 
             <!-- নেভিগেশন মেনু -->
             <nav class="p-3 space-y-1 overflow-y-auto flex-1 text-sm">
-                
-                <!-- ১. ড্যাশবোর্ড -->
                 <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-700 text-white font-medium shadow-sm transition">
                     <div class="flex items-center gap-3">
-                        <i class="fas fa-chart-pie w-5"></i> ড্যাশবোর্ড
+                        <i class="fas fa-home w-5"></i> হোম
                     </div>
                 </button>
 
-                <!-- ২. শিক্ষার্থী ব্যবস্থাপনা -->
+                <button onclick="switchTab('acc-reports')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-chart-bar w-5"></i> রিপোর্ট
+                    </div>
+                </button>
+
+                <div>
+                    <button onclick="toggleDropdown('hazira-dropdown', 'arrow-hazira')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-calendar-check w-5 text-gray-400"></i> হাজিরা
+                        </div>
+                        <i id="arrow-hazira" class="fas fa-chevron-down text-xs transition-transform"></i>
+                    </button>
+                    <div id="hazira-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('att-student')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষার্থী হাজিরা</button>
+                        <button onclick="switchTab('att-student-leave')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষার্থীর ছুটি</button>
+                        <button onclick="switchTab('att-staff')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষক হাজিরা</button>
+                        <button onclick="switchTab('att-machine')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">হাজিরা মেশিন</button>
+                    </div>
+                </div>
+
                 <div>
                     <button onclick="toggleDropdown('student-dropdown', 'arrow-student')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
                         <div class="flex items-center gap-3">
-                            <i class="fas fa-user-graduate w-5 text-gray-400"></i> শিক্ষার্থী ব্যবস্থাপনা
+                            <i class="fas fa-user-graduate w-5 text-gray-400"></i> শিক্ষার্থী
                         </div>
                         <i id="arrow-student" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
                     <div id="student-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('student-profiles')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষার্থী প্রোফাইল</button>
-                        <button onclick="switchTab('student-admission')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">নতুন ভর্তি ফরম</button>
-                        <button onclick="switchTab('student-idcard')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">আইডি কার্ড ও প্রশংসাপত্র</button>
+                        <button onclick="switchTab('student-profiles')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সব শিক্ষার্থী</button>
+                        <button onclick="switchTab('student-guardians')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অভিভাবক</button>
+                        <button onclick="switchTab('student-admission')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ভর্তির আবেদন ও খোঁজখবর</button>
+                        <button onclick="switchTab('student-application')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষার্থীর আবেদন</button>
+                        <button onclick="switchTab('student-idcard')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">আইডি কার্ড</button>
+                        <button onclick="switchTab('student-idcard')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সনদপত্র</button>
+                        <button onclick="switchTab('student-board-list')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">বোর্ড ও সরকারি তালিকা</button>
                     </div>
                 </div>
 
-                <!-- ৩. একাডেমিক -->
                 <div>
-                    <button onclick="toggleDropdown('academic-dropdown', 'arrow-academic')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    <button onclick="toggleDropdown('jamat-dropdown', 'arrow-jamat')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
                         <div class="flex items-center gap-3">
-                            <i class="fas fa-book-open w-5 text-gray-400"></i> একাডেমিক
+                            <i class="fas fa-book-open w-5 text-gray-400"></i> জামাত ও রুটিন
                         </div>
-                        <i id="arrow-academic" class="fas fa-chevron-down text-xs transition-transform"></i>
+                        <i id="arrow-jamat" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
-                    <div id="academic-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('ac-classes')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শ্রেণি ও শাখা</button>
+                    <div id="jamat-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('ac-classes')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">জামাত</button>
                         <button onclick="switchTab('ac-routine')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ক্লাস রুটিন</button>
-                        <button onclick="switchTab('ac-syllabus')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সিলেবাস ও লেসন প্ল্যান</button>
-                        <button onclick="switchTab('ac-hifz')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">হিফজ ডায়েরি</button>
+                        <button onclick="switchTab('ac-calendar')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ছুটি ও ক্যালেন্ডার</button>
+                        <button onclick="switchTab('ac-events')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অনুষ্ঠান</button>
+                        <button onclick="switchTab('ac-homework')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">বাড়ির কাজ ও ডায়েরি</button>
+                        <button onclick="switchTab('ac-syllabus')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সিলেবাস</button>
+                        <button onclick="switchTab('ac-hifz')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">হিফজ</button>
                     </div>
                 </div>
 
-                <!-- ৪. উপস্থিতি -->
-                <div>
-                    <button onclick="toggleDropdown('attendance-dropdown', 'arrow-attendance')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
-                        <div class="flex items-center gap-3">
-                            <i class="fas fa-calendar-check w-5 text-gray-400"></i> উপস্থিতি
-                        </div>
-                        <i id="arrow-attendance" class="fas fa-chevron-down text-xs transition-transform"></i>
-                    </button>
-                    <div id="attendance-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('att-student')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষার্থী উপস্থিতি</button>
-                        <button onclick="switchTab('att-staff')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষক ও স্টাফ উপস্থিতি</button>
-                        <button onclick="switchTab('att-report')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অনুপস্থিতির রিপোর্ট ও SMS</button>
-                    </div>
-                </div>
-
-                <!-- ৫. হিসাব ও ফি -->
-                <div>
-                    <button onclick="toggleDropdown('accounts-dropdown', 'arrow-accounts')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
-                        <div class="flex items-center gap-3">
-                            <i class="fas fa-wallet w-5 text-gray-400"></i> হিসাব ও ফি
-                        </div>
-                        <i id="arrow-accounts" class="fas fa-chevron-down text-xs transition-transform"></i>
-                    </button>
-                    <div id="accounts-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('acc-collect')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ফি কালেকশন</button>
-                        <button onclick="switchTab('acc-dues')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">বকেয়া তালিকা ও নোটিশ</button>
-                        <button onclick="switchTab('acc-income-expense')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">আয়-ব্যয়</button>
-                        <button onclick="switchTab('acc-reports')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ফাইন্যান্সিয়াল রিপোর্ট</button>
-                    </div>
-                </div>
-
-                <!-- ৬. পরীক্ষা ও রেজাল্ট -->
                 <div>
                     <button onclick="toggleDropdown('exam-dropdown', 'arrow-exam')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
                         <div class="flex items-center gap-3">
-                            <i class="fas fa-award w-5 text-gray-400"></i> পরীক্ষা ও রেজাল্ট
+                            <i class="fas fa-award w-5 text-gray-400"></i> পরীক্ষা
                         </div>
                         <i id="arrow-exam" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
                     <div id="exam-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('exam-setup')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">পরীক্ষা ব্যবস্থাপনা</button>
-                        <button onclick="switchTab('exam-marks')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">মার্কস ইনপুট</button>
-                        <button onclick="switchTab('exam-results')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">রেজাল্ট কার্ড ও মেরিট লিস্ট</button>
+                        <button onclick="switchTab('exam-setup')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">পরীক্ষা ও ফলাফল</button>
+                        <button onclick="switchTab('exam-results')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">কার্ড ও কাগজপত্র</button>
+                        <button onclick="switchTab('exam-mcq')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অনলাইন MCQ</button>
+                        <button onclick="switchTab('exam-qbank')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">প্রশ্ন ব্যাংক</button>
+                        <button onclick="switchTab('exam-qpaper')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">প্রশ্নপত্র</button>
                     </div>
                 </div>
 
-                <!-- ৭. স্টাফ ও শিক্ষক (HR) -->
                 <div>
-                    <button onclick="toggleDropdown('hr-dropdown', 'arrow-hr')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    <button onclick="toggleDropdown('hisab-dropdown', 'arrow-hisab')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
                         <div class="flex items-center gap-3">
-                            <i class="fas fa-users-cog w-5 text-gray-400"></i> স্টাফ ও শিক্ষক (HR)
+                            <i class="fas fa-wallet w-5 text-gray-400"></i> হিসাব
                         </div>
-                        <i id="arrow-hr" class="fas fa-chevron-down text-xs transition-transform"></i>
+                        <i id="arrow-hisab" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
-                    <div id="hr-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('hr-directory')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষক ও স্টাফ তালিকা</button>
-                        <button onclick="switchTab('hr-payroll')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">বেতন ও পেরোল</button>
-                        <button onclick="switchTab('hr-leave')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ছুটির আবেদন</button>
+                    <div id="hisab-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('acc-collect')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">বেতন আদায়</button>
+                        <button onclick="switchTab('acc-online-payment')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অনলাইন পেমেন্ট</button>
+                        <button onclick="switchTab('acc-income-expense')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">আয়-ব্যয়</button>
+                        <button onclick="switchTab('acc-donation')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">দান ও তহবিল</button>
+                        <button onclick="switchTab('hr-payroll')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">স্টাফের বেতন</button>
                     </div>
                 </div>
 
-                <!-- ৮. আবাসন ও মেস -->
                 <div>
-                    <button onclick="toggleDropdown('hostel-dropdown', 'arrow-hostel')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    <button onclick="toggleDropdown('service-dropdown', 'arrow-service')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
                         <div class="flex items-center gap-3">
-                            <i class="fas fa-building w-5 text-gray-400"></i> আবাসন ও মেস
+                            <i class="fas fa-hands-helping w-5 text-gray-400"></i> সেবা ও সুবিধা
                         </div>
-                        <i id="arrow-hostel" class="fas fa-chevron-down text-xs transition-transform"></i>
+                        <i id="arrow-service" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
-                    <div id="hostel-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('hostel-rooms')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">রুম ও সিট বুকিং</button>
-                        <button onclick="switchTab('hostel-meals')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">মেস ও মিল ট্র্যাকার</button>
+                    <div id="service-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('hostel-rooms')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">হোস্টেল</button>
+                        <button onclick="switchTab('service-transport')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">পরিবহন</button>
+                        <button onclick="switchTab('module-library')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">লাইব্রেরি</button>
+                        <button onclick="switchTab('service-daycare')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ডে-কেয়ার</button>
+                        <button onclick="switchTab('service-gatepass')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">গেট পাস ও দর্শনার্থী</button>
+                        <button onclick="switchTab('service-inventory')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">মালামাল</button>
                     </div>
                 </div>
 
-                <!-- ৯. অন্যান্য মডিউল -->
                 <div>
-                    <button onclick="toggleDropdown('other-dropdown', 'arrow-other')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    <button onclick="toggleDropdown('comm-dropdown', 'arrow-comm')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
                         <div class="flex items-center gap-3">
-                            <i class="fas fa-cubes w-5 text-gray-400"></i> অন্যান্য মডিউল
+                            <i class="fas fa-comments w-5 text-gray-400"></i> যোগাযোগ
                         </div>
-                        <i id="arrow-other" class="fas fa-chevron-down text-xs transition-transform"></i>
+                        <i id="arrow-comm" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
-                    <div id="other-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('module-library')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">লাইব্রেরি ম্যানেজমেন্ট</button>
-                        <button onclick="switchTab('module-notice')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">নোটিশ বোর্ড ও এসএমএস</button>
-                        <button onclick="switchTab('module-feedback')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অভিযোগ ও মতামত</button>
+                    <div id="comm-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('comm-sms')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">SMS পাঠান</button>
+                        <button onclick="switchTab('module-notice')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">নোটিস বোর্ড</button>
+                        <button onclick="switchTab('comm-website')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ওয়েবসাইট</button>
                     </div>
                 </div>
 
-                <!-- ১০. সিস্টেম ও সেটিং -->
                 <div>
-                    <button onclick="toggleDropdown('settings-dropdown', 'arrow-settings')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    <button onclick="toggleDropdown('mykhata-dropdown', 'arrow-mykhata')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
                         <div class="flex items-center gap-3">
-                            <i class="fas fa-cogs w-5 text-gray-400"></i> সিস্টেম ও সেটিং
+                            <i class="fas fa-book w-5 text-gray-400"></i> আমার খাতা
                         </div>
-                        <i id="arrow-settings" class="fas fa-chevron-down text-xs transition-transform"></i>
+                        <i id="arrow-mykhata" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
-                    <div id="settings-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('system-profile')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">মাদ্রাসা প্রোফাইল ও সেটআপ</button>
-                        <button onclick="switchTab('system-roles')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ইউজার রোল ও পারমিশন</button>
-                        <button onclick="switchTab('system-app')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অ্যাপ সেটিং</button>
+                    <div id="mykhata-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('my-tasks')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">আমার কাজ</button>
+                        <button onclick="switchTab('my-notes')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">নোট ও ফাইল</button>
                     </div>
                 </div>
 
+                <div>
+                    <button onclick="toggleDropdown('admin-dropdown', 'arrow-admin')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-user-shield w-5 text-gray-400"></i> প্রশাসন
+                        </div>
+                        <i id="arrow-admin" class="fas fa-chevron-down text-xs transition-transform"></i>
+                    </button>
+                    <div id="admin-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('hr-directory')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষক ও স্টাফ</button>
+                        <button onclick="switchTab('hr-leave')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষকের আবেদন ও সনদ</button>
+                        <button onclick="switchTab('system-roles')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">রোল ও অনুমতি</button>
+                        <button onclick="switchTab('admin-teacher-activity')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষকদের কার্যক্রম</button>
+                        <button onclick="switchTab('admin-changelog')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">পরিবর্তনের খাতা</button>
+                        <button onclick="switchTab('ac-classes')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শ্রেণির কাঠামো</button>
+                        <button onclick="switchTab('admin-academic-year')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">নতুন শিক্ষাবর্ষ</button>
+                        <button onclick="switchTab('admin-year-download')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">বছরের ডাটা নামান</button>
+                        <button onclick="switchTab('admin-branches')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সব শাখা</button>
+                        <button onclick="switchTab('admin-sms-buy')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">SMS কিনুন</button>
+                        <button onclick="switchTab('system-app')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">সেটিংস</button>
+                    </div>
+                </div>
             </nav>
         </aside>
 
@@ -748,6 +764,33 @@
                 <div id="tab-module-feedback" class="space-y-4 tab-content hidden"><div id="mod-module-feedback"></div></div>
                 <div id="tab-system-roles" class="space-y-4 tab-content hidden"><div id="mod-system-roles"></div></div>
                 <div id="tab-system-app" class="space-y-4 tab-content hidden"><div id="mod-system-app"></div></div>
+                <div id="tab-att-student-leave" class="space-y-4 tab-content hidden"><div id="mod-att-student-leave"></div></div>
+                <div id="tab-att-machine" class="space-y-4 tab-content hidden"><div id="mod-att-machine"></div></div>
+                <div id="tab-student-guardians" class="space-y-4 tab-content hidden"><div id="mod-student-guardians"></div></div>
+                <div id="tab-student-application" class="space-y-4 tab-content hidden"><div id="mod-student-application"></div></div>
+                <div id="tab-student-board-list" class="space-y-4 tab-content hidden"><div id="mod-student-board-list"></div></div>
+                <div id="tab-ac-calendar" class="space-y-4 tab-content hidden"><div id="mod-ac-calendar"></div></div>
+                <div id="tab-ac-events" class="space-y-4 tab-content hidden"><div id="mod-ac-events"></div></div>
+                <div id="tab-ac-homework" class="space-y-4 tab-content hidden"><div id="mod-ac-homework"></div></div>
+                <div id="tab-exam-mcq" class="space-y-4 tab-content hidden"><div id="mod-exam-mcq"></div></div>
+                <div id="tab-exam-qbank" class="space-y-4 tab-content hidden"><div id="mod-exam-qbank"></div></div>
+                <div id="tab-exam-qpaper" class="space-y-4 tab-content hidden"><div id="mod-exam-qpaper"></div></div>
+                <div id="tab-acc-online-payment" class="space-y-4 tab-content hidden"><div id="mod-acc-online-payment"></div></div>
+                <div id="tab-acc-donation" class="space-y-4 tab-content hidden"><div id="mod-acc-donation"></div></div>
+                <div id="tab-service-transport" class="space-y-4 tab-content hidden"><div id="mod-service-transport"></div></div>
+                <div id="tab-service-daycare" class="space-y-4 tab-content hidden"><div id="mod-service-daycare"></div></div>
+                <div id="tab-service-gatepass" class="space-y-4 tab-content hidden"><div id="mod-service-gatepass"></div></div>
+                <div id="tab-service-inventory" class="space-y-4 tab-content hidden"><div id="mod-service-inventory"></div></div>
+                <div id="tab-comm-sms" class="space-y-4 tab-content hidden"><div id="mod-comm-sms"></div></div>
+                <div id="tab-comm-website" class="space-y-4 tab-content hidden"><div id="mod-comm-website"></div></div>
+                <div id="tab-my-tasks" class="space-y-4 tab-content hidden"><div id="mod-my-tasks"></div></div>
+                <div id="tab-my-notes" class="space-y-4 tab-content hidden"><div id="mod-my-notes"></div></div>
+                <div id="tab-admin-teacher-activity" class="space-y-4 tab-content hidden"><div id="mod-admin-teacher-activity"></div></div>
+                <div id="tab-admin-changelog" class="space-y-4 tab-content hidden"><div id="mod-admin-changelog"></div></div>
+                <div id="tab-admin-academic-year" class="space-y-4 tab-content hidden"><div id="mod-admin-academic-year"></div></div>
+                <div id="tab-admin-year-download" class="space-y-4 tab-content hidden"><div id="mod-admin-year-download"></div></div>
+                <div id="tab-admin-branches" class="space-y-4 tab-content hidden"><div id="mod-admin-branches"></div></div>
+                <div id="tab-admin-sms-buy" class="space-y-4 tab-content hidden"><div id="mod-admin-sms-buy"></div></div>
                 <div id="tab-coming-soon" class="space-y-4 tab-content hidden">
                     <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm max-w-xl mx-auto text-center">
                         <div class="text-5xl mb-4">🛠️</div>
@@ -1312,7 +1355,34 @@
             'module-library': { title: 'লাইব্রেরি ম্যানেজমেন্ট', col: 'modules_library', fields: [['বইয়ের নাম','text',1],['লেখক','text'],['কপি সংখ্যা','number'],['যাকে দেওয়া হয়েছে','text'],['ফেরতের তারিখ','date']] },
             'module-feedback': { title: 'অভিযোগ ও মতামত', col: 'modules_feedback', fields: [['নাম','text',1],['মোবাইল নম্বর','text'],['বিষয়','text',1],['বিবরণ','textarea',1],['অবস্থা','select',0,['নতুন','দেখা হয়েছে','সমাধান হয়েছে']]] },
             'system-roles': { title: 'ইউজার রোল ও পারমিশন', col: 'modules_system_roles', fields: [['নাম','text',1],['ইমেইল','email',1],['রোল','select',1,['অ্যাডমিন','শিক্ষক','স্টাফ','শুধু দেখা']],['মন্তব্য','textarea']] },
-            'system-app': { title: 'অ্যাপ সেটিং', col: 'modules_system_app', fields: [['সেটিংয়ের নাম','text',1],['মান','text',1],['বিবরণ','textarea']] }
+            'system-app': { title: 'অ্যাপ সেটিং', col: 'modules_system_app', fields: [['সেটিংয়ের নাম','text',1],['মান','text',1],['বিবরণ','textarea']] },
+            'att-student-leave': { title: 'শিক্ষার্থীর ছুটি', col: 'modules_student_leave', fields: [['ছাত্রের নাম','text',1],['শ্রেণি / জামাত','text',0],['ছুটির কারণ','textarea',1],['শুরুর তারিখ','date',1],['শেষের তারিখ','date',1],['অবস্থা','select',0,['অপেক্ষমাণ','অনুমোদিত','বাতিল']]] },
+            'att-machine': { title: 'হাজিরা মেশিন', col: 'modules_att_machine', fields: [['মেশিনের নাম / নম্বর','text',1],['অবস্থান','text',0],['তারিখ','date',0],['মোট হাজিরা','number',0],['মন্তব্য','textarea',0]] },
+            'student-guardians': { title: 'অভিভাবক', col: 'modules_guardians', fields: [['অভিভাবকের নাম','text',1],['ছাত্রের নাম','text',1],['সম্পর্ক','select',0,['পিতা','মাতা','অভিভাবক','অন্যান্য']],['মোবাইল নম্বর','text',1],['ঠিকানা','textarea',0]] },
+            'student-application': { title: 'শিক্ষার্থীর আবেদন', col: 'modules_student_application', fields: [['ছাত্রের নাম','text',1],['শ্রেণি / জামাত','text',0],['আবেদনের বিষয়','text',1],['বিবরণ','textarea',0],['অবস্থা','select',0,['অপেক্ষমাণ','অনুমোদিত','বাতিল']]] },
+            'student-board-list': { title: 'বোর্ড ও সরকারি তালিকা', col: 'modules_board_list', fields: [['তালিকার নাম','text',1],['শ্রেণি / জামাত','text',0],['ছাত্রের নাম','text',0],['রোল / রেজিস্ট্রেশন নম্বর','text',0],['মন্তব্য','textarea',0]] },
+            'ac-calendar': { title: 'ছুটি ও ক্যালেন্ডার', col: 'modules_calendar', fields: [['ছুটি / অনুষ্ঠানের নাম','text',1],['শুরুর তারিখ','date',1],['শেষের তারিখ','date',0],['ধরন','select',0,['সরকারি ছুটি','মাদ্রাসার ছুটি','পরীক্ষা','অন্যান্য']],['বিবরণ','textarea',0]] },
+            'ac-events': { title: 'অনুষ্ঠান', col: 'modules_events', fields: [['অনুষ্ঠানের নাম','text',1],['তারিখ','date',1],['সময়','text',0],['স্থান','text',0],['বিবরণ','textarea',0]] },
+            'ac-homework': { title: 'বাড়ির কাজ ও ডায়েরি', col: 'modules_homework', fields: [['শ্রেণি / জামাত','text',1],['বিষয়','text',1],['বাড়ির কাজ','textarea',1],['জমা দেওয়ার তারিখ','date',0],['শিক্ষক','text',0]] },
+            'exam-mcq': { title: 'অনলাইন MCQ', col: 'modules_exam_mcq', fields: [['পরীক্ষার নাম','text',1],['শ্রেণি / জামাত','text',0],['বিষয়','text',1],['প্রশ্ন সংখ্যা','number',0],['তারিখ','date',0]] },
+            'exam-qbank': { title: 'প্রশ্ন ব্যাংক', col: 'modules_question_bank', fields: [['বিষয়','text',1],['শ্রেণি / জামাত','text',0],['প্রশ্ন','textarea',1],['সঠিক উত্তর','text',0],['পূর্ণমান','number',0]] },
+            'exam-qpaper': { title: 'প্রশ্নপত্র', col: 'modules_question_paper', fields: [['পরীক্ষার নাম','text',1],['বিষয়','text',1],['শ্রেণি / জামাত','text',0],['তারিখ','date',0],['বিবরণ','textarea',0]] },
+            'acc-online-payment': { title: 'অনলাইন পেমেন্ট', col: 'modules_online_payment', fields: [['ছাত্রের নাম','text',1],['শ্রেণি / জামাত','text',0],['টাকার পরিমাণ','number',1],['মাধ্যম','select',0,['বিকাশ','নগদ','রকেট','ব্যাংক']],['ট্রানজেকশন নম্বর','text',0],['তারিখ','date',0]] },
+            'acc-donation': { title: 'দান ও তহবিল', col: 'modules_donation', fields: [['দাতার নাম','text',1],['টাকার পরিমাণ','number',1],['তহবিল / খাত','text',0],['তারিখ','date',0],['মন্তব্য','textarea',0]] },
+            'service-transport': { title: 'পরিবহন', col: 'modules_transport', fields: [['গাড়ির নাম / নম্বর','text',1],['রুট','text',0],['চালকের নাম','text',0],['মোবাইল নম্বর','text',0],['মন্তব্য','textarea',0]] },
+            'service-daycare': { title: 'ডে-কেয়ার', col: 'modules_daycare', fields: [['শিশুর নাম','text',1],['অভিভাবকের নাম','text',0],['মোবাইল নম্বর','text',0],['ভর্তির তারিখ','date',0],['মাসিক ফি','number',0]] },
+            'service-gatepass': { title: 'গেট পাস ও দর্শনার্থী', col: 'modules_gatepass', fields: [['নাম','text',1],['ধরন','select',0,['দর্শনার্থী','গেট পাস']],['কার কাছে এসেছেন / কারণ','text',0],['মোবাইল নম্বর','text',0],['তারিখ','date',0]] },
+            'service-inventory': { title: 'মালামাল', col: 'modules_inventory', fields: [['মালামালের নাম','text',1],['পরিমাণ','number',0],['অবস্থা','select',0,['ভালো','মেরামত দরকার','নষ্ট']],['কোথায় আছে','text',0],['মন্তব্য','textarea',0]] },
+            'comm-sms': { title: 'SMS পাঠান', col: 'modules_sms_send', fields: [['কার কাছে','select',0,['সব অভিভাবক','সব শিক্ষক','নির্দিষ্ট নম্বর']],['মোবাইল নম্বর','text',0],['বার্তা','textarea',1],['তারিখ','date',0]] },
+            'comm-website': { title: 'ওয়েবসাইট', col: 'modules_website', fields: [['পেজ / খবরের শিরোনাম','text',1],['লিংক','text',0],['বিবরণ','textarea',0],['তারিখ','date',0]] },
+            'my-tasks': { title: 'আমার কাজ', col: 'modules_my_tasks', fields: [['কাজের নাম','text',1],['শেষ তারিখ','date',0],['অগ্রাধিকার','select',0,['জরুরি','সাধারণ','পরে']],['অবস্থা','select',0,['বাকি','চলছে','শেষ']],['বিবরণ','textarea',0]] },
+            'my-notes': { title: 'নোট ও ফাইল', col: 'modules_my_notes', fields: [['শিরোনাম','text',1],['নোট','textarea',0],['ফাইলের নাম / লিংক','text',0],['তারিখ','date',0]] },
+            'admin-teacher-activity': { title: 'শিক্ষকদের কার্যক্রম', col: 'modules_teacher_activity', fields: [['শিক্ষকের নাম','text',1],['কার্যক্রম','text',1],['তারিখ','date',0],['বিবরণ','textarea',0]] },
+            'admin-changelog': { title: 'পরিবর্তনের খাতা', col: 'modules_changelog', fields: [['কী পরিবর্তন হয়েছে','text',1],['কে করেছেন','text',0],['তারিখ','date',0],['বিবরণ','textarea',0]] },
+            'admin-academic-year': { title: 'নতুন শিক্ষাবর্ষ', col: 'modules_academic_year', fields: [['শিক্ষাবর্ষ','text',1],['শুরুর তারিখ','date',0],['শেষের তারিখ','date',0],['মন্তব্য','textarea',0]] },
+            'admin-year-download': { title: 'বছরের ডাটা নামান', col: 'modules_year_download', fields: [['শিক্ষাবর্ষ','text',1],['কোন ডাটা','select',0,['শিক্ষার্থী','হাজিরা','হিসাব','পরীক্ষার ফল','সব']],['তারিখ','date',0],['মন্তব্য','textarea',0]] },
+            'admin-branches': { title: 'সব শাখা', col: 'modules_branches', fields: [['শাখার নাম','text',1],['ঠিকানা','textarea',0],['দায়িত্বপ্রাপ্ত','text',0],['মোবাইল নম্বর','text',0]] },
+            'admin-sms-buy': { title: 'SMS কিনুন', col: 'modules_sms_buy', fields: [['SMS সংখ্যা','number',1],['টাকার পরিমাণ','number',0],['তারিখ','date',0],['মন্তব্য','textarea',0]] }
         };
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
         const modCache = {};
@@ -1446,7 +1516,7 @@
             }
         }
         async function renderResults(box) {
-            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">রেজাল্ট কার্ড ও মেরিট লিস্ট</h3><div id="resultBody" class="text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><div class="flex items-center justify-between mb-4"><h3 class="text-lg font-bold text-gray-800">রেজাল্ট কার্ড ও মেরিট লিস্ট</h3><button onclick="switchTab(\'exam-marks\')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-4 py-2 shadow transition">মার্কস ইনপুট</button></div><div id="resultBody" class="text-sm text-gray-600">লোড হচ্ছে...</div></div>';
             try {
                 const snap = await db.collection('modules_exam_marks').get();
                 const byStudent = {};

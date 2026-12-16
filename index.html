@@ -70,6 +70,62 @@
             #tab-student-admission input, #tab-student-admission select, #tab-student-admission textarea { width: 100% !important; padding: .8rem !important; }
             #tab-student-admission .grid { grid-template-columns: 1fr !important; }
         }
+
+        /* ===== গাঢ় বেগুনি ডার্ক থিম ===== */
+        body { background: #150826 !important; color: #ede9fe !important; }
+        #appRoot { background: radial-gradient(1000px 600px at 80% -10%, rgba(124,58,237,.25), transparent 60%), #150826; }
+        main, #mainScroll { background-image: radial-gradient(circle at 1px 1px, rgba(167,139,250,.14) 1px, transparent 0); background-size: 26px 26px; background-color: transparent; }
+        header { background: #1b0b33 !important; border-bottom: 1px solid rgba(167,139,250,.22) !important; color: #ede9fe; }
+        #sidebar { background: linear-gradient(180deg,#1e0b3d 0%,#150826 100%) !important; border-right: 1px solid rgba(167,139,250,.22) !important; color: #ede9fe; }
+        #sidebar h2 { color: #ffffff !important; }
+        #sidebar nav button, #sidebar nav a { color: #d6c9f2 !important; }
+        #sidebar nav button:hover, #sidebar nav a:hover { background: rgba(124,58,237,.20) !important; color: #ffffff !important; transform: none; }
+        #sidebar nav .nav-active { background: #7c3aed !important; color: #ffffff !important; font-weight: 700; box-shadow: 0 6px 18px rgba(124,58,237,.45); }
+        #sidebar nav .nav-sub-active { background: rgba(124,58,237,.38) !important; color: #ffffff !important; font-weight: 600; }
+        #sidebar .group-open { border: 1px solid rgba(167,139,250,.45); border-radius: 1rem; padding: .25rem; background: rgba(124,58,237,.07); }
+        #sidebar .group-open .menu-count { display: none; }
+        .menu-count { color: #a793cc; font-size: .85em; }
+        #menuSearch { background: rgba(124,58,237,.14) !important; border: 1px solid rgba(167,139,250,.30) !important; color: #ffffff !important; }
+        #menuSearch::placeholder { color: #a793cc; }
+        .bg-white { background: #22103f !important; }
+        .bg-white.rounded-2xl, .bg-white.rounded-xl { background: linear-gradient(145deg,#26124a,#1d0c38) !important; border: 1px solid rgba(167,139,250,.20) !important; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; }
+        .bg-gray-50, .bg-gray-100 { background: #2a1450 !important; }
+        .bg-emerald-50 { background: rgba(124,58,237,.16) !important; }
+        .bg-emerald-100 { background: rgba(124,58,237,.28) !important; }
+        .bg-emerald-500 { background: #34d399 !important; }
+        .bg-emerald-700, .bg-emerald-800 { background: #7c3aed !important; }
+        .hover\:bg-emerald-800:hover, .hover\:bg-emerald-700:hover { background: #6d28d9 !important; }
+        .hover\:bg-emerald-50:hover, .hover\:bg-emerald-100:hover { background: rgba(124,58,237,.25) !important; }
+        .hover\:bg-gray-50:hover { background: rgba(124,58,237,.18) !important; }
+        #loginScreen { background: radial-gradient(900px 600px at 50% -10%, rgba(124,58,237,.45), transparent 60%), #150826 !important; }
+        .text-gray-900, .text-gray-800, .text-gray-700 { color: #f5f3ff !important; }
+        .text-gray-600 { color: #d8ccf5 !important; }
+        .text-gray-500, .text-gray-400 { color: #a793cc !important; }
+        .text-emerald-900, .text-emerald-800, .text-emerald-700, .text-emerald-600 { color: #c4b5fd !important; }
+        .text-emerald-400 { color: #34d399 !important; }
+        .text-emerald-100 { color: #ede9fe !important; }
+        .hover\:text-emerald-700:hover, .hover\:text-emerald-600:hover { color: #ffffff !important; }
+        .text-red-600, .text-red-700 { color: #fca5a5 !important; }
+        .bg-red-50 { background: rgba(220,38,38,.16) !important; }
+        .border-gray-100, .border-gray-200, .border-emerald-100, .border-red-200 { border-color: rgba(167,139,250,.22) !important; }
+        .border-emerald-700 { border-color: #7c3aed !important; }
+        .border-b-2.border-emerald-700 { border-color: #7c3aed !important; }
+        input, select, textarea { background: #1a0b33 !important; color: #ffffff !important; border-color: rgba(167,139,250,.35) !important; }
+        input::placeholder, textarea::placeholder { color: #8f7bb8 !important; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid #7c3aed !important; outline-offset: 1px; }
+        input[type="checkbox"] { accent-color: #7c3aed; }
+        select option { background: #22103f; color: #ffffff; }
+        table { color: #ede9fe; }
+        th, td { border-color: rgba(167,139,250,.22) !important; }
+        thead { background: rgba(124,58,237,.18); }
+        a { color: #c4b5fd; }
+        #sidebar nav::-webkit-scrollbar { width: 6px; }
+        #sidebar nav::-webkit-scrollbar-thumb { background: rgba(124,58,237,.55); border-radius: 3px; }
+        @media print {
+            body, #appRoot { background: #ffffff !important; color: #000000 !important; }
+            .bg-white, .bg-white.rounded-2xl, .bg-white.rounded-xl { background: #ffffff !important; box-shadow: none !important; }
+            .text-gray-900, .text-gray-800, .text-gray-700, .text-gray-600 { color: #000000 !important; }
+        }
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -121,9 +177,17 @@
                 </div>
             </div>
 
+            <div class="px-3 pt-3 shrink-0">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:#a793cc"></i>
+                    <input id="menuSearch" type="text" placeholder="মেনুতে খুঁজুন" oninput="filterMenu(this.value)" class="w-full rounded-xl pl-9 pr-9 py-2.5 text-sm focus:outline-none">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs px-1.5 py-0.5 rounded" style="color:#a793cc;border:1px solid rgba(167,139,250,.35)">/</span>
+                </div>
+            </div>
+
             <!-- নেভিগেশন মেনু -->
             <nav class="p-3 space-y-1 overflow-y-auto flex-1 text-sm">
-                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-700 text-white font-medium shadow-sm transition">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-active w-full flex items-center justify-between px-4 py-3 rounded-xl text-white font-medium shadow-sm transition">
                     <div class="flex items-center gap-3">
                         <i class="fas fa-home w-5"></i> হোম
                     </div>
@@ -284,6 +348,21 @@
                     </div>
                 </div>
             </nav>
+            <div class="px-3 pb-3 pt-2 shrink-0 space-y-2" style="border-top:1px solid rgba(167,139,250,.22)">
+                <p class="text-sm font-semibold text-emerald-400 px-1">✓ সফটওয়্যারের কোনো মাসিক বিল নেই</p>
+                <div class="flex items-center justify-between rounded-xl px-3 py-2" style="background:rgba(124,58,237,.14);border:1px solid rgba(167,139,250,.25)">
+                    <span class="text-sm font-semibold" style="color:#ede9fe"><i class="fas fa-comment-sms" style="color:#a78bfa"></i> ০ SMS</span>
+                    <button onclick="switchTab('admin-sms-buy')" class="text-sm font-bold text-white px-4 py-1 rounded-full" style="background:#7c3aed">কিনুন</button>
+                </div>
+                <div class="flex items-center gap-3 rounded-xl px-2 py-2" style="background:rgba(124,58,237,.10)">
+                    <div class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold text-white" style="background:#7c3aed">অ</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold leading-tight" style="color:#ffffff">অ্যাডমিন</p>
+                        <p class="text-xs leading-tight" style="color:#a793cc">মালিক</p>
+                    </div>
+                    <button onclick="logoutUser()" title="লগআউট" class="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg" style="color:#c4b5fd"><i class="fas fa-right-from-bracket"></i></button>
+                </div>
+            </div>
         </aside>
 
         <!-- মূল কন্টেন্ট এলাকা (Main Content) -->
@@ -810,6 +889,7 @@
             const arrow = document.getElementById(arrowId);
             dropdown.classList.toggle('hidden');
             arrow.classList.toggle('rotate-180');
+            if (dropdown.parentElement) dropdown.parentElement.classList.toggle('group-open', !dropdown.classList.contains('hidden'));
         }
 
         // ট্যাব সুইচিং ফাংশন
@@ -858,18 +938,20 @@
                 }
             }
 
-            const navButtons = document.querySelectorAll('aside nav button');
-            navButtons.forEach(btn => {
-                if(!btn.id.includes('nav-')) {
-                    btn.classList.remove('bg-emerald-50', 'text-emerald-700', 'font-medium');
-                }
+            document.querySelectorAll('#sidebar nav button').forEach(function (b) { b.classList.remove('nav-active', 'nav-sub-active'); });
+            const navCandidates = Array.prototype.slice.call(document.querySelectorAll('#sidebar nav button')).filter(function (b) {
+                return (b.getAttribute('onclick') || '').indexOf("switchTab('" + tabName + "')") !== -1;
             });
-
-            const dashBtn = document.getElementById('nav-dashboard');
-            if(tabName === 'dashboard') {
-                dashBtn.className = "w-full flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-700 text-white font-medium shadow-sm transition";
-            } else {
-                dashBtn.className = "w-full flex items-center justify-between px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-50 transition";
+            const activeBtn = (window.__lastNavBtn && navCandidates.indexOf(window.__lastNavBtn) !== -1) ? window.__lastNavBtn : navCandidates[0];
+            if (activeBtn) {
+                const dropdown = activeBtn.closest('[id$="-dropdown"]');
+                activeBtn.classList.add(dropdown ? 'nav-sub-active' : 'nav-active');
+                if (dropdown) {
+                    dropdown.classList.remove('hidden');
+                    if (dropdown.parentElement) dropdown.parentElement.classList.add('group-open');
+                    const arrow = dropdown.parentElement ? dropdown.parentElement.querySelector('[id^="arrow-"]') : null;
+                    if (arrow) arrow.classList.add('rotate-180');
+                }
             }
 
             if (typeof loadStudents === 'function') {
@@ -1519,6 +1601,92 @@
             }
         }
 
+    </script>
+
+    <script>
+        (function () {
+            var bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+            function toBn(n) { return String(n).split('').map(function (d) { return bnDigits[Number(d)] || d; }).join(''); }
+            var iconMap = [
+                ['হাজিরা মেশিন','fa-fingerprint'], ['ছুটি','fa-calendar-minus'], ['হাজিরা','fa-clipboard-check'],
+                ['অভিভাবক','fa-users'], ['ভর্তি','fa-file-signature'], ['আবেদন','fa-file-lines'],
+                ['আইডি কার্ড','fa-id-card'], ['সনদ','fa-certificate'], ['বোর্ড','fa-list'],
+                ['সব শিক্ষার্থী','fa-user-graduate'], ['ক্লাস রুটিন','fa-calendar-days'], ['ক্যালেন্ডার','fa-calendar'],
+                ['অনুষ্ঠান','fa-star'], ['বাড়ির কাজ','fa-book'], ['সিলেবাস','fa-list-check'], ['হিফজ','fa-book-quran'],
+                ['জামাত','fa-layer-group'], ['MCQ','fa-circle-question'], ['প্রশ্ন ব্যাংক','fa-database'],
+                ['প্রশ্নপত্র','fa-file'], ['পরীক্ষা','fa-pen'], ['কার্ড','fa-id-card'],
+                ['বেতন আদায়','fa-money-bill'], ['অনলাইন পেমেন্ট','fa-credit-card'], ['আয়-ব্যয়','fa-scale-balanced'],
+                ['দান','fa-hand-holding-heart'], ['স্টাফের বেতন','fa-money-check'], ['হোস্টেল','fa-bed'],
+                ['পরিবহন','fa-bus'], ['লাইব্রেরি','fa-book-open'], ['ডে-কেয়ার','fa-child'],
+                ['গেট পাস','fa-door-open'], ['মালামাল','fa-boxes-stacked'], ['SMS পাঠান','fa-comment-sms'],
+                ['নোটিস','fa-bullhorn'], ['ওয়েবসাইট','fa-globe'], ['আমার কাজ','fa-list-check'],
+                ['নোট','fa-note-sticky'], ['শিক্ষক ও স্টাফ','fa-chalkboard-user'], ['রোল','fa-user-shield'],
+                ['কার্যক্রম','fa-chart-line'], ['পরিবর্তন','fa-clock-rotate-left'], ['কাঠামো','fa-sitemap'],
+                ['শিক্ষাবর্ষ','fa-calendar-plus'], ['ডাটা নামান','fa-download'], ['শাখা','fa-code-branch'],
+                ['SMS কিনুন','fa-cart-shopping'], ['সেটিংস','fa-gear']
+            ];
+            document.querySelectorAll('#sidebar nav [id$="-dropdown"]').forEach(function (dropdown) {
+                var items = dropdown.querySelectorAll('button');
+                var groupBtn = dropdown.parentElement ? dropdown.parentElement.querySelector('button') : null;
+                if (groupBtn) {
+                    var label = groupBtn.querySelector('div');
+                    if (label && !label.querySelector('.menu-count')) {
+                        var span = document.createElement('span');
+                        span.className = 'menu-count';
+                        span.textContent = ' · ' + toBn(items.length);
+                        label.appendChild(span);
+                    }
+                }
+                items.forEach(function (btn) {
+                    if (btn.querySelector('i.fas')) return;
+                    var text = btn.textContent.trim();
+                    var icon = 'fa-circle';
+                    for (var i = 0; i < iconMap.length; i++) {
+                        if (text.indexOf(iconMap[i][0]) !== -1) { icon = iconMap[i][1]; break; }
+                    }
+                    btn.classList.add('flex', 'items-center', 'gap-2');
+                    btn.innerHTML = '<i class="fas ' + icon + ' w-5 text-center shrink-0" style="color:#a78bfa;font-size:.85em"></i><span>' + text + '</span>';
+                });
+            });
+            document.querySelectorAll('#sidebar nav button').forEach(function (btn) {
+                btn.addEventListener('click', function () { window.__lastNavBtn = btn; });
+            });
+        })();
+        function filterMenu(query) {
+            var q = (query || '').trim().toLowerCase();
+            var nav = document.querySelector('#sidebar nav');
+            if (!nav) return;
+            Array.prototype.forEach.call(nav.children, function (child) {
+                if (child.tagName === 'BUTTON') {
+                    child.style.display = (!q || child.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+                    return;
+                }
+                var dropdown = child.querySelector('[id$="-dropdown"]');
+                var groupBtn = child.querySelector('button');
+                if (!dropdown || !groupBtn) return;
+                if (!q) {
+                    child.style.display = '';
+                    dropdown.querySelectorAll('button').forEach(function (b) { b.style.display = ''; });
+                    dropdown.classList.add('hidden');
+                    child.classList.remove('group-open');
+                    var arrow = child.querySelector('[id^="arrow-"]');
+                    if (arrow) arrow.classList.remove('rotate-180');
+                    return;
+                }
+                var groupMatch = groupBtn.textContent.toLowerCase().indexOf(q) !== -1;
+                var anyMatch = false;
+                dropdown.querySelectorAll('button').forEach(function (b) {
+                    var match = groupMatch || b.textContent.toLowerCase().indexOf(q) !== -1;
+                    b.style.display = match ? '' : 'none';
+                    if (match) anyMatch = true;
+                });
+                child.style.display = (groupMatch || anyMatch) ? '' : 'none';
+                if (groupMatch || anyMatch) {
+                    dropdown.classList.remove('hidden');
+                    child.classList.add('group-open');
+                }
+            });
+        }
     </script>
 </body>
     </html>

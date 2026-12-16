@@ -164,6 +164,7 @@
                 <p class="text-sm text-gray-500">মাদ্রাসা ম্যানেজমেন্ট সিস্টেমে লগইন করুন</p>
             </div>
             <div class="login-card space-y-4">
+            <p class="text-center font-bold" style="color:#ede9fe;font-size:1.05rem">অ্যাকাউন্ট আছে? লগইন করুন</p>
             <div>
                 <label class="block text-sm font-semibold mb-1">ইমেইল</label>
                 <input id="loginEmail" type="email" required class="w-full border rounded-lg px-3 py-2 focus:outline-emerald-600" placeholder="আপনার ইমেইল">
@@ -180,7 +181,12 @@
             <button type="button" onclick="doLogin()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>
             <button type="button" onclick="forgotPassword()" class="w-full text-sm font-semibold" style="color:#c4b5fd">পাসওয়ার্ড ভুলে গেছেন?</button>
             <div style="border-top:1px solid rgba(196,181,253,.35);padding-top:14px">
-                <p class="text-sm text-center" style="color:#ddd6fe">নতুন ব্যবহারকারী? উপরে ইমেইল লিখে কোড নিয়ে অ্যাকাউন্ট খুলুন।</p>
+                <p class="text-center font-bold" style="color:#ede9fe;font-size:1.05rem">নতুন অ্যাকাউন্ট খুলুন</p>
+                <p class="text-sm text-center" style="color:#ddd6fe;margin-top:4px">নিচে আপনার ইমেইল লিখুন, ইমেইলে কোড যাবে। কোড বসালেই নিজের পাসওয়ার্ড সেট করে ঢুকতে পারবেন।</p>
+                <div style="margin-top:10px">
+                    <label class="block text-sm font-semibold mb-1">আপনার ইমেইল</label>
+                    <input id="newAccountEmail" type="email" class="w-full border rounded-lg px-3 py-2" placeholder="আপনার ইমেইল">
+                </div>
                 <button type="button" id="sendCodeBtn" onclick="sendLoginCode()" class="w-full font-bold py-2.5 rounded-xl shadow transition" style="margin-top:10px;background:transparent;color:#c4b5fd;border:2px solid #7c3aed">ইমেইলে কোড পাঠান</button>
                 <div id="codeBox" class="hidden" style="margin-top:12px">
                     <label class="block text-sm font-semibold mb-1">ইমেইলে পাওয়া কোড</label>
@@ -1147,9 +1153,9 @@
         }
 
         async function sendLoginCode() {
-            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const email = document.getElementById('newAccountEmail').value.trim().toLowerCase();
             document.getElementById('loginError').classList.add('hidden');
-            if (!email) { showLoginError('আগে উপরে আপনার ইমেইল ঠিকানা লিখুন।'); return; }
+            if (!email) { showLoginError('আগে নিচে আপনার ইমেইল ঠিকানা লিখুন।'); return; }
             const statusEl = document.getElementById('loginStatus');
             statusEl.textContent = 'কোড পাঠানো হচ্ছে...';
             try {

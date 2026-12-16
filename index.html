@@ -180,6 +180,22 @@
             <p id="loginError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
             <button type="button" onclick="doLogin()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow transition">লগইন করুন</button>
             <button type="button" onclick="forgotPassword()" class="w-full text-sm font-semibold" style="color:#c4b5fd">পাসওয়ার্ড ভুলে গেছেন?</button>
+            <div id="resetBox" class="hidden" style="border:1px solid rgba(167,139,250,.45);border-radius:14px;padding:12px;background:rgba(124,58,237,.10)">
+                <p class="text-center font-bold" style="color:#ede9fe;font-size:1rem">পাসওয়ার্ড নতুন করে সেট করুন</p>
+                <p class="text-sm text-center" style="color:#ddd6fe;margin-top:4px">আগে যে ইমেইল দিয়ে অ্যাকাউন্ট খুলেছিলেন, সেই ইমেইলটা লিখুন। ইমেইলে কোড যাবে।</p>
+                <div style="margin-top:10px">
+                    <label class="block text-sm font-semibold mb-1">আপনার ইমেইল</label>
+                    <input id="resetEmail" type="email" class="w-full border rounded-lg px-3 py-2" placeholder="আপনার ইমেইল">
+                </div>
+                <button type="button" onclick="sendResetCode()" class="w-full font-bold py-2.5 rounded-xl shadow transition" style="margin-top:10px;background:transparent;color:#c4b5fd;border:2px solid #7c3aed">কোড পাঠান</button>
+                <div id="resetCodeBox" class="hidden" style="margin-top:12px">
+                    <label class="block text-sm font-semibold mb-1">ইমেইলে পাওয়া কোড</label>
+                    <input id="resetCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="w-full border rounded-lg px-3 py-2 text-center" style="letter-spacing:6px;font-size:1.2rem" placeholder="------">
+                    <label class="block text-sm font-semibold mb-1" style="margin-top:10px">নতুন পাসওয়ার্ড</label>
+                    <input id="resetPw" type="password" class="w-full border rounded-lg px-3 py-2" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
+                    <button type="button" onclick="resetPasswordWithCode()" class="w-full text-white font-bold py-2.5 rounded-xl shadow transition" style="margin-top:10px;background:#7c3aed">নতুন পাসওয়ার্ড সেট করুন</button>
+                </div>
+            </div>
             <div style="border-top:1px solid rgba(196,181,253,.35);padding-top:14px">
                 <p class="text-center font-bold" style="color:#ede9fe;font-size:1.05rem">নতুন অ্যাকাউন্ট খুলুন</p>
                 <p class="text-sm text-center" style="color:#ddd6fe;margin-top:4px">নিচে আপনার ইমেইল লিখুন, ইমেইলে কোড যাবে। কোড বসালেই নিজের পাসওয়ার্ড সেট করে ঢুকতে পারবেন।</p>
@@ -1234,18 +1250,76 @@
             }
         }
 
-        async function forgotPassword() {
-            const email = document.getElementById('loginEmail').value.trim();
+        let resetEmail = '';
+        function forgotPassword() {
+            const box = document.getElementById('resetBox');
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                const em = document.getElementById('loginEmail').value.trim();
+                if (em) document.getElementById('resetEmail').value = em;
+                document.getElementById('resetEmail').focus();
+            }
+        }
+        async function sendResetCode() {
+            const email = document.getElementById('resetEmail').value.trim().toLowerCase();
             document.getElementById('loginError').classList.add('hidden');
-            if (!email) { showLoginError('আগে উপরে আপনার ইমেইল ঠিকানা লিখুন, তারপর "পাসওয়ার্ড ভুলে গেছেন?" চাপুন।'); return; }
+            if (!email) { showLoginError('আগে আপনার ইমেইল ঠিকানা লিখুন, যেটা দিয়ে অ্যাকাউন্ট খুলেছিলেন।'); return; }
+            const statusEl = document.getElementById('loginStatus');
+            statusEl.textContent = 'কোড পাঠানো হচ্ছে...';
             try {
-                await auth.sendPasswordResetEmail(email, { url: location.origin + location.pathname });
-                showLoginInfo('আপনার ইমেইলে পাসওয়ার্ড বদলানোর লিংক পাঠানো হয়েছে। ইমেইল খুলে লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড সেট করুন। লিংক না পেলে স্প্যাম/জাঙ্ক ফোল্ডারও দেখুন।');
+                const res = await fetch(CODE_WORKER + '/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+                const data = await res.json().catch(function () { return {}; });
+                statusEl.textContent = '';
+                if (!data.ok) { showLoginError(codeErrorText(data.error)); return; }
+                resetEmail = email;
+                document.getElementById('resetCodeBox').classList.remove('hidden');
+                showLoginInfo('আপনার ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে। কোডটা বসিয়ে নতুন পাসওয়ার্ড সেট করুন। কোড ১০ মিনিট পর্যন্ত কাজ করবে। না পেলে স্প্যাম/জাঙ্ক ফোল্ডারও দেখুন।');
+                document.getElementById('resetCode').focus();
             } catch (err) {
                 console.error(err);
-                if (err.code === 'auth/invalid-email') showLoginError('ইমেইল ঠিকানাটা ঠিক মনে হচ্ছে না, আবার দেখে লিখুন।');
-                else if (err.code === 'auth/too-many-requests') showLoginError('অনেকবার চেষ্টা হয়েছে, একটু পরে আবার চেষ্টা করুন।');
-                else showLoginError('পাঠানো যায়নি। আবার চেষ্টা করুন। (' + (err.code || err.message || '') + ')');
+                statusEl.textContent = '';
+                showLoginError('কোড পাঠানো যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।');
+            }
+        }
+        async function resetPasswordWithCode() {
+            const code = document.getElementById('resetCode').value.trim();
+            const pw = document.getElementById('resetPw').value;
+            document.getElementById('loginError').classList.add('hidden');
+            if (!resetEmail) { showLoginError('আগে ইমেইল লিখে "কোড পাঠান" বোতামে চাপ দিন।'); return; }
+            if (!code) { showLoginError('ইমেইলে পাওয়া কোডটা বসান।'); return; }
+            if (!pw || pw.length < 6) { showLoginError('কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।'); return; }
+            const statusEl = document.getElementById('loginStatus');
+            statusEl.textContent = 'পাসওয়ার্ড বদলানো হচ্ছে...';
+            try {
+                const res = await fetch(CODE_WORKER + '/reset', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: resetEmail, code: code, password: pw })
+                });
+                const data = await res.json().catch(function () { return {}; });
+                statusEl.textContent = '';
+                if (!data.ok) {
+                    if (data.error === 'weak') showLoginError('পাসওয়ার্ডটা দুর্বল। কমপক্ষে ৬ অক্ষরের শক্ত পাসওয়ার্ড দিন।');
+                    else if (data.error === 'nouser') showLoginError('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। যে ইমেইল দিয়ে অ্যাকাউন্ট খুলেছিলেন, সেটাই লিখুন।');
+                    else if (data.error === 'server') showLoginError('সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।');
+                    else showLoginError(codeErrorText(data.error));
+                    return;
+                }
+                document.getElementById('loginEmail').value = resetEmail;
+                document.getElementById('resetBox').classList.add('hidden');
+                document.getElementById('resetCodeBox').classList.add('hidden');
+                document.getElementById('resetCode').value = '';
+                document.getElementById('resetPw').value = '';
+                showLoginInfo('আলহামদুলিল্লাহ, পাসওয়ার্ড বদলে গেছে। এখন উপরে নতুন পাসওয়ার্ড দিয়ে লগইন করুন।');
+                document.getElementById('loginPassword').focus();
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = '';
+                showLoginError('পাসওয়ার্ড বদলানো যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।');
             }
         }
 

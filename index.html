@@ -32,8 +32,6 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 
-    <!-- Chart.js for Financial Performance Graph -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=SolaimanLipi&display=swap');
@@ -196,6 +194,23 @@
         @media print { #mainScroll { background-image: none !important; background-color: #ffffff !important; } }
         body.view-only .admin-only-menu { display: none !important; }
         /* শুধু-দেখা: পাবলিক অ্যাডমিনের মতোই সব দেখবে, কিন্তু ঘর/বোতাম নিষ্ক্রিয় */
+        /* ===== স্মুথ স্ক্রল ও হালকা চলা ===== */
+        html { scroll-behavior: smooth; }
+        #mainScroll, #sidebar nav, #loginScreen {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            scroll-behavior: smooth;
+        }
+        #mainScroll { scrollbar-gutter: stable; }
+        #sidebar button, #sidebar a { transition: background-color .18s ease, color .18s ease; }
+        .bg-white.rounded-2xl, .bg-white.rounded-xl { box-shadow: 0 4px 14px rgba(0,0,0,.28) !important; }
+        #studentList > *, #feeList > *, #noticeList > *, #attendanceList > *, #recentStudents > *, [id^="modlist-"] > * {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 60px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html, #mainScroll, #sidebar nav, #loginScreen { scroll-behavior: auto; }
+        }
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1048,8 +1063,8 @@
                 history.pushState({ tab: tabName }, '', '?tab=' + tabName);
             }
             currentTab = tabName;
-            const tabs = document.querySelectorAll('.tab-content');
-            tabs.forEach(tab => tab.classList.add('hidden'));
+            if (!window.__tabEls) window.__tabEls = document.querySelectorAll('.tab-content');
+            window.__tabEls.forEach(tab => tab.classList.add('hidden'));
 
             const targetTab = document.getElementById('tab-' + tabName);
             if (targetTab) {
@@ -1087,8 +1102,9 @@
                 }
             }
 
-            document.querySelectorAll('#sidebar nav button').forEach(function (b) { b.classList.remove('nav-active', 'nav-sub-active'); });
-            const navCandidates = Array.prototype.slice.call(document.querySelectorAll('#sidebar nav button')).filter(function (b) {
+            if (!window.__navBtns) window.__navBtns = document.querySelectorAll('#sidebar nav button');
+            window.__navBtns.forEach(function (b) { b.classList.remove('nav-active', 'nav-sub-active'); });
+            const navCandidates = Array.prototype.slice.call(window.__navBtns).filter(function (b) {
                 return (b.getAttribute('onclick') || '').indexOf("switchTab('" + tabName + "')") !== -1;
             });
             const activeBtn = (window.__lastNavBtn && navCandidates.indexOf(window.__lastNavBtn) !== -1) ? window.__lastNavBtn : navCandidates[0];
@@ -1112,6 +1128,7 @@
                 if (typeof loadModule === 'function' && MODULES[tabName]) loadModule(tabName);
             }
 
+            if (typeof applyViewOnly === 'function') applyViewOnly();
             if (window.innerWidth < 768) {
                 toggleSidebar();
             }
@@ -1212,8 +1229,8 @@
                 });
                 return;
             }
-            // সব দেখা যাবে, কিন্তু কাজ করা যাবে না: ঘর ও কাজের বোতাম নিষ্ক্রিয়
-            root.querySelectorAll('button, input, select, textarea').forEach(function (el) {
+            // সব দেখা যাবে, কিন্তু কাজ করা যাবে না: ঘর ও কাজের বোতাম নিষ্ক্রিয় (শুধু খোলা পেজে, দ্রুত চলার জন্য)
+            root.querySelectorAll('.tab-content:not(.hidden) button, .tab-content:not(.hidden) input, .tab-content:not(.hidden) select, .tab-content:not(.hidden) textarea').forEach(function (el) {
                 const txt = (el.textContent || '').trim();
                 const onclick = el.getAttribute('onclick') || '';
                 const keep =
@@ -1235,11 +1252,20 @@
         }
         // নতুন তালিকা/ফর্ম লোড হলেও view-only বজায় রাখা
         (function () {
-            let timer = null;
-            const obs = new MutationObserver(function () {
-                if (!document.body.classList.contains('view-only')) return;
-                clearTimeout(timer);
-                timer = setTimeout(applyViewOnly, 60);
+            let scheduled = false;
+            const obs = new MutationObserver(function (mutations) {
+                if (!document.body.classList.contains('view-only') || scheduled) return;
+                let hasControl = false;
+                for (let i = 0; i < mutations.length && !hasControl; i++) {
+                    const nodes = mutations[i].addedNodes;
+                    for (let j = 0; j < nodes.length; j++) {
+                        const n = nodes[j];
+                        if (n.nodeType === 1 && (n.matches('button, input, select, textarea') || n.querySelector('button, input, select, textarea'))) { hasControl = true; break; }
+                    }
+                }
+                if (!hasControl) return;
+                scheduled = true;
+                requestAnimationFrame(function () { scheduled = false; applyViewOnly(); });
             });
             document.addEventListener('DOMContentLoaded', function () {
                 const root = document.getElementById('appRoot');
@@ -1669,6 +1695,7 @@
                 listEl.textContent = allStudents.length ? 'খুঁজে পাওয়া যায়নি।' : 'এখনো কোনো শিক্ষার্থীর তথ্য সেভ হয়নি। ভর্তি ফরম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
                 return;
             }
+            const frag = document.createDocumentFragment();
             shown.forEach(function (s) {
                 const row = document.createElement('button');
                 row.className = 'w-full flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50 hover:bg-emerald-50 text-left transition';
@@ -1681,8 +1708,9 @@
                 row.appendChild(left);
                 row.appendChild(right);
                 row.onclick = function () { showStudentDetail(s.id); };
-                listEl.appendChild(row);
+                frag.appendChild(row);
             });
+            listEl.appendChild(frag);
         }
 
         function showStudentDetail(id) {
@@ -1819,6 +1847,7 @@
                 const snap = await db.collection('fees').orderBy('createdAt', 'desc').limit(100).get();
                 el.innerHTML = '';
                 if (snap.empty) { el.textContent = 'এখনো কোনো ফি জমা হয়নি।'; return; }
+                const frag = document.createDocumentFragment();
                 snap.forEach(function (doc) {
                     const d = doc.data();
                     const row = document.createElement('div');
@@ -1827,8 +1856,9 @@
                     a.textContent = (d.student || '') + (d.className ? ' (' + d.className + ')' : '') + (d.month ? ' — ' + d.month : '');
                     const b = document.createElement('span'); b.className = 'text-emerald-700 font-semibold';
                     b.textContent = toBn(Number(d.amount || 0).toLocaleString('en-US')) + ' টাকা';
-                    row.appendChild(a); row.appendChild(b); el.appendChild(row);
+                    row.appendChild(a); row.appendChild(b); frag.appendChild(row);
                 });
+                el.appendChild(frag);
             } catch (err) { console.error(err); el.textContent = 'তালিকা লোড করা যায়নি।'; }
         }
 
@@ -1839,14 +1869,16 @@
                 const snap = await db.collection('notices').orderBy('createdAt', 'desc').limit(50).get();
                 el.innerHTML = '';
                 if (snap.empty) { el.textContent = 'এখনো কোনো নোটিশ জারি হয়নি।'; return; }
+                const frag = document.createDocumentFragment();
                 snap.forEach(function (doc) {
                     const d = doc.data();
                     const box = document.createElement('div');
                     box.className = 'border border-gray-100 rounded-xl px-4 py-3 bg-gray-50';
                     const h = document.createElement('p'); h.className = 'font-bold text-gray-800'; h.textContent = d.title || '';
                     const b = document.createElement('p'); b.className = 'text-gray-600 mt-1'; b.textContent = d.body || '';
-                    box.appendChild(h); box.appendChild(b); el.appendChild(box);
+                    box.appendChild(h); box.appendChild(b); frag.appendChild(box);
                 });
+                el.appendChild(frag);
             } catch (err) { console.error(err); el.textContent = 'তালিকা লোড করা যায়নি।'; }
         }
 
@@ -1857,6 +1889,7 @@
                 const snap = await db.collection('attendance').limit(100).get();
                 el.innerHTML = '';
                 if (snap.empty) { el.textContent = 'এখনো কোনো হাজিরার রেকর্ড নেই।'; return; }
+                const frag = document.createDocumentFragment();
                 snap.forEach(function (doc) {
                     const d = doc.data();
                     const row = document.createElement('div');
@@ -1865,8 +1898,9 @@
                     a.textContent = d.className || d.name || 'হাজিরা';
                     const b = document.createElement('span'); b.className = 'text-gray-500';
                     b.textContent = d.date || '';
-                    row.appendChild(a); row.appendChild(b); el.appendChild(row);
+                    row.appendChild(a); row.appendChild(b); frag.appendChild(row);
                 });
+                el.appendChild(frag);
             } catch (err) { console.error(err); el.textContent = 'তালিকা লোড করা যায়নি।'; }
         }
 
@@ -1950,10 +1984,13 @@
                 var app = document.getElementById('appRoot');
                 if (sc && app && !app.classList.contains('hidden') && sc.scrollTop === 0) { startY = e.touches[0].clientY; pulling = true; }
             }, { passive: true });
+            var pullRaf = 0, lastDy = 0;
             document.addEventListener('touchmove', function (e) {
                 if (!pulling || refreshing) return;
-                var dy = e.touches[0].clientY - startY;
-                if (dy > 0) setPull(dy);
+                lastDy = e.touches[0].clientY - startY;
+                if (lastDy > 0 && !pullRaf) {
+                    pullRaf = requestAnimationFrame(function () { pullRaf = 0; if (pulling && !refreshing) setPull(lastDy); });
+                }
             }, { passive: true });
             document.addEventListener('touchend', function (e) {
                 if (!pulling || refreshing) return;

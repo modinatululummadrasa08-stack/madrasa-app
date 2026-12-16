@@ -72,7 +72,7 @@
     
         @media (max-width: 767px) {
             #sidebar { width: 250px !important; max-width: 78vw; }
-            #sidebar > div:first-of-type { padding: .8rem .7rem !important; gap: .55rem !important; }
+            #sidebar > div:first-of-type { padding: calc(env(safe-area-inset-top, 0px) + 2.4rem) .7rem .8rem !important; gap: .55rem !important; }
             #sidebar > div:first-of-type img { width: 44px !important; height: 44px !important; }
             #sidebar h2 { font-size: .98rem !important; letter-spacing: -.2px; white-space: nowrap; line-height: 1.35 !important; }
             #sidebar > div:first-of-type p { font-size: .78rem !important; white-space: nowrap; }
@@ -137,8 +137,10 @@
         th, td { border-color: rgba(167,139,250,.22) !important; }
         thead { background: rgba(124,58,237,.18); }
         a { color: #c4b5fd; }
-        #sidebar nav::-webkit-scrollbar { width: 6px; }
-        #sidebar nav::-webkit-scrollbar-thumb { background: rgba(124,58,237,.55); border-radius: 3px; }
+        #sidebar nav { scrollbar-width: thin; scrollbar-color: rgba(167,139,250,.30) transparent; }
+        #sidebar nav::-webkit-scrollbar { width: 3px; }
+        #sidebar nav::-webkit-scrollbar-track { background: transparent; }
+        #sidebar nav::-webkit-scrollbar-thumb { background: rgba(167,139,250,.30); border-radius: 2px; }
         @media print {
             body, #appRoot { background: #ffffff !important; color: #000000 !important; }
             .bg-white, .bg-white.rounded-2xl, .bg-white.rounded-xl { background: #ffffff !important; box-shadow: none !important; }

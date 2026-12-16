@@ -174,6 +174,11 @@
         #mainScroll { background-image: radial-gradient(900px 520px at 85% -5%, rgba(124,58,237,.20), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(251,191,36,.06), transparent 60%), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none'><g stroke='%23a78bfa' stroke-opacity='.32' stroke-width='1.1'><circle cx='0' cy='0' r='44'/><circle cx='120' cy='0' r='44'/><circle cx='0' cy='120' r='44'/><circle cx='120' cy='120' r='44'/><circle cx='60' cy='60' r='44'/><path d='M60 14 L106 60 L60 106 L14 60 Z'/><path d='M0 60 L60 0 L120 60 L60 120 Z' stroke-opacity='.2'/></g><g stroke='%23fbbf24' stroke-opacity='.3' stroke-width='1'><circle cx='60' cy='60' r='20'/><circle cx='60' cy='60' r='7'/><circle cx='60' cy='0' r='8'/><circle cx='60' cy='120' r='8'/><circle cx='0' cy='60' r='8'/><circle cx='120' cy='60' r='8'/></g><g fill='%23c4b5fd' fill-opacity='.35'><circle cx='60' cy='60' r='2.2'/><circle cx='30' cy='30' r='1.6'/><circle cx='90' cy='30' r='1.6'/><circle cx='30' cy='90' r='1.6'/><circle cx='90' cy='90' r='1.6'/></g></g></svg>") !important; background-size: auto, auto, 120px 120px !important; background-position: center top, center bottom, center top !important; background-repeat: no-repeat, no-repeat, repeat !important; background-color: #1e0d3d !important; }
         @media print { #mainScroll { background-image: none !important; background-color: #ffffff !important; } }
         body.view-only .admin-only-menu { display: none !important; }
+        /* শুধু-দেখা: পূরণের ফর্ম ও ঘর পুরোপুরি লুকানো, শুধু তালিকা/তথ্য দেখা যাবে */
+        body.view-only #mainScroll form { display: none !important; }
+        body.view-only #mainScroll input:not(#studentSearch),
+        body.view-only #mainScroll select:not(#idcardStudent),
+        body.view-only #mainScroll textarea { display: none !important; }
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1177,27 +1182,48 @@
             if (!viewOnly) return;
             const root = document.getElementById('appRoot');
             if (!root) return;
+            // পূরণের ফর্ম পুরোপুরি লুকানো (CSS-এও আছে, এখানে নিশ্চিত করা)
+            root.querySelectorAll('#mainScroll form').forEach(function (f) { f.style.display = 'none'; });
+            // ভর্তি ফরমের পেজে ফরমের বদলে শুধু-দেখার বার্তা
+            const adm = document.getElementById('tab-student-admission');
+            if (adm && !adm.querySelector('.view-only-note')) {
+                const card = adm.querySelector('form');
+                if (card && card.parentElement) card.parentElement.style.display = 'none';
+                const note = document.createElement('p');
+                note.className = 'view-only-note text-sm text-gray-500 mt-2';
+                note.textContent = 'আপনি শুধু দেখতে পারবেন। নতুন ভর্তি যোগ করার অনুমতি শুধু অ্যাডমিনের।';
+                adm.firstElementChild.appendChild(note);
+            }
+            // সেটিংস ধরনের পেজে ঘর/বোতাম লুকিয়ে শুধু শিরোনাম ও বার্তা
+            ['tab-profile','tab-admin-security','tab-admin-backup','tab-admin-notifications','tab-admin-settings'].forEach(function (id) {
+                const tab = document.getElementById(id);
+                if (!tab || tab.querySelector('.view-only-note')) return;
+                Array.prototype.forEach.call(tab.children, function (ch) {
+                    if (ch.tagName !== 'H2') ch.style.display = 'none';
+                });
+                const note = document.createElement('p');
+                note.className = 'view-only-note text-sm text-gray-500';
+                note.textContent = 'আপনি শুধু দেখতে পারবেন। এখানে বদল করার অনুমতি শুধু অ্যাডমিনের।';
+                tab.appendChild(note);
+            });
             root.querySelectorAll('button, input, select, textarea').forEach(function (el) {
                 const txt = (el.textContent || '').trim();
                 const onclick = el.getAttribute('onclick') || '';
-                const keep =
+                // যেসব কাজ তারা করতে পারবে না, সেই বোতামও দেখা যাবে না
+                const actionBtn = ['নতুন ভর্তি','ফি জমা নিন','নোটিশ জারি','মার্কস ইনপুট'].indexOf(txt) !== -1;
+                const keep = !actionBtn && (
                     el.closest('#sidebar') || el.closest('header') ||
+                    el.closest('#studentList') ||
                     el.id === 'studentSearch' || el.id === 'idcardStudent' ||
                     el.type === 'search' ||
                     (el.placeholder && el.placeholder.indexOf('খুঁজুন') !== -1) ||
                     onclick.indexOf('switchTab') !== -1 ||
                     onclick.indexOf('window.print') !== -1 ||
                     onclick.indexOf('logoutUser') !== -1 ||
-                    txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1;
+                    txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1);
                 if (keep) return;
-                if (el.tagName === 'BUTTON') {
-                    if (/সেভ|সংরক্ষণ|যোগ|এডিট|মুছ|জমা|পাঠান|তৈরি|পরিবর্তন|হালনাগাদ|আপডেট/.test(txt) || el.type === 'submit') {
-                        el.style.display = 'none';
-                    }
-                    el.disabled = true;
-                } else {
-                    el.disabled = true;
-                }
+                el.style.display = 'none';
+                el.disabled = true;
             });
         }
         // নতুন তালিকা/ফর্ম লোড হলেও view-only বজায় রাখা
@@ -1669,14 +1695,20 @@
                 const label = document.createElement('label');
                 label.className = 'block text-xs font-semibold text-gray-600 mb-1';
                 label.textContent = key;
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.className = 'w-full border rounded-lg px-3 py-2 bg-white focus:outline-emerald-600 detail-field';
-                input.dataset.key = key;
-                input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
-                if (!isAdmin()) input.disabled = true;
                 wrap.appendChild(label);
-                wrap.appendChild(input);
+                if (isAdmin()) {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'w-full border rounded-lg px-3 py-2 bg-white focus:outline-emerald-600 detail-field';
+                    input.dataset.key = key;
+                    input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
+                    wrap.appendChild(input);
+                } else {
+                    const val = document.createElement('div');
+                    val.className = 'w-full px-1 py-1 font-semibold text-gray-800';
+                    val.textContent = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || '—'));
+                    wrap.appendChild(val);
+                }
                 box.appendChild(wrap);
             });
             const actions = document.createElement('div');
@@ -2034,7 +2066,7 @@
             const m = MODULES[key];
             const el = document.getElementById('modlist-' + key); if (!el) return;
             const rows = modCache[key] || [];
-            if (!rows.length) { el.innerHTML = '<p class="text-gray-400">এখনো কোনো তথ্য নেই। উপরের ফর্মে যোগ করুন।</p>'; return; }
+            if (!rows.length) { el.innerHTML = '<p class="text-gray-400">' + (isAdmin() ? 'এখনো কোনো তথ্য নেই। উপরের ফর্মে যোগ করুন।' : 'এখনো কোনো তথ্য নেই।') + '</p>'; return; }
             el.innerHTML = rows.map(function (r) {
                 const parts = m.fields.map(function (f) {
                     const v = r.data[f[0]];
@@ -2141,7 +2173,7 @@
                     byStudent[name].subjects.push(x['বিষয়'] + ': ' + x['প্রাপ্ত নম্বর']);
                 });
                 const list = Object.values(byStudent).sort(function (a, b) { return b.total - a.total; });
-                if (!list.length) { document.getElementById('resultBody').innerHTML = '<p class="text-gray-400">এখনো নম্বর দেওয়া হয়নি। আগে "মার্কস ইনপুট" থেকে নম্বর দিন।</p>'; return; }
+                if (!list.length) { document.getElementById('resultBody').innerHTML = '<p class="text-gray-400">' + (isAdmin() ? 'এখনো নম্বর দেওয়া হয়নি। আগে "মার্কস ইনপুট" থেকে নম্বর দিন।' : 'এখনো নম্বর দেওয়া হয়নি।') + '</p>'; return; }
                 document.getElementById('resultBody').innerHTML = list.map(function (s, i) {
                     return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3 mb-2"><div><b class="text-gray-800">' + toBn(i + 1) + '. ' + esc(s.name) + '</b> <span class="text-gray-400">' + esc(s.cls) + ' ' + esc(s.exam) + '</span><div class="text-gray-500">' + esc(s.subjects.join(' | ')) + '</div></div><b class="text-emerald-700 text-lg">' + toBn(s.total) + (s.full ? ' / ' + toBn(s.full) : '') + '</b></div>';
                 }).join('');

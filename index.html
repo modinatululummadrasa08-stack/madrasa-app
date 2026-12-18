@@ -2556,22 +2556,41 @@
             var startY = 0, startX = 0, pulling = false, engaged = false, refreshing = false;
             var PULL_THRESHOLD = 170; // লম্বা টান লাগবে (কার্যকর ~76px), ছোট টানে রিফ্রেশ নয়
             var spinner = document.createElement('div');
-            spinner.innerHTML = '<div style="width:26px;height:26px;border-radius:50%;border:3px solid rgba(var(--th-soft-rgb),.35);border-top-color:var(--th-light);"></div>';
-            spinner.style.cssText = 'position:fixed;top:-56px;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;background:#241046;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:300;transition:top .25s ease;pointer-events:none;';
+            spinner.innerHTML = '<div style="width:22px;height:22px;border-radius:50%;border:3px solid rgba(var(--th-soft-rgb),.35);border-top-color:var(--th-light);"></div>';
+            spinner.style.cssText = 'position:fixed;top:0;left:50%;transform:translate(-50%,-56px);opacity:0;width:38px;height:38px;border-radius:50%;background:#241046;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:300;pointer-events:none;will-change:transform,opacity;';
             document.body.appendChild(spinner);
             var ring = spinner.firstChild;
+            if (!document.getElementById('ptrStyle')) {
+                var st = document.createElement('style'); st.id = 'ptrStyle';
+                st.textContent = '@keyframes ptrSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}';
+                document.head.appendChild(st);
+            }
+            // একটানা মসৃণ ঘূর্ণন: অ্যানিমেশন একবারই শুরু, লুকানো অবস্থায় শুধু থামানো থাকে, restart হয় না
+            ring.style.animation = 'ptrSpin .8s linear infinite';
+            ring.style.animationPlayState = 'paused';
+            var ptrHideTimer = 0;
+            function ptrBaseTop() {
+                var header = document.querySelector('header');
+                return (header ? header.getBoundingClientRect().bottom : 68) + 8;
+            }
             function setPull(dy) {
-                var move = Math.min(dy * 0.45, 76);
-                var sc = document.getElementById('mainScroll');
-                if (sc) { sc.style.transition = 'none'; sc.style.transform = 'translateY(' + move + 'px)'; }
-                spinner.style.top = (move - 50) + 'px';
-                ring.style.transform = 'rotate(' + (dy * 2.2) + 'deg)';
+                // পেজ জায়গায়ই থাকবে, নড়বে না; স্পিনার হেডারের ঠিক নিচে অল্পটুকুই নামবে (Facebook-এর মতো)
+                clearTimeout(ptrHideTimer);
+                spinner.style.top = ptrBaseTop() + 'px';
+                spinner.style.transition = 'none';
+                var progress = Math.max(0, Math.min((dy - 28) / (PULL_THRESHOLD - 28), 1));
+                spinner.style.transform = 'translate(-50%,' + (-56 + progress * 56) + 'px)';
+                spinner.style.opacity = String(Math.min(progress * 1.6, 1));
+                ring.style.animationPlayState = 'running';
             }
             function resetPull() {
                 var sc = document.getElementById('mainScroll');
-                if (sc) { sc.style.transition = 'transform .3s ease'; sc.style.transform = ''; }
-                spinner.style.top = '-56px';
-                ring.style.animation = '';
+                if (sc) { sc.style.transition = ''; sc.style.transform = ''; }
+                spinner.style.transition = 'transform .28s cubic-bezier(.2,.8,.25,1),opacity .2s ease';
+                spinner.style.transform = 'translate(-50%,-56px)';
+                spinner.style.opacity = '0';
+                clearTimeout(ptrHideTimer);
+                ptrHideTimer = setTimeout(function () { ring.style.animationPlayState = 'paused'; }, 300);
             }
             document.addEventListener('touchstart', function (e) {
                 pulling = false; engaged = false;
@@ -2614,13 +2633,10 @@
                 if (wasEngaged && dy > PULL_THRESHOLD && sc && sc.scrollTop === 0) {
                     refreshing = true;
                     setPull(PULL_THRESHOLD);
-                    spinner.style.top = '64px';
-                    ring.style.animation = 'ptrSpin .7s linear infinite';
-                    if (!document.getElementById('ptrStyle')) {
-                        var st = document.createElement('style'); st.id = 'ptrStyle';
-                        st.textContent = '@keyframes ptrSpin{to{transform:rotate(360deg)}}';
-                        document.head.appendChild(st);
-                    }
+                    spinner.style.transition = 'transform .25s cubic-bezier(.2,.8,.25,1),opacity .2s ease';
+                    spinner.style.transform = 'translate(-50%,0)';
+                    spinner.style.opacity = '1';
+                    ring.style.animationPlayState = 'running';
                     var keepScroll = sc.scrollTop;
                     refreshCurrentData().then(function(){
                         setTimeout(function(){

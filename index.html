@@ -318,7 +318,7 @@
         #themePicker .theme-btn.theme-current { border-color:var(--th-light); background:rgba(var(--th-accent-rgb),.22); }
         #themePicker .theme-btn.theme-current .theme-state { color:var(--th-soft); font-weight:700; }
 
-        /* ঘণ্টা: সংযোগের বার্তার ইনবক্স */
+        /* ঘণ্টা: নোটিফিকেশনের ইনবক্স */
         #bellBadge { position:absolute; top:2px; right:2px; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:#dc2626; color:#fff; font-size:.72rem; font-weight:700; line-height:20px; text-align:center; box-shadow:0 2px 8px rgba(220,38,38,.5); }
         #bellBadge.hidden { display:none; }
         #bellPanel { position:fixed; top:calc(env(safe-area-inset-top) + 4.6rem); right:.75rem; width:min(92vw,360px); max-height:min(70vh,520px); overflow-y:auto; z-index:80; border-radius:1rem; background:var(--th-card); color:var(--th-text); border:1px solid rgba(var(--th-light-rgb),.32); box-shadow:0 18px 44px rgba(0,0,0,.45); text-align:left; }
@@ -666,13 +666,13 @@
              
                 <div class="flex items-center gap-3 shrink-0">
                     <div id="bellWrap" class="relative shrink-0">
-                        <button id="bellButton" onclick="toggleBellPanel(event)" title="সংযোগের বার্তা" class="h-11 w-11 shrink-0 flex items-center justify-center text-gray-500 hover:text-emerald-700 relative">
+                        <button id="bellButton" onclick="toggleBellPanel(event)" title="নোটিফিকেশন" class="h-11 w-11 shrink-0 flex items-center justify-center text-gray-500 hover:text-emerald-700 relative">
                             <i class="fas fa-bell"></i>
                             <span id="bellBadge" class="hidden">০</span>
                         </button>
                         <div id="bellPanel" class="hidden">
                             <div class="bell-head">
-                                <span class="bell-title">সংযোগের বার্তা</span>
+                                <span class="bell-title">নোটিফিকেশন</span>
                                 <button id="bellClear" onclick="clearWarnings(event)">সব মুছুন</button>
                             </div>
                             <div id="bellList"></div>
@@ -1322,6 +1322,7 @@
                 loadFees();
                 loadNotices();
                 loadAttendance();
+                if (typeof checkNotifications === 'function') checkNotifications();
             } else {
                 loginLoggedFor = '';
                 stopPresence();
@@ -1368,16 +1369,17 @@
         }
 
 
-        // ঘণ্টার ইনবক্স: শুধু Firebase সংযোগের সমস্যা/ফিরে আসার বার্তা এখানে জমা হয়; বাকি সব বার্তা আগের মতো মাঝখানের বাক্সে
+        // ঘণ্টার ইনবক্স: মাদ্রাসার গুরুত্বপূর্ণ খবর (ভর্তি, ছুটি, নোটিশ, ফি, বকেয়া, অনুপস্থিতি, ফলাফল, দর্শনার্থী) এখানে জমা হয়;
+        // সংযোগের বার্তা আসবে না, বাকি সব বার্তা আগের মতো মাঝখানের বাক্সে
         const BELL_KEY = 'madrasaWarnings';
         function loadWarnings() {
             try {
                 const arr = JSON.parse(localStorage.getItem(BELL_KEY) || '[]');
-                return Array.isArray(arr) ? arr.filter(function (w) { return w && typeof w.msg === 'string'; }) : [];
+                return Array.isArray(arr) ? arr.filter(function (w) { return w && typeof w.msg === 'string' && w.msg.indexOf('সংযোগ বিচ্ছিন্ন') === -1 && w.msg.indexOf('সংযোগ ফিরে এসেছে') === -1; }) : [];
             } catch (e) { return []; }
         }
         function saveWarnings(list) {
-            try { localStorage.setItem(BELL_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) { /* সংরক্ষণ না হলেও কাজ চলবে */ }
+            try { localStorage.setItem(BELL_KEY, JSON.stringify(list.slice(0, 100))); } catch (e) { /* সংরক্ষণ না হলেও কাজ চলবে */ }
         }
         function bnNum(n) { return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); }
         function bellTimeText(ts) {
@@ -1406,7 +1408,7 @@
             const list = loadWarnings();
             if (clearBtn) clearBtn.style.display = list.length ? '' : 'none';
             if (!list.length) {
-                listEl.innerHTML = '<div class="bell-empty">কোনো সংযোগের বার্তা নেই</div>';
+                listEl.innerHTML = '<div class="bell-empty">কোনো নোটিফিকেশন নেই</div>';
             } else {
                 listEl.innerHTML = list.map(function (w) {
                     return '<div class="bell-item' + (w.read ? '' : ' bell-unread') + '">' +
@@ -1416,11 +1418,14 @@
             }
             updateBellBadge();
         }
-        function addBellEntry(msg) {
+        function addBellEntry(msg, key, ts) {
             const list = loadWarnings();
-            list.unshift({ msg: String(msg), ts: Date.now(), read: false });
+            if (key && list.some(function (w) { return w.key === key; })) return false;
+            list.unshift({ msg: String(msg), ts: ts || Date.now(), read: false, key: key || '' });
+            list.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
             saveWarnings(list);
             renderBell();
+            return true;
         }
         function toggleBellPanel(ev) {
             if (ev) ev.stopPropagation();
@@ -1450,26 +1455,95 @@
         });
         renderBell();
 
-        // Firebase সংযোগ পর্যবেক্ষণ: ইন্টারনেট সংযোগ গেলে/ফিরলে শুধু ঘণ্টায় বার্তা যাবে, মাঝখানে বাক্স উঠবে না।
-        // অবস্থা মনে রাখা হয়, তাই অফলাইন থাকা অবস্থায় বারবার একই বার্তা জমবে না।
-        (function watchConnection() {
-            const CONN_KEY = 'madrasaConnState';
-            function storedState() { try { return localStorage.getItem(CONN_KEY); } catch (e) { return null; } }
-            function storeState(v) { try { localStorage.setItem(CONN_KEY, v); } catch (e) {} }
-            function applyState(online) {
-                const prev = storedState();
-                const now = online ? 'online' : 'offline';
-                if (prev === now) return;
-                storeState(now);
-                if (!online) {
-                    addBellEntry('Firebase-এর সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।');
-                } else if (prev === 'offline') {
-                    addBellEntry('Firebase-এর সঙ্গে সংযোগ ফিরে এসেছে।');
+        // নোটিফিকেশন ইঞ্জিন: অ্যাপ খোলা/রিফ্রেশের সময় প্রতিটা সংগ্রহের নতুন রেকর্ড দেখে ঘণ্টায় খবর জমা হয়।
+        // প্রথমবার পুরনো সব রেকর্ড নীরবে ভিত্তি (baseline) ধরা হয়, যাতে পুরনো খবরে ঘণ্টা ভরে না যায়।
+        const NOTIF_SEEN_KEY = 'madrasaNotifSeen';
+        const NOTIF_SOURCES = [
+            { type: 'admission', col: 'students', make: function (d) {
+                const f = d.fields || d;
+                const name = f['নাম'] || f['শিক্ষার্থীর নাম'] || f.name || '';
+                const cls = f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || f.className || '';
+                return 'নতুন ভর্তির আবেদন' + (name ? ': ' + name : '') + (cls ? ' (' + cls + ')' : '');
+            } },
+            { type: 'student-leave', col: 'modules_student_leave', make: function (d) {
+                return 'ছাত্রের ছুটির আবেদন' + (d['ছাত্রের নাম'] ? ': ' + d['ছাত্রের নাম'] : '') + (d['শুরুর তারিখ'] ? ', ' + d['শুরুর তারিখ'] + ' থেকে' : '');
+            } },
+            { type: 'teacher-leave', col: 'modules_hr_leave', make: function (d) {
+                return 'শিক্ষকের ছুটির আবেদন' + (d['নাম'] ? ': ' + d['নাম'] : '') + (d['শুরুর তারিখ'] ? ', ' + d['শুরুর তারিখ'] + ' থেকে' : '');
+            } },
+            { type: 'notice', col: 'notices', make: function (d) {
+                return 'নতুন নোটিশ' + (d.title ? ': ' + d.title : '');
+            } },
+            { type: 'fee', col: 'fees', make: function (d) {
+                return 'ফি জমা' + (d.student ? ': ' + d.student : '') + (d.amount ? ', ' + bnNum(Number(d.amount).toLocaleString('en-US')) + ' টাকা' : '') + (d.month ? ' (' + d.month + ')' : '');
+            } },
+            { type: 'dues', col: 'modules_acc_dues', when: function (d) { return Number(d['বকেয়া টাকা'] || 0) > 0; }, make: function (d) {
+                const name = d['ছাত্রের নাম'] || d['নাম'] || d.student || '';
+                return 'বকেয়া ফি' + (name ? ': ' + name : '') + ', ' + bnNum(Number(d['বকেয়া টাকা']).toLocaleString('en-US')) + ' টাকা বাকি';
+            } },
+            { type: 'absent', col: 'attendance', when: function (d) { return d['অবস্থা'] === 'অনুপস্থিত' || d.status === 'অনুপস্থিত' || d.status === 'absent'; }, make: function (d) {
+                const name = d['ছাত্রের নাম'] || d['নাম'] || d.name || '';
+                const date = d['তারিখ'] || d.date || '';
+                return 'অনুপস্থিত' + (name ? ': ' + name : '') + (date ? ' (' + date + ')' : '');
+            } },
+            { type: 'result', col: 'modules_exam_marks', make: function (d) {
+                return 'পরীক্ষার ফলাফল' + (d['ছাত্রের নাম'] ? ': ' + d['ছাত্রের নাম'] : '') + (d['পরীক্ষা'] ? ', ' + d['পরীক্ষা'] : '') + (d['বিষয়'] ? ' — ' + d['বিষয়'] : '') + (d['প্রাপ্ত নম্বর'] !== undefined && d['প্রাপ্ত নম্বর'] !== '' ? ', নম্বর ' + bnNum(d['প্রাপ্ত নম্বর']) + (d['পূর্ণমান'] ? '/' + bnNum(d['পূর্ণমান']) : '') : '');
+            } },
+            { type: 'gatepass', col: 'modules_gatepass', make: function (d) {
+                return (d['ধরন'] === 'গেট পাস' ? 'নতুন গেট পাস' : 'নতুন দর্শনার্থী') + (d['নাম'] ? ': ' + d['নাম'] : '') + (d['কার কাছে এসেছেন / কারণ'] ? ' — ' + d['কার কাছে এসেছেন / কারণ'] : '');
+            } }
+        ];
+        function loadNotifSeen() {
+            try {
+                const v = JSON.parse(localStorage.getItem(NOTIF_SEEN_KEY) || 'null');
+                return (v && typeof v === 'object' && v.ids) ? v : null;
+            } catch (e) { return null; }
+        }
+        function saveNotifSeen(seen) {
+            Object.keys(seen.ids).forEach(function (k) { seen.ids[k] = seen.ids[k].slice(-300); });
+            try { localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
+        }
+        let notifChecking = false;
+        async function checkNotifications() {
+            if (notifChecking || !auth.currentUser) return;
+            notifChecking = true;
+            try {
+                let seen = loadNotifSeen();
+                const firstRun = !seen;
+                if (firstRun) seen = { ids: {} };
+                for (const src of NOTIF_SOURCES) {
+                    let snap = null;
+                    try { snap = await db.collection(src.col).orderBy('createdAt', 'desc').limit(50).get(); }
+                    catch (e) { try { snap = await db.collection(src.col).limit(50).get(); } catch (e2) { snap = null; } }
+                    if (!snap) continue;
+                    if (!seen.ids[src.type]) seen.ids[src.type] = [];
+                    const known = {};
+                    seen.ids[src.type].forEach(function (id) { known[id] = true; });
+                    snap.forEach(function (doc) {
+                        if (known[doc.id]) return;
+                        const d = doc.data() || {};
+                        const qualifies = !src.when || src.when(d);
+                        if (firstRun) { seen.ids[src.type].push(doc.id); return; }
+                        if (!qualifies) return; // পরে অবস্থা বদলে যোগ্য হলে তখন খবর আসবে
+                        seen.ids[src.type].push(doc.id);
+                        let ts = Date.now();
+                        try { if (d.createdAt && d.createdAt.toMillis) ts = d.createdAt.toMillis(); } catch (e) {}
+                        addBellEntry(src.make(d), src.type + ':' + doc.id, ts);
+                    });
                 }
-            }
-            window.addEventListener('offline', function () { applyState(false); });
-            window.addEventListener('online', function () { applyState(true); });
-            applyState(navigator.onLine !== false);
+                saveNotifSeen(seen);
+                renderBell();
+            } catch (err) { console.error(err); }
+            notifChecking = false;
+        }
+        // আগের সংযোগের বার্তা থাকলে মুছে ফেলা
+        (function purgeConnectionEntries() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(BELL_KEY) || '[]');
+                if (Array.isArray(raw)) saveWarnings(loadWarnings());
+                localStorage.removeItem('madrasaConnState');
+            } catch (e) {}
+            renderBell();
         })();
 
         // শুধু-দেখা (view-only): অ্যাডমিন ছাড়া কেউ যোগ/এডিট/মুছতে পারবে না
@@ -1910,6 +1984,7 @@
                 });
                 alert(successMsg);
                 form.reset();
+                if (typeof checkNotifications === 'function') checkNotifications();
                 loadStudents().then(updateDashboardStats);
                 loadFees();
                 loadNotices();
@@ -2182,6 +2257,7 @@
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
                     e.target.reset();
+                    if (typeof checkNotifications === 'function') checkNotifications();
                     loadFees();
                     updateDashboardStats();
                     alert('ফি জমা সংরক্ষণ করা হয়েছে।');
@@ -2196,6 +2272,7 @@
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
                     e.target.reset();
+                    if (typeof checkNotifications === 'function') checkNotifications();
                     loadNotices();
                     updateDashboardStats();
                     alert('নোটিশ জারি করা হয়েছে।');
@@ -2215,6 +2292,7 @@
                 if (currentTab === 'module-notice' && typeof loadNotices === 'function') jobs.push(loadNotices());
                 if (currentTab === 'admin-login-log' && typeof loadLoginLogs === 'function') jobs.push(loadLoginLogs(true));
                 if (typeof loadModule === 'function' && typeof MODULES !== 'undefined' && MODULES[currentTab]) jobs.push(loadModule(currentTab));
+                if (typeof checkNotifications === 'function') jobs.push(checkNotifications());
                 if (typeof applyViewOnly === 'function') applyViewOnly();
             } catch (e) { console.error(e); }
             return Promise.allSettled(jobs).then(function(){
@@ -2448,6 +2526,7 @@
                 if (e.target.dataset.editId) { delete data.createdAt; await db.collection(m.col).doc(e.target.dataset.editId).update(data); delete e.target.dataset.editId; }
                 else await db.collection(m.col).add(data);
                 e.target.reset();
+                if (typeof checkNotifications === 'function') checkNotifications();
                 loadModule(key);
                 if (key === 'hr-directory') updateDashboardStats();
             } catch (err) { alert('সংরক্ষণ হয়নি। ' + err.message); }

@@ -3181,8 +3181,11 @@
             const id = 'd_' + [chatState.me, other].sort().map(chatKey).join('__');
             try {
                 const ref = db.collection('chats').doc(id);
-                const snap = await ref.get();
-                if (!snap.exists) {
+                // নতুন চ্যাটের doc না থাকলে Rules-এর read নিয়ম resource.data
+                // যাচাই করতে গিয়ে permission-denied দেয়; তখন doc নেই ধরে তৈরি করো।
+                let snap = null;
+                try { snap = await ref.get(); } catch (getErr) { snap = null; }
+                if (!snap || !snap.exists) {
                     await ref.set({
                         type: 'direct', name: '', members: [chatState.me, other],
                         lastMessage: '', lastSender: '', lastSenderName: '',

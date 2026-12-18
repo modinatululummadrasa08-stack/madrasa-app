@@ -332,6 +332,38 @@
         #bellPanel .bell-msg { font-size:.95rem; line-height:1.55; white-space:pre-line; word-break:break-word; }
         #bellPanel .bell-time { font-size:.8rem; color:var(--th-muted); margin-top:.3rem; }
         #bellPanel .bell-empty { padding:1.4rem 1rem; text-align:center; color:var(--th-muted); font-size:.95rem; }
+
+        /* শিক্ষার্থীর কার্ড (সব শিক্ষার্থী তালিকা) */
+        #studentList { display:grid; grid-template-columns:1fr; gap:.9rem; }
+        @media (min-width:768px) { #studentList { grid-template-columns:repeat(2,1fr); } }
+        @media (min-width:1400px) { #studentList { grid-template-columns:repeat(3,1fr); } }
+        #studentList > * { contain-intrinsic-size:auto 200px; }
+        .student-card { background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.28); border-radius:1.15rem; padding:1rem 1.05rem; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.22); transition:border-color .18s ease, transform .18s ease; text-align:left; }
+        .student-card:hover { border-color:rgba(var(--th-light-rgb),.6); transform:translateY(-2px); }
+        .student-card-head { display:flex; align-items:center; gap:.8rem; min-width:0; }
+        .student-avatar { width:52px; height:52px; flex:0 0 52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.35rem; font-weight:700; color:#fff; background:linear-gradient(145deg, var(--th-light), var(--th-accent-dark)); box-shadow:0 4px 12px rgba(var(--th-accent-rgb),.45); }
+        .student-card-name { font-size:1.12rem; font-weight:700; color:var(--th-text-strong); line-height:1.35; word-break:break-word; }
+        .student-card-sub { font-size:.88rem; color:var(--th-muted); line-height:1.45; word-break:break-word; }
+        .student-card-mobile { margin-top:.7rem; font-size:.95rem; color:var(--th-text2); display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+        .student-card-mobile i { color:var(--th-light); }
+        .student-card-mobile a { color:var(--th-text2); text-decoration:none; font-weight:600; letter-spacing:.02em; }
+        .student-badges { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.75rem; }
+        .student-badge { display:inline-flex; align-items:center; gap:.35rem; font-size:.82rem; font-weight:700; line-height:1.3; padding:.32rem .7rem; border-radius:999px; border:1px solid transparent; }
+        .badge-paid { background:rgba(5,150,105,.18); color:var(--th-green-text); border-color:rgba(52,211,153,.45); }
+        .badge-due { background:rgba(220,38,38,.16); color:var(--th-danger-text); border-color:rgba(248,113,113,.5); }
+        .badge-present { background:rgba(5,150,105,.18); color:var(--th-green-text); border-color:rgba(52,211,153,.45); }
+        .badge-absent { background:rgba(220,38,38,.16); color:var(--th-danger-text); border-color:rgba(248,113,113,.5); }
+        .badge-late { background:rgba(217,119,6,.18); color:#fbbf24; border-color:rgba(251,191,36,.5); }
+        :root[data-theme="light"] .badge-late { color:#b45309; }
+        .badge-neutral { background:rgba(var(--th-light-rgb),.12); color:var(--th-muted); border-color:rgba(var(--th-light-rgb),.3); }
+        .student-card-actions { display:flex; gap:.6rem; margin-top:.9rem; padding-top:.8rem; border-top:1px solid rgba(var(--th-light-rgb),.18); }
+        .student-card-action { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:.45rem; font-size:.92rem; font-weight:700; padding:.55rem .8rem; border-radius:.8rem; cursor:pointer; transition:background .18s ease, opacity .18s ease; }
+        .student-edit-btn { background:rgba(var(--th-accent-rgb),.22); color:var(--th-soft); border:1px solid rgba(var(--th-light-rgb),.5); }
+        .student-edit-btn:hover:not(:disabled) { background:rgba(var(--th-accent-rgb),.38); }
+        .student-delete-btn { background:rgba(220,38,38,.14); color:var(--th-danger-text); border:1px solid rgba(248,113,113,.5); }
+        .student-delete-btn:hover:not(:disabled) { background:rgba(220,38,38,.28); }
+        .student-card-action:disabled { opacity:.45; cursor:not-allowed; }
+        .student-list-empty { grid-column:1/-1; text-align:center; color:var(--th-muted); padding:1.6rem 1rem; font-size:.95rem; }
     </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -921,7 +953,7 @@
                     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                         <h3 class="text-lg font-bold text-gray-800 mb-4">সকল শিক্ষার্থীর তালিকা ও প্রোফাইল</h3>
                         <input id="studentSearch" type="text" placeholder="নাম বা শ্রেণি দিয়ে খুঁজুন..." oninput="renderStudents()" class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-emerald-600">
-                        <div id="studentList" class="space-y-2 text-sm text-gray-600">তালিকা লোড হচ্ছে...</div>
+                        <div id="studentList" class="text-sm">তালিকা লোড হচ্ছে...</div>
                         <div id="studentDetail" class="hidden mt-6 border border-emerald-200 bg-emerald-50 rounded-2xl p-5"></div>
                     </div>
                 </div>
@@ -1572,7 +1604,7 @@
                 const onclick = el.getAttribute('onclick') || '';
                 const keep =
                     el.closest('#sidebar') || el.closest('header') || el.closest('#themePicker') || el.closest('#bellWrap') ||
-                    el.closest('#studentList') ||
+                    (el.closest('#studentList') && !el.classList.contains('student-card-action')) ||
                     el.id === 'studentSearch' || el.id === 'idcardStudent' ||
                     el.type === 'search' ||
                     (el.placeholder && el.placeholder.indexOf('খুঁজুন') !== -1) ||
@@ -1996,12 +2028,69 @@
         }
 
         let allStudents = [];
+        let studentFeeByName = {};   // নাম -> সর্বশেষ ফি রেকর্ড {amount, month}
+        let studentDueByName = {};   // নাম -> বকেয়া টাকা
+        let studentAttToday = {};    // নাম -> আজকের হাজিরার অবস্থা
+        let studentExtrasLoaded = false;
 
         function studentName(f) {
             return f['নাম'] || f['শিক্ষার্থীর নাম'] || f.name || f.studentName || f.fullName || 'নাম দেওয়া হয়নি';
         }
         function studentClass(f) {
-            return f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || f.className || f.class || f.jamat || '';
+            return f['ভর্তি ইচ্ছুক শ্রেণি'] || f['শ্রেণির নাম'] || f['শ্রেণি / জামাত'] || f['জামাত'] || f.className || f.class || f.jamat || '';
+        }
+        function studentRoll(f) {
+            return f['রোল'] || f['রোল নম্বর'] || f['রোল / রেজিস্ট্রেশন নম্বর'] || f.roll || f.rollNo || '';
+        }
+        function studentMobile(f) {
+            return f['মোবাইল নম্বর'] || f['অভিভাবকের মোবাইল'] || f['অভিভাবকের মোবাইল নম্বর'] || f.mobile || f.phone || f.guardianMobile || '';
+        }
+        function normName(n) { return String(n || '').trim().replace(/\s+/g, ' '); }
+        function todayISO() {
+            const d = new Date();
+            const p = function (x) { return (x < 10 ? '0' : '') + x; };
+            return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+        }
+
+        // কার্ডের বেতন ও হাজিরার অবস্থা: আসল ফি/বকেয়া/হাজিরা রেকর্ড থেকে, না থাকলে নিরপেক্ষ
+        async function loadStudentCardExtras() {
+            try {
+                const today = todayISO();
+                const results = await Promise.allSettled([
+                    db.collection('fees').orderBy('createdAt', 'desc').limit(500).get(),
+                    db.collection('modules_acc_dues').limit(500).get(),
+                    db.collection('attendance').where('তারিখ', '==', today).limit(500).get()
+                ]);
+                const feeBy = {}, dueBy = {}, attBy = {};
+                if (results[0].status === 'fulfilled') {
+                    results[0].value.forEach(function (doc) {
+                        const d = doc.data() || {};
+                        const key = normName(d.student || d['ছাত্রের নাম'] || d['নাম']);
+                        if (key && !feeBy[key]) feeBy[key] = { amount: Number(d.amount) || 0, month: d.month || d['মাস'] || '' };
+                    });
+                }
+                if (results[1].status === 'fulfilled') {
+                    results[1].value.forEach(function (doc) {
+                        const d = doc.data() || {};
+                        const key = normName(d['ছাত্রের নাম'] || d['নাম'] || d.student);
+                        const due = Number(d['বকেয়া টাকা'] || 0);
+                        if (key && due > 0) dueBy[key] = (dueBy[key] || 0) + due;
+                    });
+                }
+                if (results[2].status === 'fulfilled') {
+                    results[2].value.forEach(function (doc) {
+                        const d = doc.data() || {};
+                        const key = normName(d['ছাত্রের নাম'] || d['নাম'] || d.name);
+                        const st = d['অবস্থা'] || d.status || '';
+                        if (key && st) attBy[key] = st;
+                    });
+                }
+                studentFeeByName = feeBy;
+                studentDueByName = dueBy;
+                studentAttToday = attBy;
+                studentExtrasLoaded = true;
+                renderStudents();
+            } catch (err) { console.error(err); }
         }
 
         async function loadStudents() {
@@ -2015,10 +2104,31 @@
                     allStudents.push({ id: doc.id, fields: data.fields || data, hasFields: !!data.fields });
                 });
                 renderStudents();
+                loadStudentCardExtras();
             } catch (err) {
                 console.error(err);
                 listEl.textContent = 'তালিকা লোড করা যায়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।';
             }
+        }
+
+        function studentFeeBadge(f) {
+            const key = normName(studentName(f));
+            if (studentDueByName[key] > 0) {
+                return { cls: 'badge-due', icon: 'fa-triangle-exclamation', text: 'বকেয়া ' + toBn(studentDueByName[key].toLocaleString('en-US')) + ' টাকা' };
+            }
+            const fee = studentFeeByName[key];
+            if (fee) {
+                return { cls: 'badge-paid', icon: 'fa-circle-check', text: 'বেতন পরিশোধিত' + (fee.month ? ' (' + fee.month + ')' : '') };
+            }
+            return { cls: 'badge-neutral', icon: 'fa-wallet', text: 'বেতনের তথ্য নেই' };
+        }
+        function studentAttBadge(f) {
+            const st = studentAttToday[normName(studentName(f))];
+            if (st === 'উপস্থিত' || st === 'present') return { cls: 'badge-present', icon: 'fa-user-check', text: 'আজ উপস্থিত' };
+            if (st === 'অনুপস্থিত' || st === 'absent') return { cls: 'badge-absent', icon: 'fa-user-xmark', text: 'আজ অনুপস্থিত' };
+            if (st === 'দেরি' || st === 'late') return { cls: 'badge-late', icon: 'fa-clock', text: 'আজ দেরিতে এসেছে' };
+            if (st === 'ছুটিতে' || st === 'leave') return { cls: 'badge-late', icon: 'fa-calendar-day', text: 'আজ ছুটিতে' };
+            return { cls: 'badge-neutral', icon: 'fa-clipboard-list', text: 'আজ হাজিরা দেওয়া হয়নি' };
         }
 
         function renderStudents() {
@@ -2026,29 +2136,105 @@
             if (!listEl) return;
             const q = (document.getElementById('studentSearch').value || '').trim();
             const shown = allStudents.filter(function (s) {
-                return !q || studentName(s.fields).includes(q) || studentClass(s.fields).includes(q);
+                return !q || studentName(s.fields).includes(q) || studentClass(s.fields).includes(q) ||
+                    String(studentMobile(s.fields)).includes(q) || String(studentRoll(s.fields)).includes(q);
             });
             listEl.innerHTML = '';
             if (!shown.length) {
-                listEl.textContent = allStudents.length ? 'খুঁজে পাওয়া যায়নি।' : 'এখনো কোনো শিক্ষার্থীর তথ্য সেভ হয়নি। ভর্তি ফরম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
+                const empty = document.createElement('div');
+                empty.className = 'student-list-empty';
+                empty.textContent = allStudents.length ? 'খুঁজে পাওয়া যায়নি।' : 'এখনো কোনো শিক্ষার্থীর তথ্য সেভ হয়নি। ভর্তি ফরম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
+                listEl.appendChild(empty);
                 return;
             }
             const frag = document.createDocumentFragment();
             shown.forEach(function (s) {
-                const row = document.createElement('button');
-                row.className = 'w-full flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 bg-gray-50 hover:bg-emerald-50 text-left transition';
-                const left = document.createElement('span');
-                left.className = 'font-semibold text-gray-800';
-                left.textContent = studentName(s.fields);
-                const right = document.createElement('span');
-                right.className = 'text-gray-500';
-                right.textContent = studentClass(s.fields);
-                row.appendChild(left);
-                row.appendChild(right);
-                row.onclick = function () { showStudentDetail(s.id); };
-                frag.appendChild(row);
+                const f = s.fields;
+                const name = studentName(f);
+                const cls = studentClass(f);
+                const roll = studentRoll(f);
+                const mobile = studentMobile(f);
+
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                card.onclick = function () { showStudentDetail(s.id); };
+
+                const head = document.createElement('div');
+                head.className = 'student-card-head';
+                const avatar = document.createElement('div');
+                avatar.className = 'student-avatar';
+                avatar.textContent = name && name !== 'নাম দেওয়া হয়নি' ? name.trim().charAt(0) : '?';
+                const headText = document.createElement('div');
+                headText.style.minWidth = '0';
+                const nameEl = document.createElement('div');
+                nameEl.className = 'student-card-name';
+                nameEl.textContent = name;
+                const subEl = document.createElement('div');
+                subEl.className = 'student-card-sub';
+                const subParts = [];
+                if (cls) subParts.push(cls);
+                if (roll) subParts.push('রোল: ' + toBn(roll));
+                subEl.textContent = subParts.length ? subParts.join(' • ') : 'জামাত দেওয়া হয়নি';
+                headText.appendChild(nameEl);
+                headText.appendChild(subEl);
+                head.appendChild(avatar);
+                head.appendChild(headText);
+                card.appendChild(head);
+
+                const mobileEl = document.createElement('div');
+                mobileEl.className = 'student-card-mobile';
+                const phoneIcon = document.createElement('i');
+                phoneIcon.className = 'fas fa-phone';
+                mobileEl.appendChild(phoneIcon);
+                const mobileLabel = document.createElement('span');
+                mobileLabel.textContent = 'অভিভাবকের মোবাইল:';
+                mobileEl.appendChild(mobileLabel);
+                if (mobile) {
+                    const tel = document.createElement('a');
+                    tel.href = 'tel:' + String(mobile).replace(/[^0-9+]/g, '');
+                    tel.textContent = toBn(mobile);
+                    tel.onclick = function (ev) { ev.stopPropagation(); };
+                    mobileEl.appendChild(tel);
+                } else {
+                    const noMobile = document.createElement('span');
+                    noMobile.textContent = '—';
+                    mobileEl.appendChild(noMobile);
+                }
+                card.appendChild(mobileEl);
+
+                const badges = document.createElement('div');
+                badges.className = 'student-badges';
+                [studentFeeBadge(f), studentAttBadge(f)].forEach(function (b) {
+                    const badge = document.createElement('span');
+                    badge.className = 'student-badge ' + b.cls;
+                    const ic = document.createElement('i');
+                    ic.className = 'fas ' + b.icon;
+                    badge.appendChild(ic);
+                    badge.appendChild(document.createTextNode(b.text));
+                    badges.appendChild(badge);
+                });
+                card.appendChild(badges);
+
+                const actions = document.createElement('div');
+                actions.className = 'student-card-actions';
+                const editBtn = document.createElement('button');
+                editBtn.className = 'student-card-action student-edit-btn';
+                editBtn.innerHTML = '<i class="fas fa-pen"></i> এডিট';
+                editBtn.disabled = !isAdmin();
+                editBtn.onclick = function (ev) { ev.stopPropagation(); showStudentDetail(s.id); };
+                const delBtn = document.createElement('button');
+                delBtn.className = 'student-card-action student-delete-btn';
+                delBtn.innerHTML = '<i class="fas fa-trash"></i> ডিলিট';
+                delBtn.disabled = !isAdmin();
+                delBtn.onclick = function (ev) { ev.stopPropagation(); deleteStudent(s.id); };
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+                card.appendChild(actions);
+
+                frag.appendChild(card);
             });
             listEl.appendChild(frag);
+            if (typeof applyViewOnly === 'function') applyViewOnly();
         }
 
         function showStudentDetail(id) {
@@ -2259,6 +2445,7 @@
                     e.target.reset();
                     if (typeof checkNotifications === 'function') checkNotifications();
                     loadFees();
+                    if (typeof loadStudentCardExtras === 'function') loadStudentCardExtras();
                     updateDashboardStats();
                     alert('ফি জমা সংরক্ষণ করা হয়েছে।');
                 } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }

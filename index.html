@@ -56,6 +56,9 @@
         }
     </script>
     <title>মাদ্রাসা ম্যানেজমেন্ট সিস্টেম</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#150826">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome for Icons -->
@@ -332,6 +335,56 @@
         #bellPanel .bell-msg { font-size:.95rem; line-height:1.55; white-space:pre-line; word-break:break-word; }
         #bellPanel .bell-time { font-size:.8rem; color:var(--th-muted); margin-top:.3rem; }
         #bellPanel .bell-empty { padding:1.4rem 1rem; text-align:center; color:var(--th-muted); font-size:.95rem; }
+
+        /* মেসেজ (WhatsApp-ধাঁচের চ্যাট) */
+        #chatNavBadge { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px; margin-left:.45rem; border-radius:999px; background:#dc2626; color:#fff; font-size:.72rem; font-weight:700; line-height:20px; vertical-align:middle; }
+        #chatNavBadge.hidden { display:none; }
+        .chat-shell { background:linear-gradient(160deg,var(--th-card2),var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.25); border-radius:1.25rem; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,.28); max-width:860px; margin:0 auto; }
+        .chat-head { display:flex; align-items:center; gap:.6rem; padding:.85rem 1rem; background:rgba(var(--th-accent-rgb),.16); border-bottom:1px solid rgba(var(--th-light-rgb),.22); flex-wrap:wrap; }
+        .chat-title { font-size:1.15rem; font-weight:800; color:var(--th-text-strong); margin-right:auto; }
+        .chat-icon-btn { width:40px; height:40px; border-radius:50%; border:1px solid rgba(var(--th-light-rgb),.3); background:rgba(var(--th-accent-rgb),.14); color:var(--th-text); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:1rem; }
+        .chat-icon-btn:hover { background:rgba(var(--th-accent-rgb),.3); }
+        .chat-search { padding:.7rem 1rem; border-bottom:1px solid rgba(var(--th-light-rgb),.16); }
+        .chat-search input { width:100%; border-radius:999px; padding:.6rem 1rem; border:1px solid rgba(var(--th-light-rgb),.3); }
+        .chat-actions { display:flex; gap:.55rem; padding:.7rem 1rem; flex-wrap:wrap; border-bottom:1px solid rgba(var(--th-light-rgb),.16); }
+        .chat-action-btn { flex:1 1 auto; display:inline-flex; align-items:center; justify-content:center; gap:.45rem; padding:.6rem .8rem; border-radius:.85rem; border:1px solid rgba(var(--th-light-rgb),.3); background:rgba(var(--th-accent-rgb),.12); color:var(--th-text); font-weight:700; cursor:pointer; font-size:.92rem; }
+        .chat-action-btn:hover { background:rgba(var(--th-accent-rgb),.28); }
+        .chat-list { max-height:62vh; overflow-y:auto; }
+        .chat-row { display:flex; align-items:center; gap:.8rem; width:100%; text-align:left; padding:.8rem 1rem; background:transparent; border:none; border-bottom:1px solid rgba(var(--th-light-rgb),.12); cursor:pointer; color:var(--th-text); }
+        .chat-row:hover { background:rgba(var(--th-accent-rgb),.12); }
+        .chat-avatar { width:50px; height:50px; flex:0 0 50px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.25rem; font-weight:800; color:#fff; background:linear-gradient(145deg,var(--th-light),var(--th-accent-dark)); }
+        .chat-row-main { flex:1; min-width:0; }
+        .chat-row-name { font-weight:700; color:var(--th-text-strong); font-size:1.02rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .chat-row-last { color:var(--th-muted); font-size:.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:.15rem; }
+        .chat-row-side { text-align:right; flex:0 0 auto; }
+        .chat-row-time { color:var(--th-muted); font-size:.78rem; }
+        .chat-unread { display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px; margin-top:.3rem; border-radius:999px; background:#16a34a; color:#fff; font-size:.75rem; font-weight:800; }
+        .chat-empty { padding:2rem 1rem; text-align:center; color:var(--th-muted); }
+        .chat-denied { padding:2.2rem 1.2rem; text-align:center; color:var(--th-text); font-size:1.02rem; line-height:1.8; }
+        .chat-msgs { height:56vh; min-height:320px; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:.5rem; background:rgba(var(--th-deep-rgb),.35); }
+        .chat-bubble { max-width:78%; padding:.55rem .8rem .4rem; border-radius:1rem; line-height:1.55; word-break:break-word; white-space:pre-wrap; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+        .chat-bubble.mine { align-self:flex-end; background:var(--th-accent); color:#fff; border-bottom-right-radius:.3rem; }
+        .chat-bubble.theirs { align-self:flex-start; background:var(--th-surface2); color:var(--th-text); border:1px solid rgba(var(--th-light-rgb),.2); border-bottom-left-radius:.3rem; }
+        .chat-sender { font-size:.78rem; font-weight:800; color:var(--th-soft); margin-bottom:.15rem; }
+        .chat-bubble.mine .chat-sender { color:rgba(255,255,255,.85); }
+        .chat-msg-time { font-size:.7rem; opacity:.75; text-align:right; margin-top:.2rem; }
+        .chat-composer { display:flex; gap:.55rem; padding:.7rem .8rem; border-top:1px solid rgba(var(--th-light-rgb),.2); align-items:flex-end; }
+        .chat-composer textarea { flex:1; border-radius:1.2rem; padding:.65rem 1rem; border:1px solid rgba(var(--th-light-rgb),.3); resize:none; max-height:120px; font-size:1rem; }
+        .chat-send { width:48px; height:48px; flex:0 0 48px; border-radius:50%; border:none; background:var(--th-accent); color:#fff; font-size:1.1rem; cursor:pointer; box-shadow:0 6px 16px rgba(var(--th-accent-rgb),.45); }
+        .chat-form { padding:1rem; display:flex; flex-direction:column; gap:.8rem; }
+        .chat-form label { font-weight:700; color:var(--th-text-strong); font-size:.95rem; }
+        .chat-form input[type="text"], .chat-form input[type="email"] { width:100%; border-radius:.8rem; padding:.65rem .9rem; border:1px solid rgba(var(--th-light-rgb),.3); margin-top:.35rem; }
+        .chat-member-check { display:flex; align-items:center; gap:.65rem; padding:.55rem .7rem; border:1px solid rgba(var(--th-light-rgb),.2); border-radius:.8rem; cursor:pointer; }
+        .chat-primary { background:var(--th-accent); color:#fff; border:none; border-radius:.9rem; padding:.75rem 1rem; font-weight:800; cursor:pointer; font-size:1rem; }
+        .chat-danger { background:transparent; color:var(--th-danger-text); border:1px solid rgba(220,38,38,.45); border-radius:.7rem; padding:.4rem .7rem; font-weight:700; cursor:pointer; }
+        .chat-note { color:var(--th-muted); font-size:.88rem; line-height:1.7; }
+        @media (max-width:767px) {
+            .chat-shell { border-radius:1rem; }
+            .chat-msgs { height:calc(100dvh - 360px); min-height:300px; }
+            .chat-bubble { max-width:86%; }
+            .chat-list { max-height:none; }
+        }
+
 
         /* শিক্ষার্থীর কার্ড (সব শিক্ষার্থী তালিকা) */
         #studentList { display:grid; grid-template-columns:1fr; gap:.9rem; }
@@ -622,6 +675,7 @@
                         <i id="arrow-comm" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
                     <div id="comm-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
+                        <button onclick="switchTab('comm-chat')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition"><i class="fas fa-comments w-4"></i> মেসেজ<span id="chatNavBadge" class="hidden">০</span></button>
                         <button onclick="switchTab('comm-sms')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">SMS পাঠান</button>
                         <button onclick="switchTab('module-notice')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">নোটিস বোর্ড</button>
                         <button onclick="switchTab('comm-website')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ওয়েবসাইট</button>
@@ -1202,6 +1256,7 @@
                 <div id="tab-service-daycare" class="space-y-4 tab-content hidden"><div id="mod-service-daycare"></div></div>
                 <div id="tab-service-gatepass" class="space-y-4 tab-content hidden"><div id="mod-service-gatepass"></div></div>
                 <div id="tab-service-inventory" class="space-y-4 tab-content hidden"><div id="mod-service-inventory"></div></div>
+                <div id="tab-comm-chat" class="space-y-4 tab-content hidden"><div id="chatRoot"></div></div>
                 <div id="tab-comm-sms" class="space-y-4 tab-content hidden"><div id="mod-comm-sms"></div></div>
                 <div id="tab-comm-website" class="space-y-4 tab-content hidden"><div id="mod-comm-website"></div></div>
                 <div id="tab-my-tasks" class="space-y-4 tab-content hidden"><div id="mod-my-tasks"></div></div>
@@ -1315,6 +1370,7 @@
                 if (tabName === 'acc-collect') loadFees();
                 if (tabName === 'module-notice') loadNotices();
                 if (tabName === 'admin-login-log' && typeof loadLoginLogs === 'function') loadLoginLogs();
+                if (tabName === 'comm-chat' && typeof initChat === 'function') initChat();
                 if (typeof loadModule === 'function' && MODULES[tabName]) loadModule(tabName);
             }
 
@@ -1355,9 +1411,11 @@
                 loadNotices();
                 loadAttendance();
                 if (typeof checkNotifications === 'function') checkNotifications();
+                if (typeof initChatListeners === 'function') initChatListeners();
             } else {
                 loginLoggedFor = '';
                 stopPresence();
+                if (typeof stopChatListeners === 'function') stopChatListeners();
                 loginScreen.classList.remove('hidden');
                 appRoot.classList.add('hidden');
             }
@@ -1429,7 +1487,7 @@
         function updateBellBadge() {
             const badge = document.getElementById('bellBadge');
             if (!badge) return;
-            const unread = loadWarnings().filter(function (w) { return !w.read; }).length;
+            const unread = loadWarnings().filter(function (w) { return !w.read; }).length + (window.__chatUnread || 0);
             badge.textContent = bnNum(unread);
             badge.classList.toggle('hidden', unread === 0);
         }
@@ -1603,7 +1661,7 @@
                 const txt = (el.textContent || '').trim();
                 const onclick = el.getAttribute('onclick') || '';
                 const keep =
-                    el.closest('#sidebar') || el.closest('header') || el.closest('#themePicker') || el.closest('#bellWrap') ||
+                    el.closest('#sidebar') || el.closest('header') || el.closest('#themePicker') || el.closest('#bellWrap') || el.closest('#tab-comm-chat') ||
                     (el.closest('#studentList') && !el.classList.contains('student-card-action')) ||
                     el.id === 'studentSearch' || el.id === 'idcardStudent' ||
                     el.type === 'search' ||
@@ -2890,6 +2948,437 @@
                     dropdown.classList.remove('hidden');
                     child.classList.add('group-open');
                 }
+            });
+        }
+
+        // ---------- মেসেজ: WhatsApp-ধাঁচের চ্যাট (ব্যক্তিগত + গ্রুপ) ----------
+        // প্রবেশ: শুধু অ্যাডমিন ও chatMembers তালিকায় অনুমোদিত সদস্যরা।
+        // ফোনের push (অ্যাপ বন্ধ থাকলেও) চালু করতে Firebase Cloud Messaging-এর VAPID key লাগবে;
+        // key পেলে নিচের জায়গায় বসালেই পরের ধাপে push যোগ করা যাবে। এখন অ্যাপ খোলা থাকলে শব্দ+ব্যাজ আসে।
+        window.MADRASA_FCM_VAPID_KEY = window.MADRASA_FCM_VAPID_KEY || '';
+        const chatState = {
+            startedFor: '', me: '', allowed: false, members: [], memberMap: {},
+            chats: [], openId: '', messages: [], view: 'list', search: '',
+            unsubMembers: null, unsubChats: null, unsubMsgs: null,
+            knownLastAt: {}, firstChatsSnap: true, loadError: ''
+        };
+        function chatEsc(t) { return escapeBellHtml(t == null ? '' : t); }
+        function chatKey(email) { return String(email || '').toLowerCase().replace(/\./g, '_'); }
+        function chatMyEmail() { const u = auth.currentUser; return u && u.email ? u.email.toLowerCase() : ''; }
+        function chatMemberName(email) {
+            const e = String(email || '').toLowerCase();
+            if (chatState.memberMap[e] && chatState.memberMap[e].name) return chatState.memberMap[e].name;
+            if (e === ADMIN_EMAIL) return 'মোহতামিম সাহেব (অ্যাডমিন)';
+            return e;
+        }
+        function chatMyName() {
+            const saved = chatState.memberMap[chatState.me];
+            if (saved && saved.name) return saved.name;
+            try { const n = localStorage.getItem('madrasaChatName'); if (n) return n; } catch (e) {}
+            return chatMemberName(chatState.me);
+        }
+        function chatSoundOn() { try { return localStorage.getItem('madrasaChatSound') !== '0'; } catch (e) { return true; } }
+        function chatBeep() {
+            if (!chatSoundOn()) return;
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = chatBeep._ctx || (chatBeep._ctx = new Ctx());
+                if (ctx.state === 'suspended') ctx.resume();
+                const o = ctx.createOscillator(); const g = ctx.createGain();
+                o.type = 'sine'; o.frequency.value = 880;
+                g.gain.setValueAtTime(0.12, ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(); o.stop(ctx.currentTime + 0.4);
+            } catch (e) {}
+            try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
+        }
+        function chatTimeText(ms) {
+            if (!ms) return '';
+            const d = new Date(ms); const now = new Date();
+            const h24 = d.getHours(); let h = h24 % 12; if (h === 0) h = 12;
+            const time = bnNum(h) + ':' + bnNum(String(d.getMinutes()).padStart(2, '0'));
+            if (d.toDateString() === now.toDateString()) return time;
+            const y = new Date(now); y.setDate(now.getDate() - 1);
+            if (d.toDateString() === y.toDateString()) return 'গতকাল ' + time;
+            return bnNum(d.getDate()) + '/' + bnNum(d.getMonth() + 1) + '/' + bnNum(d.getFullYear());
+        }
+        function chatTsMs(v) { try { return v && v.toMillis ? v.toMillis() : (v ? new Date(v).getTime() : 0); } catch (e) { return 0; } }
+        function chatUnreadTotal() {
+            if (!chatState.allowed) return 0;
+            const k = chatKey(chatState.me);
+            return chatState.chats.reduce(function (sum, c) { return sum + Number((c.unread || {})[k] || 0); }, 0);
+        }
+        function updateChatBadges() {
+            const total = chatUnreadTotal();
+            window.__chatUnread = total;
+            const nav = document.getElementById('chatNavBadge');
+            if (nav) { nav.textContent = bnNum(total); nav.classList.toggle('hidden', total === 0); }
+            if (typeof updateBellBadge === 'function') updateBellBadge();
+        }
+        function chatDisplayName(c) {
+            if (c.type === 'group') return c.name || 'গ্রুপ';
+            const other = (c.members || []).filter(function (m) { return m !== chatState.me; })[0] || chatState.me;
+            return chatMemberName(other);
+        }
+        function stopChatListeners() {
+            ['unsubMembers', 'unsubChats', 'unsubMsgs'].forEach(function (k) {
+                if (chatState[k]) { try { chatState[k](); } catch (e) {} chatState[k] = null; }
+            });
+            chatState.startedFor = ''; chatState.allowed = false; chatState.chats = [];
+            chatState.openId = ''; chatState.messages = []; chatState.view = 'list';
+            updateChatBadges();
+        }
+        function initChatListeners() {
+            const me = chatMyEmail();
+            if (!me) { stopChatListeners(); return; }
+            if (chatState.startedFor === me) return;
+            stopChatListeners();
+            chatState.startedFor = me; chatState.me = me; chatState.firstChatsSnap = true;
+            chatState.unsubMembers = db.collection('chatMembers').onSnapshot(function (snap) {
+                chatState.members = []; chatState.memberMap = {};
+                snap.forEach(function (doc) {
+                    const d = doc.data() || {};
+                    const email = String(d.email || doc.id).toLowerCase();
+                    const rec = { email: email, name: d.name || '' };
+                    chatState.members.push(rec); chatState.memberMap[email] = rec;
+                });
+                chatState.allowed = isAdmin() || !!chatState.memberMap[me];
+                chatState.loadError = '';
+                if (chatState.allowed && !chatState.unsubChats) startChatsListener();
+                if (!chatState.allowed && chatState.unsubChats) { try { chatState.unsubChats(); } catch (e) {} chatState.unsubChats = null; chatState.chats = []; }
+                updateChatBadges();
+                if (currentTab === 'comm-chat') renderChat();
+            }, function (err) {
+                // Rules এখনো প্রকাশ না হলে এখানে আসবে
+                chatState.allowed = isAdmin();
+                chatState.loadError = err && err.code === 'permission-denied' ? 'rules' : '';
+                if (chatState.allowed && !chatState.unsubChats) startChatsListener();
+                updateChatBadges();
+                if (currentTab === 'comm-chat') renderChat();
+            });
+        }
+        function startChatsListener() {
+            chatState.unsubChats = db.collection('chats').where('members', 'array-contains', chatState.me)
+                .onSnapshot(function (snap) {
+                    const list = [];
+                    snap.forEach(function (doc) { const d = doc.data() || {}; d.id = doc.id; list.push(d); });
+                    list.sort(function (a, b) { return chatTsMs(b.lastAt) - chatTsMs(a.lastAt); });
+                    // নতুন বার্তা এলে শব্দ + ফোনের নোটিফিকেশন (অনুমতি থাকলে)
+                    list.forEach(function (c) {
+                        const at = chatTsMs(c.lastAt);
+                        const known = chatState.knownLastAt[c.id] || 0;
+                        if (!chatState.firstChatsSnap && at > known && c.lastSender && c.lastSender !== chatState.me && chatState.openId !== c.id) {
+                            chatBeep();
+                            try {
+                                if (document.hidden && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+                                    navigator.serviceWorker.ready.then(function (reg) {
+                                        reg.showNotification(chatDisplayName(c), { body: c.lastMessage || 'নতুন বার্তা এসেছে', icon: 'icon.svg', tag: 'chat-' + c.id });
+                                    }).catch(function () {});
+                                }
+                            } catch (e) {}
+                        }
+                        if (at > known) chatState.knownLastAt[c.id] = at;
+                    });
+                    chatState.firstChatsSnap = false;
+                    chatState.chats = list;
+                    updateChatBadges();
+                    if (currentTab === 'comm-chat' && chatState.view === 'list') renderChat();
+                }, function (err) { console.error(err); });
+        }
+        function initChat() { initChatListeners(); renderChat(); }
+        function chatSetView(view) { chatState.view = view; renderChat(); }
+        function chatComingSoon(what) { alert(what + ' শীঘ্রই আসছে, ইনশাআল্লাহ। অপশনটা রাখা আছে, পরে চালু করা হবে।'); }
+        function renderChat() {
+            const root = document.getElementById('chatRoot');
+            if (!root) return;
+            if (!auth.currentUser) { root.innerHTML = '<div class="chat-shell"><div class="chat-denied">আগে লগইন করুন।</div></div>'; return; }
+            if (!chatState.startedFor) initChatListeners();
+            if (!chatState.allowed) {
+                root.innerHTML = '<div class="chat-shell"><div class="chat-head"><span class="chat-title"><i class="fas fa-comments"></i> মেসেজ</span></div>' +
+                    '<div class="chat-denied"><div style="font-size:2.4rem">🔒</div>চ্যাটে ঢোকার অনুমতি নেই, কর্তৃপক্ষের সঙ্গে যোগাযোগ করুন।' +
+                    (chatState.loadError === 'rules' ? '<div class="chat-note" style="margin-top:.6rem">মনে হচ্ছে চ্যাটের নতুন নিয়ম (Rules) এখনো Firebase-এ প্রকাশ করা হয়নি। কর্তৃপক্ষ প্রকাশ করলেই অনুমোদিত সদস্যরা ঢুকতে পারবেন।</div>' : '') +
+                    '</div></div>';
+                return;
+            }
+            if (chatState.view === 'chat' && chatState.openId) return renderChatThread(root);
+            if (chatState.view === 'new') return renderChatNew(root);
+            if (chatState.view === 'group') return renderChatGroupForm(root);
+            if (chatState.view === 'settings') return renderChatSettings(root);
+            if (chatState.view === 'members' && isAdmin()) return renderChatMembers(root);
+            renderChatList(root);
+        }
+        function chatHeadHtml(title, backView) {
+            return '<div class="chat-head">' +
+                (backView ? '<button class="chat-icon-btn" onclick="chatBackToList()" aria-label="পেছনে"><i class="fas fa-arrow-left"></i></button>' : '') +
+                '<span class="chat-title">' + title + '</span></div>';
+        }
+        function chatBackToList() {
+            if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} chatState.unsubMsgs = null; }
+            chatState.openId = ''; chatState.messages = []; chatState.view = 'list';
+            renderChat();
+        }
+        function renderChatList(root) {
+            const q = (chatState.search || '').trim().toLowerCase();
+            const k = chatKey(chatState.me);
+            const rows = chatState.chats.filter(function (c) {
+                return !q || chatDisplayName(c).toLowerCase().indexOf(q) !== -1 || String(c.lastMessage || '').toLowerCase().indexOf(q) !== -1;
+            }).map(function (c) {
+                const name = chatDisplayName(c);
+                const unread = Number((c.unread || {})[k] || 0);
+                const last = c.lastMessage ? ((c.type === 'group' && c.lastSenderName ? c.lastSenderName + ': ' : '') + c.lastMessage) : 'এখনো কোনো বার্তা নেই';
+                return '<button class="chat-row" onclick="openChat(\'' + c.id + '\')">' +
+                    '<span class="chat-avatar">' + (c.type === 'group' ? '<i class="fas fa-users" style="font-size:1.05rem"></i>' : chatEsc(name.trim().charAt(0) || '?')) + '</span>' +
+                    '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(name) + '</span>' +
+                    '<div class="chat-row-last">' + chatEsc(last) + '</div></span>' +
+                    '<span class="chat-row-side"><div class="chat-row-time">' + chatTimeText(chatTsMs(c.lastAt)) + '</div>' +
+                    (unread ? '<span class="chat-unread">' + bnNum(unread) + '</span>' : '') + '</span></button>';
+            }).join('');
+            root.innerHTML = '<div class="chat-shell">' +
+                '<div class="chat-head"><span class="chat-title"><i class="fas fa-comments"></i> মেসেজ</span>' +
+                '<button class="chat-icon-btn" title="মিটিং" onclick="chatComingSoon(\'মিটিং\')"><i class="fas fa-video"></i></button>' +
+                '<button class="chat-icon-btn" title="সেটিংস" onclick="chatSetView(\'settings\')"><i class="fas fa-gear"></i></button></div>' +
+                '<div class="chat-search"><input type="search" placeholder="খুঁজুন..." value="' + chatEsc(chatState.search) + '" oninput="chatSearchChanged(this.value)"></div>' +
+                '<div class="chat-actions">' +
+                '<button class="chat-action-btn" onclick="chatSetView(\'new\')"><i class="fas fa-pen-to-square"></i> নতুন চ্যাট</button>' +
+                '<button class="chat-action-btn" onclick="chatSetView(\'group\')"><i class="fas fa-users"></i> নতুন গ্রুপ</button>' +
+                '<button class="chat-action-btn" onclick="chatComingSoon(\'মিটিং\')"><i class="fas fa-video"></i> মিটিং</button>' +
+                (isAdmin() ? '<button class="chat-action-btn" onclick="chatSetView(\'members\')"><i class="fas fa-user-check"></i> সদস্য অনুমোদন</button>' : '') +
+                '</div>' +
+                '<div class="chat-list">' + (rows || '<div class="chat-empty">এখনো কোনো চ্যাট নেই।<br>উপরে "নতুন চ্যাট" চেপে কারো সঙ্গে কথা শুরু করুন।</div>') + '</div></div>';
+        }
+        function chatSearchChanged(v) {
+            chatState.search = v;
+            const root = document.getElementById('chatRoot');
+            const pos = document.activeElement && document.activeElement.selectionStart;
+            renderChatList(root);
+            const inp = root.querySelector('.chat-search input');
+            if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
+        }
+        function chatAllPeople() {
+            const map = {};
+            chatState.members.forEach(function (m) { map[m.email] = m; });
+            if (!map[ADMIN_EMAIL]) map[ADMIN_EMAIL] = { email: ADMIN_EMAIL, name: chatMemberName(ADMIN_EMAIL) };
+            return Object.keys(map).map(function (e) { return map[e]; })
+                .filter(function (m) { return m.email !== chatState.me; })
+                .sort(function (a, b) { return chatMemberName(a.email).localeCompare(chatMemberName(b.email), 'bn'); });
+        }
+        function renderChatNew(root) {
+            const people = chatAllPeople();
+            const rows = people.map(function (m) {
+                const name = chatMemberName(m.email);
+                return '<button class="chat-row" onclick="startDirectChat(\'' + chatEsc(m.email) + '\')">' +
+                    '<span class="chat-avatar">' + chatEsc(name.trim().charAt(0) || '?') + '</span>' +
+                    '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(name) + '</span>' +
+                    '<div class="chat-row-last">' + chatEsc(m.email) + '</div></span></button>';
+            }).join('');
+            root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('নতুন চ্যাট', true) +
+                '<div class="chat-list">' + (rows || '<div class="chat-empty">অনুমোদিত সদস্য এখনো যোগ করা হয়নি।' + (isAdmin() ? '<br>"সদস্য অনুমোদন" থেকে শিক্ষকদের ইমেইল যোগ করুন।' : '') + '</div>') + '</div></div>';
+        }
+        async function startDirectChat(otherEmail) {
+            const other = String(otherEmail).toLowerCase();
+            const id = 'd_' + [chatState.me, other].sort().map(chatKey).join('__');
+            try {
+                const ref = db.collection('chats').doc(id);
+                const snap = await ref.get();
+                if (!snap.exists) {
+                    await ref.set({
+                        type: 'direct', name: '', members: [chatState.me, other],
+                        lastMessage: '', lastSender: '', lastSenderName: '',
+                        lastAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        createdBy: chatState.me, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        unread: {}, lastRead: {}
+                    });
+                }
+                openChat(id);
+            } catch (err) { console.error(err); alert('চ্যাট খোলা যায়নি। আবার চেষ্টা করুন। (' + (err.code || err.message) + ')'); }
+        }
+        function renderChatGroupForm(root) {
+            const people = chatAllPeople();
+            const checks = people.map(function (m) {
+                return '<label class="chat-member-check"><input type="checkbox" class="chat-group-member" value="' + chatEsc(m.email) + '">' +
+                    '<span><b>' + chatEsc(chatMemberName(m.email)) + '</b><br><span class="chat-note">' + chatEsc(m.email) + '</span></span></label>';
+            }).join('');
+            root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('নতুন গ্রুপ', true) +
+                '<div class="chat-form"><div><label>গ্রুপের নাম</label><input type="text" id="chatGroupName" placeholder="যেমন: সব শিক্ষক"></div>' +
+                '<label>সদস্য বেছে নিন</label>' + (checks || '<div class="chat-note">অনুমোদিত সদস্য এখনো যোগ করা হয়নি।</div>') +
+                '<button class="chat-primary" onclick="createChatGroup()">গ্রুপ বানান</button></div></div>';
+        }
+        async function createChatGroup() {
+            const name = (document.getElementById('chatGroupName').value || '').trim();
+            const picked = Array.prototype.slice.call(document.querySelectorAll('.chat-group-member:checked')).map(function (el) { return el.value; });
+            if (!name) { alert('গ্রুপের নাম লিখুন।'); return; }
+            if (!picked.length) { alert('অন্তত একজন সদস্য বেছে নিন।'); return; }
+            try {
+                const ref = await db.collection('chats').add({
+                    type: 'group', name: name, members: [chatState.me].concat(picked),
+                    lastMessage: '', lastSender: '', lastSenderName: '',
+                    lastAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdBy: chatState.me, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    unread: {}, lastRead: {}
+                });
+                openChat(ref.id);
+            } catch (err) { console.error(err); alert('গ্রুপ বানানো যায়নি। (' + (err.code || err.message) + ')'); }
+        }
+        function openChat(id) {
+            chatState.openId = id; chatState.view = 'chat'; chatState.messages = [];
+            if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} }
+            renderChat();
+            chatState.unsubMsgs = db.collection('chats').doc(id).collection('messages')
+                .orderBy('at', 'asc').limit(300)
+                .onSnapshot(function (snap) {
+                    chatState.messages = [];
+                    snap.forEach(function (doc) { const d = doc.data() || {}; d.id = doc.id; chatState.messages.push(d); });
+                    if (currentTab === 'comm-chat' && chatState.view === 'chat' && chatState.openId === id) renderChatThread(document.getElementById('chatRoot'));
+                    markChatRead(id);
+                }, function (err) { console.error(err); });
+            markChatRead(id);
+        }
+        function markChatRead(id) {
+            const upd = {};
+            upd['unread.' + chatKey(chatState.me)] = 0;
+            upd['lastRead.' + chatKey(chatState.me)] = firebase.firestore.FieldValue.serverTimestamp();
+            db.collection('chats').doc(id).update(upd).catch(function () {});
+        }
+        function renderChatThread(root) {
+            if (!root) return;
+            const c = chatState.chats.filter(function (x) { return x.id === chatState.openId; })[0] || { type: 'direct', members: [] };
+            const name = chatDisplayName(c);
+            const sub = c.type === 'group' ? bnNum((c.members || []).length) + ' জন সদস্য' : '';
+            const draft = (document.getElementById('chatInput') || {}).value || '';
+            const bubbles = chatState.messages.map(function (m) {
+                const mine = m.senderEmail === chatState.me;
+                return '<div class="chat-bubble ' + (mine ? 'mine' : 'theirs') + '">' +
+                    (c.type === 'group' && !mine ? '<div class="chat-sender">' + chatEsc(m.senderName || chatMemberName(m.senderEmail)) + '</div>' : '') +
+                    chatEsc(m.text) +
+                    '<div class="chat-msg-time">' + chatTimeText(chatTsMs(m.at)) + (mine ? ' ✓✓' : '') + '</div></div>';
+            }).join('');
+            root.innerHTML = '<div class="chat-shell">' +
+                '<div class="chat-head"><button class="chat-icon-btn" onclick="chatBackToList()" aria-label="পেছনে"><i class="fas fa-arrow-left"></i></button>' +
+                '<span class="chat-avatar" style="width:42px;height:42px;flex-basis:42px;font-size:1.05rem">' + (c.type === 'group' ? '<i class="fas fa-users"></i>' : chatEsc(name.trim().charAt(0) || '?')) + '</span>' +
+                '<span class="chat-title" style="font-size:1.05rem">' + chatEsc(name) + (sub ? '<div class="chat-note" style="font-weight:400">' + sub + '</div>' : '') + '</span>' +
+                '<button class="chat-icon-btn" title="অডিও কল" onclick="chatComingSoon(\'অডিও কল\')"><i class="fas fa-phone"></i></button>' +
+                '<button class="chat-icon-btn" title="ভিডিও কল" onclick="chatComingSoon(\'ভিডিও কল\')"><i class="fas fa-video"></i></button></div>' +
+                '<div class="chat-msgs" id="chatMsgs">' + (bubbles || '<div class="chat-empty">এখনো কোনো বার্তা নেই। প্রথম বার্তাটা পাঠান।</div>') + '</div>' +
+                '<div class="chat-composer"><textarea id="chatInput" rows="1" placeholder="বার্তা লিখুন..." onkeydown="chatInputKey(event)">' + chatEsc(draft) + '</textarea>' +
+                '<button class="chat-send" onclick="sendChatMessage()" aria-label="পাঠান"><i class="fas fa-paper-plane"></i></button></div></div>';
+            const box = document.getElementById('chatMsgs');
+            if (box) box.scrollTop = box.scrollHeight;
+        }
+        function chatInputKey(ev) {
+            if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); sendChatMessage(); }
+        }
+        async function sendChatMessage() {
+            const inp = document.getElementById('chatInput');
+            const text = (inp.value || '').trim();
+            if (!text || !chatState.openId) return;
+            inp.value = '';
+            const c = chatState.chats.filter(function (x) { return x.id === chatState.openId; })[0];
+            const myName = chatMyName();
+            try {
+                await db.collection('chats').doc(chatState.openId).collection('messages').add({
+                    senderEmail: chatState.me, senderName: myName, text: text,
+                    at: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                const upd = {
+                    lastMessage: text.slice(0, 160), lastSender: chatState.me, lastSenderName: myName,
+                    lastAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                upd['unread.' + chatKey(chatState.me)] = 0;
+                ((c && c.members) || []).forEach(function (m) {
+                    if (m !== chatState.me) upd['unread.' + chatKey(m)] = firebase.firestore.FieldValue.increment(1);
+                });
+                await db.collection('chats').doc(chatState.openId).update(upd);
+            } catch (err) {
+                console.error(err);
+                inp.value = text;
+                alert('বার্তা পাঠানো যায়নি। (' + (err.code || err.message) + ')');
+            }
+        }
+        function renderChatSettings(root) {
+            const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+            const permText = perm === 'granted' ? 'নোটিফিকেশনের অনুমতি দেওয়া আছে ✓' :
+                perm === 'denied' ? 'নোটিফিকেশন বন্ধ করা আছে। ফোনের সেটিংস থেকে এই অ্যাপের নোটিফিকেশন চালু করুন।' :
+                perm === 'unsupported' ? 'এই ব্রাউজারে নোটিফিকেশন চলবে না। Chrome থেকে ইনস্টল করা অ্যাপে চলবে।' :
+                'নোটিফিকেশনের অনুমতি এখনো দেওয়া হয়নি।';
+            root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('চ্যাট সেটিংস', true) +
+                '<div class="chat-form">' +
+                '<div><label>আপনার নাম (অন্যরা এই নাম দেখবে)</label><input type="text" id="chatMyNameInput" value="' + chatEsc(chatMyName()) + '"></div>' +
+                '<button class="chat-primary" onclick="saveChatName()">নাম সেভ করুন</button>' +
+                '<label class="chat-member-check"><input type="checkbox" id="chatSoundToggle" ' + (chatSoundOn() ? 'checked' : '') + ' onchange="saveChatSound(this.checked)"><span><b>নতুন বার্তায় শব্দ</b><br><span class="chat-note">অ্যাপ খোলা থাকলে নতুন বার্তা এলে শব্দ হবে</span></span></label>' +
+                '<div><label>ফোনের নোটিফিকেশন</label><div class="chat-note" style="margin:.4rem 0">' + permText + '</div>' +
+                (perm === 'default' ? '<button class="chat-action-btn" onclick="askChatNotificationPermission()"><i class="fas fa-bell"></i> নোটিফিকেশনের অনুমতি দিন</button>' : '') +
+                '<div class="chat-note" style="margin-top:.5rem">অ্যাপ বন্ধ থাকলেও নোটিফিকেশন পেতে অ্যাপটা Chrome থেকে ইনস্টল করে অনুমতি দিতে হবে।</div></div>' +
+                (window.__deferredInstallPrompt ? '<button class="chat-primary" onclick="installMadrasaApp()"><i class="fas fa-download"></i> ফোনে অ্যাপ ইনস্টল করুন</button>' : '') +
+                '</div></div>';
+        }
+        async function saveChatName() {
+            const name = (document.getElementById('chatMyNameInput').value || '').trim();
+            if (!name) { alert('নাম লিখুন।'); return; }
+            try { localStorage.setItem('madrasaChatName', name); } catch (e) {}
+            try {
+                await db.collection('chatMembers').doc(chatState.me).set(
+                    { email: chatState.me, name: name, addedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                alert('নাম সেভ হয়েছে।');
+            } catch (err) { console.error(err); alert('নাম এই ফোনে সেভ হয়েছে, তবে সার্ভারে সেভ হয়নি। (' + (err.code || err.message) + ')'); }
+        }
+        function saveChatSound(on) { try { localStorage.setItem('madrasaChatSound', on ? '1' : '0'); } catch (e) {} if (on) chatBeep(); }
+        async function askChatNotificationPermission() {
+            try {
+                const p = await Notification.requestPermission();
+                alert(p === 'granted' ? 'নোটিফিকেশনের অনুমতি দেওয়া হয়েছে।' : 'অনুমতি দেওয়া হয়নি।');
+            } catch (e) { alert('অনুমতি চাওয়া যায়নি।'); }
+            renderChat();
+        }
+        function renderChatMembers(root) {
+            const rows = chatState.members.slice().sort(function (a, b) { return a.email.localeCompare(b.email); }).map(function (m) {
+                return '<div class="chat-row" style="cursor:default"><span class="chat-avatar">' + chatEsc((m.name || m.email).trim().charAt(0) || '?') + '</span>' +
+                    '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(m.name || m.email) + '</span>' +
+                    '<div class="chat-row-last">' + chatEsc(m.email) + '</div></span>' +
+                    '<button class="chat-danger" onclick="removeChatMember(\'' + chatEsc(m.email) + '\')">বাদ দিন</button></div>';
+            }).join('');
+            root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('সদস্য অনুমোদন', true) +
+                '<div class="chat-form"><div class="chat-note">যে শিক্ষকদের চ্যাটে ঢুকতে দেবেন, তাঁদের অ্যাপে লগইন করা ইমেইলটা এখানে যোগ করুন। তালিকায় না থাকলে কেউ চ্যাট দেখতে বা লিখতে পারবে না।</div>' +
+                '<div><label>শিক্ষকের নাম</label><input type="text" id="chatMemberName" placeholder="নাম লিখুন"></div>' +
+                '<div><label>শিক্ষকের ইমেইল</label><input type="email" id="chatMemberEmail" placeholder="teacher@gmail.com"></div>' +
+                '<button class="chat-primary" onclick="addChatMember()">সদস্য যোগ করুন</button></div>' +
+                '<div class="chat-list">' + (rows || '<div class="chat-empty">এখনো কোনো সদস্য যোগ করা হয়নি।</div>') + '</div></div>';
+        }
+        async function addChatMember() {
+            const name = (document.getElementById('chatMemberName').value || '').trim();
+            const email = (document.getElementById('chatMemberEmail').value || '').trim().toLowerCase();
+            if (!name || !email || email.indexOf('@') === -1) { alert('নাম ও ঠিক ইমেইল লিখুন।'); return; }
+            try {
+                await db.collection('chatMembers').doc(email).set({
+                    email: email, name: name, addedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                alert('সদস্য যোগ হয়েছে: ' + name);
+                renderChat();
+            } catch (err) { console.error(err); alert('যোগ করা যায়নি। (' + (err.code || err.message) + ')'); }
+        }
+        async function removeChatMember(email) {
+            if (!confirm(email + ' কে চ্যাট থেকে বাদ দেবেন?')) return;
+            try { await db.collection('chatMembers').doc(email).delete(); renderChat(); }
+            catch (err) { console.error(err); alert('বাদ দেওয়া যায়নি। (' + (err.code || err.message) + ')'); }
+        }
+        // PWA: ব্রাউজার থেকে ইনস্টল + নোটিফিকেশনের service worker
+        window.addEventListener('beforeinstallprompt', function (ev) {
+            ev.preventDefault();
+            window.__deferredInstallPrompt = ev;
+            if (currentTab === 'comm-chat' && chatState.view === 'settings') renderChat();
+        });
+        async function installMadrasaApp() {
+            const p = window.__deferredInstallPrompt;
+            if (!p) { alert('Chrome-এর মেনু (⋮) থেকে "Install app" বা "Add to Home screen" চাপুন।'); return; }
+            p.prompt();
+            try { await p.userChoice; } catch (e) {}
+            window.__deferredInstallPrompt = null;
+            renderChat();
+        }
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js').catch(function (err) { console.error('SW', err); });
             });
         }
     </script>

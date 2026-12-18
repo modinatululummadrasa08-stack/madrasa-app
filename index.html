@@ -2552,7 +2552,8 @@
             });
         }
         (function () {
-            var startY = 0, pulling = false, refreshing = false;
+            var startY = 0, startX = 0, pulling = false, engaged = false, refreshing = false;
+            var PULL_THRESHOLD = 170; // লম্বা টান লাগবে (কার্যকর ~76px), ছোট টানে রিফ্রেশ নয়
             var spinner = document.createElement('div');
             spinner.innerHTML = '<div style="width:26px;height:26px;border-radius:50%;border:3px solid rgba(var(--th-soft-rgb),.35);border-top-color:var(--th-light);"></div>';
             spinner.style.cssText = 'position:fixed;top:-56px;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;background:#241046;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:300;transition:top .25s ease;pointer-events:none;';
@@ -2572,27 +2573,46 @@
                 ring.style.animation = '';
             }
             document.addEventListener('touchstart', function (e) {
-                if (refreshing) return;
+                pulling = false; engaged = false;
+                if (refreshing || e.touches.length !== 1) return;
                 var sc = document.getElementById('mainScroll');
                 var app = document.getElementById('appRoot');
-                if (sc && app && !app.classList.contains('hidden') && sc.scrollTop === 0) { startY = e.touches[0].clientY; pulling = true; }
+                if (!sc || !app || app.classList.contains('hidden')) return;
+                if (sc.scrollTop > 0) return; // পেজের একদম উপরে না থাকলে রিফ্রেশ ধরবে না
+                var t = e.target;
+                if (!sc.contains(t)) return; // সাইডবার/হেডার থেকে টানলে নয়
+                if (t.closest && t.closest('#sidebar, #tab-comm-chat, .chat-shell, input, textarea, select, [contenteditable]')) return; // চ্যাট ও লেখার ঘরে নয়
+                startY = e.touches[0].clientY; startX = e.touches[0].clientX; pulling = true;
             }, { passive: true });
             var pullRaf = 0, lastDy = 0;
             document.addEventListener('touchmove', function (e) {
                 if (!pulling || refreshing) return;
-                lastDy = e.touches[0].clientY - startY;
-                if (lastDy > 0 && !pullRaf) {
-                    pullRaf = requestAnimationFrame(function () { pullRaf = 0; if (pulling && !refreshing) setPull(lastDy); });
+                var sc = document.getElementById('mainScroll');
+                var dy = e.touches[0].clientY - startY;
+                var dx = e.touches[0].clientX - startX;
+                if (!engaged) {
+                    // দিক নিশ্চিত না হলে পেজ নাড়ানো হবে না: নিচের দিকে স্পষ্ট টান লাগবে
+                    if (dy < 28 || Math.abs(dx) > dy * 0.6 || (sc && sc.scrollTop > 0)) {
+                        if (dy < -8 || Math.abs(dx) > 28) { pulling = false; }
+                        return;
+                    }
+                    engaged = true;
+                }
+                if (dy <= 0 || (sc && sc.scrollTop > 0)) { pulling = false; engaged = false; resetPull(); return; }
+                lastDy = dy;
+                if (!pullRaf) {
+                    pullRaf = requestAnimationFrame(function () { pullRaf = 0; if (pulling && engaged && !refreshing) setPull(lastDy); });
                 }
             }, { passive: true });
             document.addEventListener('touchend', function (e) {
                 if (!pulling || refreshing) return;
                 var dy = e.changedTouches[0].clientY - startY;
-                pulling = false;
+                var wasEngaged = engaged;
+                pulling = false; engaged = false;
                 var sc = document.getElementById('mainScroll');
-                if (dy > 120 && sc && sc.scrollTop === 0) {
+                if (wasEngaged && dy > PULL_THRESHOLD && sc && sc.scrollTop === 0) {
                     refreshing = true;
-                    setPull(120);
+                    setPull(PULL_THRESHOLD);
                     spinner.style.top = '64px';
                     ring.style.animation = 'ptrSpin .7s linear infinite';
                     if (!document.getElementById('ptrStyle')) {
@@ -2611,6 +2631,10 @@
                 } else {
                     resetPull();
                 }
+            }, { passive: true });
+            document.addEventListener('touchcancel', function () {
+                if (refreshing) return;
+                pulling = false; engaged = false; resetPull();
             }, { passive: true });
         })();
 

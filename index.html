@@ -318,7 +318,7 @@
         #themePicker .theme-btn.theme-current { border-color:var(--th-light); background:rgba(var(--th-accent-rgb),.22); }
         #themePicker .theme-btn.theme-current .theme-state { color:var(--th-soft); font-weight:700; }
 
-        /* ঘণ্টা: সতর্কবার্তার ইনবক্স */
+        /* ঘণ্টা: সংযোগের বার্তার ইনবক্স */
         #bellBadge { position:absolute; top:2px; right:2px; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:#dc2626; color:#fff; font-size:.72rem; font-weight:700; line-height:20px; text-align:center; box-shadow:0 2px 8px rgba(220,38,38,.5); }
         #bellBadge.hidden { display:none; }
         #bellPanel { position:fixed; top:calc(env(safe-area-inset-top) + 4.6rem); right:.75rem; width:min(92vw,360px); max-height:min(70vh,520px); overflow-y:auto; z-index:80; border-radius:1rem; background:var(--th-card); color:var(--th-text); border:1px solid rgba(var(--th-light-rgb),.32); box-shadow:0 18px 44px rgba(0,0,0,.45); text-align:left; }
@@ -666,13 +666,13 @@
              
                 <div class="flex items-center gap-3 shrink-0">
                     <div id="bellWrap" class="relative shrink-0">
-                        <button id="bellButton" onclick="toggleBellPanel(event)" title="সতর্কবার্তা" class="h-11 w-11 shrink-0 flex items-center justify-center text-gray-500 hover:text-emerald-700 relative">
+                        <button id="bellButton" onclick="toggleBellPanel(event)" title="সংযোগের বার্তা" class="h-11 w-11 shrink-0 flex items-center justify-center text-gray-500 hover:text-emerald-700 relative">
                             <i class="fas fa-bell"></i>
                             <span id="bellBadge" class="hidden">০</span>
                         </button>
                         <div id="bellPanel" class="hidden">
                             <div class="bell-head">
-                                <span class="bell-title">সতর্কবার্তা</span>
+                                <span class="bell-title">সংযোগের বার্তা</span>
                                 <button id="bellClear" onclick="clearWarnings(event)">সব মুছুন</button>
                             </div>
                             <div id="bellList"></div>
@@ -1368,7 +1368,7 @@
         }
 
 
-        // সতর্কবার্তা: মাঝখানের বাক্সের বদলে উপরের ঘণ্টার আইকনে জমা হয়
+        // ঘণ্টার ইনবক্স: শুধু Firebase সংযোগের সমস্যা/ফিরে আসার বার্তা এখানে জমা হয়; বাকি সব বার্তা আগের মতো মাঝখানের বাক্সে
         const BELL_KEY = 'madrasaWarnings';
         function loadWarnings() {
             try {
@@ -1406,7 +1406,7 @@
             const list = loadWarnings();
             if (clearBtn) clearBtn.style.display = list.length ? '' : 'none';
             if (!list.length) {
-                listEl.innerHTML = '<div class="bell-empty">কোনো সতর্কবার্তা নেই</div>';
+                listEl.innerHTML = '<div class="bell-empty">কোনো সংযোগের বার্তা নেই</div>';
             } else {
                 listEl.innerHTML = list.map(function (w) {
                     return '<div class="bell-item' + (w.read ? '' : ' bell-unread') + '">' +
@@ -1416,7 +1416,7 @@
             }
             updateBellBadge();
         }
-        function notifyWarning(msg) {
+        function addBellEntry(msg) {
             const list = loadWarnings();
             list.unshift({ msg: String(msg), ts: Date.now(), read: false });
             saveWarnings(list);
@@ -1450,10 +1450,32 @@
         });
         renderBell();
 
+        // Firebase সংযোগ পর্যবেক্ষণ: ইন্টারনেট সংযোগ গেলে/ফিরলে শুধু ঘণ্টায় বার্তা যাবে, মাঝখানে বাক্স উঠবে না।
+        // অবস্থা মনে রাখা হয়, তাই অফলাইন থাকা অবস্থায় বারবার একই বার্তা জমবে না।
+        (function watchConnection() {
+            const CONN_KEY = 'madrasaConnState';
+            function storedState() { try { return localStorage.getItem(CONN_KEY); } catch (e) { return null; } }
+            function storeState(v) { try { localStorage.setItem(CONN_KEY, v); } catch (e) {} }
+            function applyState(online) {
+                const prev = storedState();
+                const now = online ? 'online' : 'offline';
+                if (prev === now) return;
+                storeState(now);
+                if (!online) {
+                    addBellEntry('Firebase-এর সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।');
+                } else if (prev === 'offline') {
+                    addBellEntry('Firebase-এর সঙ্গে সংযোগ ফিরে এসেছে।');
+                }
+            }
+            window.addEventListener('offline', function () { applyState(false); });
+            window.addEventListener('online', function () { applyState(true); });
+            applyState(navigator.onLine !== false);
+        })();
+
         // শুধু-দেখা (view-only): অ্যাডমিন ছাড়া কেউ যোগ/এডিট/মুছতে পারবে না
         function adminOnlyGuard() {
             if (isAdmin()) return true;
-            notifyWarning('আপনি শুধু দেখতে পারবেন। যোগ, এডিট বা মুছার অনুমতি শুধু অ্যাডমিনের।');
+            alert('আপনি শুধু দেখতে পারবেন। যোগ, এডিট বা মুছার অনুমতি শুধু অ্যাডমিনের।');
             return false;
         }
         function applyViewOnly() {
@@ -1894,7 +1916,7 @@
                 loadAttendance();
             } catch (err) {
                 console.error(err);
-                notifyWarning('দুঃখিত, তথ্য সেভ হয়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।\n' + err.message);
+                alert('দুঃখিত, তথ্য সেভ হয়নি। Firebase-এর অনুমতি (Firestore Rules) ঠিক আছে কিনা দেখুন।\n' + err.message);
             }
         }
 
@@ -2027,12 +2049,12 @@
                 loadStudents();
             } catch (err) {
                 console.error(err);
-                notifyWarning('সংরক্ষণ হয়নি।\n' + err.message);
+                alert('সংরক্ষণ হয়নি।\n' + err.message);
             }
         }
 
         async function deleteStudent(id) {
-            if (!isAdmin()) { notifyWarning('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
             const s = allStudents.find(function (x) { return x.id === id; });
             if (!confirm((s ? studentName(s.fields) : 'এই শিক্ষার্থীর') + ' তথ্য মুছে ফেলতে চান? এটা ফিরিয়ে আনা যাবে না।')) return;
             try {
@@ -2045,7 +2067,7 @@
                 loadAttendance();
             } catch (err) {
                 console.error(err);
-                notifyWarning('মুছে ফেলা যায়নি।\n' + err.message);
+                alert('মুছে ফেলা যায়নি।\n' + err.message);
             }
         }
 
@@ -2163,7 +2185,7 @@
                     loadFees();
                     updateDashboardStats();
                     alert('ফি জমা সংরক্ষণ করা হয়েছে।');
-                } catch (err) { console.error(err); notifyWarning('সংরক্ষণ হয়নি।\n' + err.message); }
+                } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
             }
             if (e.target.id === 'noticeForm') {
                 e.preventDefault();
@@ -2177,7 +2199,7 @@
                     loadNotices();
                     updateDashboardStats();
                     alert('নোটিশ জারি করা হয়েছে।');
-                } catch (err) { console.error(err); notifyWarning('সংরক্ষণ হয়নি।\n' + err.message); }
+                } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
             }
         });
 
@@ -2428,7 +2450,7 @@
                 e.target.reset();
                 loadModule(key);
                 if (key === 'hr-directory') updateDashboardStats();
-            } catch (err) { notifyWarning('সংরক্ষণ হয়নি। ' + err.message); }
+            } catch (err) { alert('সংরক্ষণ হয়নি। ' + err.message); }
             return false;
         }
         function editModule(key, id) {
@@ -2447,13 +2469,13 @@
             alert('তথ্য ফর্মে বসিয়ে দিয়েছি। ঠিক করে "সংরক্ষণ করুন" চাপুন।');
         }
         async function deleteModule(key, id) {
-            if (!isAdmin()) { notifyWarning('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
             if (!confirm('এই তথ্যটি মুছে ফেলবেন?')) return;
             try {
                 await db.collection(MODULES[key].col).doc(id).delete();
                 loadModule(key);
                 if (key === 'hr-directory') updateDashboardStats();
-            } catch (err) { notifyWarning('মোছা যায়নি। ' + err.message); }
+            } catch (err) { alert('মোছা যায়নি। ' + err.message); }
         }
         async function renderIdCard(box) {
             box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">আইডি কার্ড ও প্রশংসাপত্র</h3><select id="idcardStudent" class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-emerald-600" onchange="showIdCard()"><option value="">ছাত্র বেছে নিন</option></select><div id="idcardView"></div></div>';

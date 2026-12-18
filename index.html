@@ -17,14 +17,24 @@
         } catch (e) {}
 
         // থিম: নিজের মোবাইলে বেছে নেওয়া রঙ মনে রাখা (সেটিংস থেকে বদলানো যায়)
+        // 'system' মানে ডিফল্ট: ফোনে ডার্ক মোড থাকলে গাঢ় বেগুনি, না থাকলে সাদা হালকা
+        var MADRASA_THEMES = ['purple','green','blue','maroon','system'];
+        function resolveMadrasaTheme(name) {
+            if (name !== 'system') return name;
+            return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'purple' : 'light';
+        }
+        function currentThemeChoice() {
+            try {
+                var saved = localStorage.getItem('madrasaTheme');
+                if (MADRASA_THEMES.indexOf(saved) !== -1) return saved;
+            } catch (e) {}
+            return 'purple';
+        }
         try {
-            var savedTheme = localStorage.getItem('madrasaTheme');
-            if (['purple','green','blue','maroon'].indexOf(savedTheme) !== -1) {
-                document.documentElement.setAttribute('data-theme', savedTheme);
-            }
+            document.documentElement.setAttribute('data-theme', resolveMadrasaTheme(currentThemeChoice()));
         } catch (e) {}
         function markCurrentTheme() {
-            var cur = document.documentElement.getAttribute('data-theme') || 'purple';
+            var cur = currentThemeChoice();
             document.querySelectorAll('#themePicker .theme-btn').forEach(function (btn) {
                 var on = btn.getAttribute('data-theme-btn') === cur;
                 btn.classList.toggle('theme-current', on);
@@ -33,11 +43,23 @@
             });
         }
         function setMadrasaTheme(name) {
-            if (['purple','green','blue','maroon'].indexOf(name) === -1) return;
-            document.documentElement.setAttribute('data-theme', name);
+            if (MADRASA_THEMES.indexOf(name) === -1) return;
+            document.documentElement.setAttribute('data-theme', resolveMadrasaTheme(name));
             try { localStorage.setItem('madrasaTheme', name); } catch (e) {}
             markCurrentTheme();
         }
+        // ফোনের ডার্ক মোড বদলালে ডিফল্ট থিম নিজে নিজে বদলে যাবে
+        try {
+            var colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+            var onColorSchemeChange = function () {
+                if (currentThemeChoice() === 'system') {
+                    document.documentElement.setAttribute('data-theme', resolveMadrasaTheme('system'));
+                    markCurrentTheme();
+                }
+            };
+            if (colorSchemeQuery.addEventListener) colorSchemeQuery.addEventListener('change', onColorSchemeChange);
+            else if (colorSchemeQuery.addListener) colorSchemeQuery.addListener(onColorSchemeChange);
+        } catch (e) {}
         document.addEventListener('DOMContentLoaded', markCurrentTheme);
         function toggleDesktopMode() {
             var on = localStorage.getItem('desktopMode') === '1';
@@ -119,15 +141,15 @@
         main, #mainScroll { background-image: radial-gradient(circle at 1px 1px, rgba(var(--th-light-rgb),.14) 1px, transparent 0); background-size: 26px 26px; background-color: transparent; }
         header { background: var(--th-header) !important; border-bottom: 1px solid rgba(var(--th-light-rgb),.22) !important; color: var(--th-text); }
         #sidebar { background: linear-gradient(180deg,var(--th-sidebar1) 0%,var(--th-bg) 100%) !important; border-right: 1px solid rgba(var(--th-light-rgb),.22) !important; color: var(--th-text); }
-        #sidebar h2 { color: #ffffff !important; }
+        #sidebar h2 { color: var(--th-text-strong) !important; }
         #sidebar nav button, #sidebar nav a { color: var(--th-navtext) !important; }
-        #sidebar nav button:hover, #sidebar nav a:hover { background: rgba(var(--th-accent-rgb),.20) !important; color: #ffffff !important; transform: none; }
+        #sidebar nav button:hover, #sidebar nav a:hover { background: rgba(var(--th-accent-rgb),.20) !important; color: var(--th-hover-text) !important; transform: none; }
         #sidebar nav .nav-active { background: var(--th-accent) !important; color: #ffffff !important; font-weight: 700; box-shadow: 0 6px 18px rgba(var(--th-accent-rgb),.45); }
-        #sidebar nav .nav-sub-active { background: rgba(var(--th-accent-rgb),.38) !important; color: #ffffff !important; font-weight: 600; }
+        #sidebar nav .nav-sub-active { background: rgba(var(--th-accent-rgb),.38) !important; color: var(--th-hover-text) !important; font-weight: 600; }
         #sidebar .group-open { border: 1px solid rgba(var(--th-light-rgb),.45); border-radius: 1rem; padding: .25rem; background: rgba(var(--th-accent-rgb),.07); }
         #sidebar .group-open .menu-count { display: none; }
         .menu-count { color: var(--th-muted); font-size: .85em; }
-        #menuSearch { background: rgba(var(--th-accent-rgb),.14) !important; border: 1px solid rgba(var(--th-light-rgb),.30) !important; color: #ffffff !important; }
+        #menuSearch { background: rgba(var(--th-accent-rgb),.14) !important; border: 1px solid rgba(var(--th-light-rgb),.30) !important; color: var(--th-text) !important; }
         #menuSearch::placeholder { color: var(--th-muted); }
         .bg-white { background: var(--th-card) !important; }
         .bg-white.rounded-2xl, .bg-white.rounded-xl { background: linear-gradient(145deg,var(--th-card2),var(--th-card3)) !important; border: 1px solid rgba(var(--th-light-rgb),.20) !important; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; }
@@ -144,19 +166,19 @@
         .text-gray-600 { color: var(--th-text2) !important; }
         .text-gray-500, .text-gray-400 { color: var(--th-muted) !important; }
         .text-emerald-900, .text-emerald-800, .text-emerald-700, .text-emerald-600 { color: var(--th-soft) !important; }
-        .text-emerald-400 { color: #34d399 !important; }
+        .text-emerald-400 { color: var(--th-green-text) !important; }
         .text-emerald-100 { color: var(--th-text) !important; }
-        .hover\:text-emerald-700:hover, .hover\:text-emerald-600:hover { color: #ffffff !important; }
-        .text-red-600, .text-red-700 { color: #fca5a5 !important; }
+        .hover\:text-emerald-700:hover, .hover\:text-emerald-600:hover { color: var(--th-hover-text) !important; }
+        .text-red-600, .text-red-700 { color: var(--th-danger-text) !important; }
         .bg-red-50 { background: rgba(220,38,38,.16) !important; }
         .border-gray-100, .border-gray-200, .border-emerald-100, .border-red-200 { border-color: rgba(var(--th-light-rgb),.22) !important; }
         .border-emerald-700 { border-color: var(--th-accent) !important; }
         .border-b-2.border-emerald-700 { border-color: var(--th-accent) !important; }
-        input, select, textarea { background: var(--th-input) !important; color: #ffffff !important; border-color: rgba(var(--th-light-rgb),.35) !important; }
+        input, select, textarea { background: var(--th-input) !important; color: var(--th-text) !important; border-color: rgba(var(--th-light-rgb),.35) !important; }
         input::placeholder, textarea::placeholder { color: var(--th-placeholder) !important; }
         input:focus, select:focus, textarea:focus { outline: 2px solid var(--th-accent) !important; outline-offset: 1px; }
         input[type="checkbox"] { accent-color: var(--th-accent); }
-        select option { background: var(--th-card); color: #ffffff; }
+        select option { background: var(--th-card); color: var(--th-text); }
         table { color: var(--th-text); }
         th, td { border-color: rgba(var(--th-light-rgb),.22) !important; }
         thead { background: rgba(var(--th-accent-rgb),.18); }
@@ -247,6 +269,7 @@
             --th-muted:#a793cc; --th-placeholder:#8f7bb8;
             --th-accent-rgb:124,58,237; --th-light-rgb:167,139,250; --th-soft-rgb:196,181,253;
             --th-bg-rgb:21,8,38; --th-card-rgb:29,12,56; --th-deep-rgb:15,5,32;
+            --th-hover-text:#ffffff; --th-danger-text:#fca5a5; --th-green-text:#34d399;
         }
         :root[data-theme="green"] {
             --th-bg:#04150d; --th-header:#062016; --th-sidebar1:#07271a; --th-board:#07271a;
@@ -256,6 +279,7 @@
             --th-muted:#7fb89a; --th-placeholder:#5f9377;
             --th-accent-rgb:5,150,105; --th-light-rgb:52,211,153; --th-soft-rgb:110,231,183;
             --th-bg-rgb:4,21,13; --th-card-rgb:10,46,28; --th-deep-rgb:3,16,10;
+            --th-hover-text:#ffffff; --th-danger-text:#fca5a5; --th-green-text:#34d399;
         }
         :root[data-theme="blue"] {
             --th-bg:#04101f; --th-header:#061a30; --th-sidebar1:#08203c; --th-board:#08203c;
@@ -265,6 +289,7 @@
             --th-muted:#84a6cc; --th-placeholder:#6486ad;
             --th-accent-rgb:37,99,235; --th-light-rgb:96,165,250; --th-soft-rgb:147,197,253;
             --th-bg-rgb:4,16,31; --th-card-rgb:10,36,64; --th-deep-rgb:3,12,24;
+            --th-hover-text:#ffffff; --th-danger-text:#fca5a5; --th-green-text:#34d399;
         }
         :root[data-theme="maroon"] {
             --th-bg:#1c0509; --th-header:#2a0810; --th-sidebar1:#330a14; --th-board:#330a14;
@@ -274,7 +299,27 @@
             --th-muted:#c48a94; --th-placeholder:#a06a74;
             --th-accent-rgb:190,18,60; --th-light-rgb:251,113,133; --th-soft-rgb:253,164,175;
             --th-bg-rgb:28,5,9; --th-card-rgb:56,10,20; --th-deep-rgb:20,3,6;
+            --th-hover-text:#ffffff; --th-danger-text:#fca5a5; --th-green-text:#34d399;
         }
+        /* ডিফল্ট থিমে ফোনে ডার্ক মোড না থাকলে এই সাদা হালকা রঙ */
+        :root[data-theme="light"] {
+            --th-bg:#f3f1f8; --th-header:#ffffff; --th-sidebar1:#ffffff; --th-board:#f6f4fb;
+            --th-card:#ffffff; --th-card2:#ffffff; --th-card3:#f7f5ff; --th-surface2:#efeafd; --th-input:#ffffff;
+            --th-accent:#7c3aed; --th-accent-dark:#6d28d9; --th-light:#7c3aed; --th-soft:#6d28d9;
+            --th-text:#241a3f; --th-text-strong:#170d33; --th-text2:#4b3f6e; --th-navtext:#3b2d5c;
+            --th-muted:#6d6390; --th-placeholder:#9a92b5;
+            --th-accent-rgb:124,58,237; --th-light-rgb:124,58,237; --th-soft-rgb:109,40,217;
+            --th-bg-rgb:243,241,248; --th-card-rgb:255,255,255; --th-deep-rgb:237,233,254;
+            --th-hover-text:#2e1065; --th-danger-text:#dc2626; --th-green-text:#047857;
+        }
+        :root[data-theme="light"] #appRoot { background: radial-gradient(1000px 600px at 80% -10%, rgba(var(--th-accent-rgb),.10), transparent 60%), var(--th-bg); }
+        :root[data-theme="light"] #loginScreen { background: radial-gradient(900px 600px at 50% -10%, rgba(var(--th-accent-rgb),.14), transparent 60%), var(--th-bg) !important; }
+        :root[data-theme="light"] #splashScreen { background: radial-gradient(900px 600px at 50% -10%, rgba(var(--th-accent-rgb),.14), transparent 60%), var(--th-bg); }
+        :root[data-theme="light"] .login-card { border-color: rgba(var(--th-light-rgb),.25); box-shadow: 0 18px 44px rgba(76,29,149,.16), inset 0 1px 0 rgba(255,255,255,.6); }
+        :root[data-theme="light"] .bg-white.rounded-2xl, :root[data-theme="light"] .bg-white.rounded-xl { box-shadow: 0 4px 14px rgba(76,29,149,.10) !important; }
+        /* হালকা থিমে আরবি নামের ছবি আসল গাঢ় রঙেই থাকবে, সাদা করা হবে না */
+        :root[data-theme="light"] #loginScreen form > div > img, :root[data-theme="light"] .splash-arabic { filter: none; }
+        :root[data-theme="light"] #themePicker .theme-btn .theme-swatch { border-color: rgba(23,13,51,.25); box-shadow: 0 6px 16px rgba(76,29,149,.25); }
         .bg-emerald-600 { background: var(--th-accent) !important; }
         /* থিম বাছাইয়ের কার্ড (সেটিংস পেজে) */
         #themePicker .theme-btn { display:flex; flex-direction:column; align-items:center; gap:.45rem; padding:1rem .5rem .85rem; border-radius:1rem; border:2px solid rgba(var(--th-light-rgb),.25); background:rgba(var(--th-accent-rgb),.08); color:var(--th-text); cursor:pointer; transition:border-color .18s ease, background-color .18s ease; width:100%; }
@@ -593,7 +638,7 @@
                 <div class="flex items-center gap-3 rounded-xl px-2 py-2" style="background:rgba(var(--th-accent-rgb),.10)">
                     <div class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold text-white" style="background:var(--th-accent)">অ</div>
                     <div class="flex-1 min-w-0">
-                        <p class="font-semibold leading-tight" style="color:#ffffff">অ্যাডমিন</p>
+                        <p class="font-semibold leading-tight" style="color:var(--th-text-strong)">অ্যাডমিন</p>
                         <p class="text-xs leading-tight" style="color:var(--th-muted)">মালিক</p>
                     </div>
                     <button onclick="logoutUser()" title="লগআউট" class="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg" style="color:var(--th-soft)"><i class="fas fa-right-from-bracket"></i></button>
@@ -1070,8 +1115,8 @@
                 <div id="tab-system-app" class="space-y-4 tab-content hidden">
                     <div id="themePicker" class="bg-white rounded-2xl p-5">
                         <h3 class="font-bold" style="color:var(--th-text-strong)">অ্যাপের থিম</h3>
-                        <p class="text-sm" style="color:var(--th-muted)">পছন্দের রঙে চাপ দিলেই পুরা অ্যাপ ওই রঙে বদলে যাবে। প্রত্যেকে নিজের মোবাইলে নিজের থিম বেছে নিতে পারবে, বেছে নেওয়া থিম মনে রাখা থাকবে।</p>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3" style="margin-top:1rem">
+                        <p class="text-sm" style="color:var(--th-muted)">পছন্দের রঙে চাপ দিলেই পুরা অ্যাপ ওই রঙে বদলে যাবে। ডিফল্ট বেছে নিলে অ্যাপ ফোনের সেটিং অনুযায়ী চলবে: ফোনে ডার্ক মোড থাকলে গাঢ়, না থাকলে সাদা। প্রত্যেকে নিজের মোবাইলে নিজের থিম বেছে নিতে পারবে, বেছে নেওয়া থিম মনে রাখা থাকবে।</p>
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-3" style="margin-top:1rem">
                             <button type="button" class="theme-btn" data-theme-btn="purple" onclick="setMadrasaTheme('purple')">
                                 <span class="theme-swatch" style="background:linear-gradient(145deg,#2a1450,#7c3aed)"></span>
                                 <span class="theme-name">গাঢ় বেগুনি</span>
@@ -1090,6 +1135,11 @@
                             <button type="button" class="theme-btn" data-theme-btn="maroon" onclick="setMadrasaTheme('maroon')">
                                 <span class="theme-swatch" style="background:linear-gradient(145deg,#380a14,#be123c)"></span>
                                 <span class="theme-name">গাঢ় মেরুন</span>
+                                <span class="theme-state"></span>
+                            </button>
+                            <button type="button" class="theme-btn col-span-2 md:col-span-1" data-theme-btn="system" onclick="setMadrasaTheme('system')">
+                                <span class="theme-swatch" style="background:linear-gradient(90deg,#ffffff 50%,#2a1450 50%)"></span>
+                                <span class="theme-name">ডিফল্ট</span>
                                 <span class="theme-state"></span>
                             </button>
                         </div>

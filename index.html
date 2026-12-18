@@ -68,6 +68,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
 
 
     <style>
@@ -2986,7 +2987,7 @@
         // প্রবেশ: শুধু অ্যাডমিন ও chatMembers তালিকায় অনুমোদিত সদস্যরা।
         // ফোনের push (অ্যাপ বন্ধ থাকলেও) চালু করতে Firebase Cloud Messaging-এর VAPID key লাগবে;
         // key পেলে নিচের জায়গায় বসালেই পরের ধাপে push যোগ করা যাবে। এখন অ্যাপ খোলা থাকলে শব্দ+ব্যাজ আসে।
-        window.MADRASA_FCM_VAPID_KEY = window.MADRASA_FCM_VAPID_KEY || '';
+        window.MADRASA_FCM_VAPID_KEY = 'BOS3dQgrbK6QMCDPM09VnHR_uGSJMuvbKHQpv4SYks1gHXMKDcWkf22zTRXwQxHm_Gi2r_Om9JZMyAturH5uBs0';
         const chatState = {
             startedFor: '', me: '', allowed: false, members: [], memberMap: {},
             chats: [], openId: '', messages: [], view: 'list', search: '',
@@ -3001,6 +3002,48 @@
             if (chatState.memberMap[e] && chatState.memberMap[e].name) return chatState.memberMap[e].name;
             if (e === ADMIN_EMAIL) return 'মোহতামিম সাহেব (অ্যাডমিন)';
             return e;
+        }
+        // ফোনের push: অনুমতি থাকলে FCM token নিয়ে chatMembers doc-এ জমা রাখা হয়,
+        // যাতে অ্যাপ বন্ধ থাকলেও Worker থেকে নোটিফিকেশন পাঠানো যায়।
+        let chatPushTokenDoneFor = '';
+        async function registerChatPushToken() {
+            try {
+                if (!chatState.me || !chatState.allowed) return false;
+                if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+                if (!('serviceWorker' in navigator) || !firebase.messaging) return false;
+                if (firebase.messaging.isSupported && !(await firebase.messaging.isSupported())) return false;
+                const reg = await navigator.serviceWorker.ready;
+                const messaging = firebase.messaging();
+                const token = await messaging.getToken({ vapidKey: window.MADRASA_FCM_VAPID_KEY, serviceWorkerRegistration: reg });
+                if (!token) return false;
+                await db.collection('chatMembers').doc(chatState.me).set({
+                    email: chatState.me,
+                    fcmTokens: firebase.firestore.FieldValue.arrayUnion(token),
+                    pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                chatPushTokenDoneFor = chatState.me;
+                return true;
+            } catch (err) { console.error('push token', err); return false; }
+        }
+        function maybeRegisterChatPushToken() {
+            if (chatState.allowed && chatPushTokenDoneFor !== chatState.me &&
+                'Notification' in window && Notification.permission === 'granted') {
+                registerChatPushToken();
+            }
+        }
+        // বার্তা পাঠানোর পর Worker-কে বলা হয় অন্য সদস্যদের ফোনে push পাঠাতে।
+        // ব্যর্থ হলেও চ্যাট আটকাবে না।
+        async function notifyChatPush(chatId, text) {
+            try {
+                const user = auth.currentUser;
+                if (!user) return;
+                const idToken = await user.getIdToken();
+                await fetch(CODE_WORKER + '/push', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+                    body: JSON.stringify({ chatId: chatId, senderName: chatMyName(), text: String(text || '').slice(0, 160) })
+                });
+            } catch (err) { console.error('push notify', err); }
         }
         function chatMyName() {
             const saved = chatState.memberMap[chatState.me];
@@ -3078,6 +3121,7 @@
                 chatState.allowed = isAdmin() || !!chatState.memberMap[me];
                 chatState.loadError = '';
                 if (chatState.allowed && !chatState.unsubChats) startChatsListener();
+                maybeRegisterChatPushToken();
                 if (!chatState.allowed && chatState.unsubChats) { try { chatState.unsubChats(); } catch (e) {} chatState.unsubChats = null; chatState.chats = []; }
                 updateChatBadges();
                 if (currentTab === 'comm-chat') renderChat();
@@ -3346,6 +3390,7 @@
                     if (m !== chatState.me) upd['unread.' + chatKey(m)] = firebase.firestore.FieldValue.increment(1);
                 });
                 await db.collection('chats').doc(chatState.openId).update(upd);
+                notifyChatPush(chatState.openId, text);
             } catch (err) {
                 console.error(err);
                 inp.value = text;
@@ -3364,7 +3409,8 @@
                 '<button class="chat-primary" onclick="saveChatName()">নাম সেভ করুন</button>' +
                 '<label class="chat-member-check"><input type="checkbox" id="chatSoundToggle" ' + (chatSoundOn() ? 'checked' : '') + ' onchange="saveChatSound(this.checked)"><span><b>নতুন বার্তায় শব্দ</b><br><span class="chat-note">অ্যাপ খোলা থাকলে নতুন বার্তা এলে শব্দ হবে</span></span></label>' +
                 '<div><label>ফোনের নোটিফিকেশন</label><div class="chat-note" style="margin:.4rem 0">' + permText + '</div>' +
-                (perm === 'default' ? '<button class="chat-action-btn" onclick="askChatNotificationPermission()"><i class="fas fa-bell"></i> নোটিফিকেশনের অনুমতি দিন</button>' : '') +
+                (perm === 'default' ? '<button class="chat-action-btn" onclick="askChatNotificationPermission()"><i class="fas fa-bell"></i> নোটিফিকেশনের অনুমতি দিন</button>' :
+                 perm === 'granted' ? '<button class="chat-action-btn" onclick="askChatNotificationPermission()"><i class="fas fa-bell"></i> নোটিফিকেশন আবার চালু করুন</button>' : '') +
                 '<div class="chat-note" style="margin-top:.5rem">অ্যাপ বন্ধ থাকলেও নোটিফিকেশন পেতে অ্যাপটা Chrome থেকে ইনস্টল করে অনুমতি দিতে হবে।</div></div>' +
                 (window.__deferredInstallPrompt ? '<button class="chat-primary" onclick="installMadrasaApp()"><i class="fas fa-download"></i> ফোনে অ্যাপ ইনস্টল করুন</button>' : '') +
                 '</div></div>';
@@ -3383,7 +3429,12 @@
         async function askChatNotificationPermission() {
             try {
                 const p = await Notification.requestPermission();
-                alert(p === 'granted' ? 'নোটিফিকেশনের অনুমতি দেওয়া হয়েছে।' : 'অনুমতি দেওয়া হয়নি।');
+                if (p === 'granted') {
+                    const ok = await registerChatPushToken();
+                    alert(ok ? 'নোটিফিকেশনের অনুমতি দেওয়া হয়েছে। এখন অ্যাপ বন্ধ থাকলেও বার্তা এলে জানান পাবেন, ইনশাআল্লাহ।' : 'অনুমতি দেওয়া হয়েছে, তবে নোটিফিকেশনের ঠিকানা জমা হয়নি। আবার চেষ্টা করুন।');
+                } else {
+                    alert('অনুমতি দেওয়া হয়নি।');
+                }
             } catch (e) { alert('অনুমতি চাওয়া যায়নি।'); }
             renderChat();
         }

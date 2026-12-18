@@ -7,8 +7,32 @@ self.addEventListener('fetch', function (event) {
     // সবসময় নেটওয়ার্ক থেকে টাটকা পেজ; অফলাইনে ব্যর্থ হলে কিছুই নয়
     event.respondWith(fetch(event.request).catch(function () { return new Response('', { status: 504 }); }));
 });
+function isChatMuted(chatId) {
+    // অ্যাপে mute করা চ্যাটের তালিকা IndexedDB-তে থাকে; mute হলে push দেখানো হয় না
+    return new Promise(function (resolve) {
+        if (!chatId || !self.indexedDB) { resolve(false); return; }
+        try {
+            var req = indexedDB.open('madrasa-chat', 1);
+            req.onupgradeneeded = function () { req.result.createObjectStore('prefs'); };
+            req.onerror = function () { resolve(false); };
+            req.onsuccess = function () {
+                try {
+                    var get = req.result.transaction('prefs', 'readonly').objectStore('prefs').get('muted');
+                    get.onsuccess = function () { resolve(Array.isArray(get.result) && get.result.indexOf(chatId) !== -1); };
+                    get.onerror = function () { resolve(false); };
+                } catch (e) { resolve(false); }
+            };
+        } catch (e) { resolve(false); }
+    });
+}
 function showChatNotification(data) {
     data = data || {};
+    return isChatMuted(data.chatId).then(function (muted) {
+        if (muted) return null;
+        return showChatNotificationNow(data);
+    });
+}
+function showChatNotificationNow(data) {
     var title = data.title || 'মদিনাতুল উলুম মাদ্রাসা';
     var body = data.body || data.text || 'নতুন বার্তা এসেছে';
     return self.registration.showNotification(title, {

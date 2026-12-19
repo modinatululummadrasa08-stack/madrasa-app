@@ -2,8 +2,8 @@
 // কাজ: ইনস্টলযোগ্য করা + অফলাইনে অ্যাপ খোলা (app-shell cache) +
 // Firebase Cloud Messaging push নোটিফিকেশন দেখানো
 // (অ্যাপ বন্ধ থাকলেও ডাটা চালু থাকলে বার্তা এলে জানান আসবে)।
-// madrasaOfflineV1 madrasaAuthPersistV3
-var SHELL_CACHE = 'madrasa-shell-v3';
+// madrasaOfflineV1 madrasaAuthPersistV4
+var SHELL_CACHE = 'madrasa-shell-v4';
 var SHELL_FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 // অ্যাপ চালাতে লাগে এমন বাইরের ফাইল (Tailwind, আইকন, ফন্ট, Firebase SDK):
 // একবার নেটে খুললে এগুলো cache হয়ে থাকে, পরে অফলাইনেও অ্যাপ সাজানো দেখায়।
@@ -44,7 +44,7 @@ self.addEventListener('fetch', function (event) {
     if (isPage) {
         // পেজ: আগে নেট থেকে টাটকা সংস্করণ, নেট না থাকলে cache থেকে
         event.respondWith(
-            fetch(request).then(function (response) {
+            fetch(request.url, { cache: 'no-store', credentials: 'same-origin' }).then(function (response) {
                 cachePut(new URL('./index.html', self.location.href).href, response);
                 return response;
             }).catch(function () {

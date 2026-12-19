@@ -1519,20 +1519,32 @@
             else document.addEventListener('DOMContentLoaded', updateOfflineHint);
         })();
         const auth = firebase.auth();
-        // madrasaAuthPersistV3: লগইন স্থায়ীভাবে মনে রাখা।
-        // আসল কারণ পাওয়া গেছে: compat SDK-তে setPersistence(LOCAL) মানে
-        // localStorage-এ সেভ, কিন্তু অ্যাপ চালুর সময় SDK নিজে IndexedDB
-        // থেকে আগের লগইন খোঁজে। সেভ এক জায়গায়, খোঁজা আরেক জায়গায় —
-        // তাই বন্ধ করে খুললেই লগইন পেজ আসত। সমাধান: setPersistence
-        // একদম ডাকা হবে না; SDK-র নিজের ডিফল্ট স্থায়ী ব্যবস্থা (IndexedDB)
-        // সেভ ও ফেরত আনা দুটোতেই একইভাবে কাজ করবে।
+        // madrasaAuthPersistV4: লগইন স্থায়ীভাবে মনে রাখা।
+        // শিক্ষকের ফোনে localStorage টিকে থাকে (ইমেইল মনে থাকে) কিন্তু
+        // IndexedDB-ভিত্তিক ডিফল্ট auth persistence টিকছিল না, আর GitHub
+        // Pages-এর HTTP cache (max-age=600) + service worker মিলে আগের
+        // fix-গুলো পরীক্ষার সময় ফোনে পৌঁছাতেই দেরি করছিল। তাই:
+        // ১) persistence স্পষ্টভাবে LOCAL (localStorage) করা হয়, SESSION-এ
+        //    কখনো নামা হয় না; ২) auth listener বসে persistence ঠিক হওয়ার
+        //    পরেই, যাতে সেভ করা লগইন ফেরত আসে; ৩) sw.js নেট থেকে
+        //    cache bypass করে টাটকা পেজ আনে।
+        var __persistencePromise = null;
         function ensureLocalPersistence() {
-            // ডিফল্ট ব্যবস্থাই স্থায়ী; আলাদা করে বদলালে সেভ/খোঁজার জায়গা
-            // আলাদা হয়ে লগইন হারিয়ে যায়, তাই এখানে কিছু করা হয় না।
-            return Promise.resolve(true);
+            if (__persistencePromise) return __persistencePromise;
+            __persistencePromise = (async function () {
+                for (var attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                        return true;
+                    } catch (e) {
+                        await new Promise(function (r) { setTimeout(r, 600); });
+                    }
+                }
+                return false;
+            })();
+            return __persistencePromise;
         }
         function requestPersistentStorage() {
-            // ফোন যাতে জায়গা খালি করতে গিয়ে লগইনের তথ্য মুছে না ফেলে
             try {
                 if (navigator.storage && navigator.storage.persist) {
                     navigator.storage.persist().catch(function () {});
@@ -1582,8 +1594,10 @@
                 appRoot.classList.add('hidden');
             }
         }
-        auth.onAuthStateChanged(handleAuthState);
-        window.__madrasaAuthReady = Promise.resolve(true);
+        window.__madrasaAuthReady = Promise.race([
+            ensureLocalPersistence(),
+            new Promise(function (r) { setTimeout(function () { r(false); }, 3000); })
+        ]).then(function () { auth.onAuthStateChanged(handleAuthState); });
 
         // আগেরবারের ইমেইল মনে রাখা (শুধু ইমেইল, পাসওয়ার্ড নয়)
         try {
@@ -1834,7 +1848,10 @@
                     onclick.indexOf('window.print') !== -1 ||
                     onclick.indexOf('logoutUser') !== -1 ||
                     txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1;
-                if (keep) return;
+                if (keep) {
+                    if (el.closest('#themePicker') && el.disabled) { el.disabled = false; delete el.dataset.viewOnlyDisabled; }
+                    return;
+                }
                 if (!el.disabled) {
                     el.disabled = true;
                     el.dataset.viewOnlyDisabled = '1';

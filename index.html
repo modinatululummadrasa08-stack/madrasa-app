@@ -1450,6 +1450,34 @@
         };
         if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
         const db = firebase.firestore();
+        // madrasaOfflineV1: অফলাইন ব্যবস্থা — আগে দেখা তথ্য ফোনে জমা থাকবে,
+        // নেট না থাকলে সেখান থেকে দেখা যাবে; অফলাইনে সেভ/বার্তা queue হয়ে
+        // নেট ফিরলে সার্ভারে উঠে queue মুছে যাবে। Cache সীমা ৫০ MB, যাতে
+        // ফোনের মেমরি না ভরে (পুরনো ছবি/কণ্ঠ সরে যেতে পারে, লেখা থাকবে)।
+        try { db.settings({ cacheSizeBytes: 50 * 1024 * 1024 }); } catch (e) { console.error(e); }
+        window.__madrasaOfflineReady = db.enablePersistence({ synchronizeTabs: true })
+            .catch(function (err) {
+                // কোনো ব্রাউজারে না চললে অ্যাপ আগের মতো অনলাইনেই চলবে, ভাঙবে না
+                console.error('offline persistence', err && err.code);
+            });
+        // অফলাইনে থাকলে ছোট শান্ত ইঙ্গিত; অনলাইন হলেই উধাও (ঘণ্টা/বাক্সে নয়)
+        (function () {
+            function updateOfflineHint() {
+                var el = document.getElementById('offlineHint');
+                if (!el) {
+                    el = document.createElement('div');
+                    el.id = 'offlineHint';
+                    el.textContent = 'ইন্টারনেট নেই — আগের তথ্য দেখাচ্ছে';
+                    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:9998;background:rgba(30,27,45,.88);color:#fff;font-size:12px;padding:5px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+                    document.body.appendChild(el);
+                }
+                el.style.display = navigator.onLine ? 'none' : 'block';
+            }
+            window.addEventListener('online', updateOfflineHint);
+            window.addEventListener('offline', updateOfflineHint);
+            if (document.body) updateOfflineHint();
+            else document.addEventListener('DOMContentLoaded', updateOfflineHint);
+        })();
         const auth = firebase.auth();
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function (err) {
             console.error(err);
@@ -3373,7 +3401,7 @@
             if (payload.fileName) msg.fileName = payload.fileName;
             if (payload.fileSize) msg.fileSize = payload.fileSize;
             if (payload.duration) msg.duration = payload.duration;
-            await db.collection('chats').doc(chatId).collection('messages').add(msg);
+            const msgWrite = db.collection('chats').doc(chatId).collection('messages').add(msg);
             const upd = {
                 lastMessage: String(preview || payload.text || '').slice(0, 160),
                 lastSender: chatState.me, lastSenderName: myName,
@@ -3383,7 +3411,7 @@
             ((c && c.members) || []).forEach(function (m) {
                 if (m !== chatState.me) upd['unread.' + chatKey(m)] = firebase.firestore.FieldValue.increment(1);
             });
-            await db.collection('chats').doc(chatId).update(upd);
+            await Promise.all([msgWrite, db.collection('chats').doc(chatId).update(upd)]);
             notifyChatPush(chatId, preview || payload.text || 'নতুন বার্তা');
         }
         async function chatSendImageData(chatId, dataUrl) {

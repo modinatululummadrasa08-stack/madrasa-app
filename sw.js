@@ -1,11 +1,75 @@
 // মদিনাতুল উলুম মাদ্রাসা অ্যাপের service worker
-// কাজ: ইনস্টলযোগ্য করা + Firebase Cloud Messaging push নোটিফিকেশন দেখানো
+// কাজ: ইনস্টলযোগ্য করা + অফলাইনে অ্যাপ খোলা (app-shell cache) +
+// Firebase Cloud Messaging push নোটিফিকেশন দেখানো
 // (অ্যাপ বন্ধ থাকলেও ডাটা চালু থাকলে বার্তা এলে জানান আসবে)।
-self.addEventListener('install', function (event) { self.skipWaiting(); });
-self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
+// madrasaOfflineV1
+var SHELL_CACHE = 'madrasa-shell-v1';
+var SHELL_FILES = ['./', './index.html', './manifest.json', './icon.svg'];
+// অ্যাপ চালাতে লাগে এমন বাইরের ফাইল (Tailwind, আইকন, ফন্ট, Firebase SDK):
+// একবার নেটে খুললে এগুলো cache হয়ে থাকে, পরে অফলাইনেও অ্যাপ সাজানো দেখায়।
+var CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'www.gstatic.com',
+    'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
+self.addEventListener('install', function (event) {
+    event.waitUntil(
+        caches.open(SHELL_CACHE).then(function (cache) {
+            return Promise.all(SHELL_FILES.map(function (url) {
+                return cache.add(url).catch(function () { /* একটা ব্যর্থ হলেও বাকিগুলো থাক */ });
+            }));
+        }).then(function () { return self.skipWaiting(); })
+    );
+});
+self.addEventListener('activate', function (event) {
+    event.waitUntil(
+        caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (key) {
+                if (key.indexOf('madrasa-shell-') === 0 && key !== SHELL_CACHE) return caches.delete(key);
+                return null;
+            }));
+        }).then(function () { return self.clients.claim(); })
+    );
+});
+function cachePut(request, response) {
+    if (!response || (response.status !== 200 && response.type !== 'opaque')) return;
+    var copy = response.clone();
+    caches.open(SHELL_CACHE).then(function (cache) { cache.put(request, copy); }).catch(function () {});
+}
 self.addEventListener('fetch', function (event) {
-    // সবসময় নেটওয়ার্ক থেকে টাটকা পেজ; অফলাইনে ব্যর্থ হলে কিছুই নয়
-    event.respondWith(fetch(event.request).catch(function () { return new Response('', { status: 504 }); }));
+    var request = event.request;
+    if (request.method !== 'GET') return; // লেখা/পাঠানো সরাসরি নেটে যাবে
+    var url;
+    try { url = new URL(request.url); } catch (e) { return; }
+    var sameOrigin = url.origin === self.location.origin;
+    var isPage = request.mode === 'navigate' ||
+        (sameOrigin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')));
+    if (isPage) {
+        // পেজ: আগে নেট থেকে টাটকা সংস্করণ, নেট না থাকলে cache থেকে
+        event.respondWith(
+            fetch(request).then(function (response) {
+                cachePut(new URL('./index.html', self.location.href).href, response);
+                return response;
+            }).catch(function () {
+                return caches.match('./index.html', { ignoreSearch: true }).then(function (cached) {
+                    return cached || new Response('ইন্টারনেট নেই। একবার নেট চালু করে অ্যাপটা খুলুন, তারপর অফলাইনেও চলবে।',
+                        { status: 504, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+                });
+            })
+        );
+        return;
+    }
+    if (sameOrigin || CDN_HOSTS.indexOf(url.hostname) !== -1) {
+        // স্থির ফাইল ও CDN: cache থেকে সঙ্গে সঙ্গে, পিছনে নেট থেকে হালনাগাদ
+        event.respondWith(
+            caches.match(request, { ignoreSearch: sameOrigin }).then(function (cached) {
+                var network = fetch(request).then(function (response) {
+                    cachePut(request, response);
+                    return response;
+                }).catch(function () { return cached; });
+                return cached || network;
+            })
+        );
+        return;
+    }
+    // বাকি সব (Firebase, Worker API ইত্যাদি) আগের মতো সরাসরি নেটে
 });
 function isChatMuted(chatId) {
     // অ্যাপে mute করা চ্যাটের তালিকা IndexedDB-তে থাকে; mute হলে push দেখানো হয় না

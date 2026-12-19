@@ -1519,16 +1519,37 @@
             else document.addEventListener('DOMContentLoaded', updateOfflineHint);
         })();
         const auth = firebase.auth();
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function (err) {
-            console.error(err);
-            return auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-        }).catch(function (err) { console.error(err); });
+        // madrasaAuthPersistV2: লগইন স্থায়ীভাবে মনে রাখা।
+        // আগে LOCAL ব্যর্থ হলে SESSION-এ নেমে যেত, তাতে অ্যাপ বন্ধ করলেই
+        // লগইন মুছে আবার পাসওয়ার্ড চাইত। এখন SESSION-এ নামা হবে না;
+        // LOCAL আবার চেষ্টা করা হবে, আর persistence ঠিক হওয়ার পরেই
+        // auth অবস্থা শোনা শুরু হবে, যাতে race-এ লগইন পেজ না আসে।
+        function ensureLocalPersistence() {
+            return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+                .then(function () { return true; })
+                .catch(function (err) {
+                    console.error('auth persistence, retrying', err);
+                    return new Promise(function (resolve) { setTimeout(resolve, 800); })
+                        .then(function () { return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); })
+                        .then(function () { return true; })
+                        .catch(function (err2) { console.error('auth persistence', err2); return false; });
+                });
+        }
+        function requestPersistentStorage() {
+            // ফোন যাতে জায়গা খালি করতে গিয়ে লগইনের তথ্য মুছে না ফেলে
+            try {
+                if (navigator.storage && navigator.storage.persist) {
+                    navigator.storage.persist().catch(function () {});
+                }
+            } catch (e) {}
+        }
 
         // লগইন ছাড়া অ্যাপ দেখানো হবে না
-        auth.onAuthStateChanged(function (user) {
+        function handleAuthState(user) {
             const loginScreen = document.getElementById('loginScreen');
             const appRoot = document.getElementById('appRoot');
             if (user) {
+                requestPersistentStorage();
                 loginScreen.classList.add('hidden');
                 appRoot.classList.remove('hidden');
                 applyViewOnly();
@@ -1546,6 +1567,9 @@
                 loginScreen.classList.remove('hidden');
                 appRoot.classList.add('hidden');
             }
+        }
+        window.__madrasaAuthReady = ensureLocalPersistence().then(function () {
+            auth.onAuthStateChanged(handleAuthState);
         });
 
         // আগেরবারের ইমেইল মনে রাখা (শুধু ইমেইল, পাসওয়ার্ড নয়)
@@ -1563,7 +1587,7 @@
             statusEl.textContent = 'লগইন হচ্ছে...';
             try {
                 // লগইনের আগেই স্থায়ীভাবে মনে রাখার ব্যবস্থা নিশ্চিত করা
-                try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
+                await ensureLocalPersistence();
                 await auth.signInWithEmailAndPassword(email, password);
                 try { localStorage.setItem('madrasaLoginEmail', email); } catch (e) {}
                 statusEl.textContent = 'লগইন সফল, অ্যাপ খুলছে...';
@@ -2078,7 +2102,7 @@
             const statusEl = document.getElementById('loginStatus');
             statusEl.textContent = 'অ্যাকাউন্ট খোলা হচ্ছে...';
             try {
-                try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
+                await ensureLocalPersistence();
                 await auth.createUserWithEmailAndPassword(codeEmail, pw);
                 try { localStorage.setItem('madrasaLoginEmail', codeEmail); } catch (e) {}
                 statusEl.textContent = 'অ্যাকাউন্ট হয়েছে, অ্যাপ খুলছে...';

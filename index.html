@@ -1881,67 +1881,177 @@
             });
         })();
         // ---------- কে কখন ঢুকেছে (প্রতি ইমেইল একবার, অ্যাক্টিভ/আনঅ্যাক্টিভ/লগআউট, শুধু অ্যাডমিন দেখবে) ----------
+        // madrasaPresenceV2: তালিকায় নাম ওঠা কঠোরভাবে নিশ্চিত।
+        // লেখা ব্যর্থ হলে backoff দিয়ে বারবার চেষ্টা, সফল না হওয়া পর্যন্ত ছাড়া হবে না।
         let loginLoggedFor = '';
         let presenceEmail = '';
         let presenceTimer = null;
+        let presenceVerifyTimer = null;
         let presenceLoggedOut = false;
+        let presenceGeneration = 0;
+        let presenceLoginAt = null;
+        let presenceConfirmed = false;
+        let presenceEnsureRunning = false;
+        let loginLogConfirmed = false;
+        let loginLogRunning = false;
         function presenceDevice() {
             const ua = navigator.userAgent || '';
             return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ? 'মোবাইল' : 'কম্পিউটার';
+        }
+        function presenceFullData() {
+            const ua = navigator.userAgent || '';
+            return {
+                email: presenceEmail,
+                status: 'active',
+                loginAt: presenceLoginAt || firebase.firestore.FieldValue.serverTimestamp(),
+                lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
+                logoutAt: null,
+                device: presenceDevice(),
+                userAgent: ua.slice(0, 180)
+            };
+        }
+        function presenceWait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+        // একবার লেখার চেষ্টা; ১০ সেকেন্ডে উত্তর না এলে ব্যর্থ ধরে আবার চেষ্টা হবে
+        // (merge লেখা বলে আগেরটা পরে পৌঁছালেও ক্ষতি নেই, একই doc-এই মিশবে)
+        function presenceTryWrite(data) {
+            return Promise.race([
+                db.collection('presence').doc(presenceEmail).set(data, { merge: true }),
+                presenceWait(10000).then(function () { throw new Error('presence-timeout'); })
+            ]);
+        }
+        // presence doc থাকা নিশ্চিত করা: সফল না হওয়া পর্যন্ত retry (১,২,৪,... সর্বোচ্চ ৩০ সেকেন্ড ব্যবধান)
+        async function ensurePresence() {
+            if (!presenceEmail || presenceLoggedOut || presenceEnsureRunning) return;
+            presenceEnsureRunning = true;
+            const gen = presenceGeneration;
+            let delay = 1000;
+            try {
+                while (gen === presenceGeneration && presenceEmail && !presenceLoggedOut) {
+                    try {
+                        await presenceTryWrite(presenceFullData());
+                        if (gen === presenceGeneration) presenceConfirmed = true;
+                        return;
+                    } catch (e) {
+                        presenceConfirmed = false;
+                        await presenceWait(delay);
+                        delay = Math.min(delay * 2, 30000);
+                    }
+                }
+            } finally {
+                presenceEnsureRunning = false;
+            }
         }
         function presenceWrite(data) {
             if (!presenceEmail) return Promise.resolve();
             try {
                 return db.collection('presence').doc(presenceEmail).set(data, { merge: true })
-                    .catch(function () { /* Rules-এ অনুমতি না থাকলে নীরবে এড়িয়ে যাও */ });
+                    .catch(function () { /* logout-এর লেখা: ব্যর্থ হলেও লগআউট আটকাবে না */ });
             } catch (e) { return Promise.resolve(); }
         }
-        function presenceHeartbeat() {
+        async function presenceHeartbeat() {
             if (!presenceEmail || presenceLoggedOut) return;
-            presenceWrite({
-                email: presenceEmail,
-                status: 'active',
-                lastSeen: firebase.firestore.FieldValue.serverTimestamp()
-            });
+            if (!presenceConfirmed) { ensurePresence(); return; }
+            const gen = presenceGeneration;
+            let delay = 1000;
+            for (let attempt = 0; attempt < 5; attempt++) {
+                if (gen !== presenceGeneration || !presenceEmail || presenceLoggedOut) return;
+                try {
+                    await presenceTryWrite({
+                        email: presenceEmail,
+                        status: 'active',
+                        lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    return;
+                } catch (e) {
+                    await presenceWait(delay);
+                    delay = Math.min(delay * 2, 15000);
+                }
+            }
+            // heartbeat বারবার ব্যর্থ হলে পুরো doc আবার নিশ্চিত করার চেষ্টা
+            presenceConfirmed = false;
+            ensurePresence();
+        }
+        // loginLogs-ও নিশ্চিত: স্পষ্টভাবে ব্যর্থ হলেই retry (offline-এ লেখা queue-তে থাকে,
+        // নিজে থেকেই পৌঁছায়, তাই timeout-এ আবার লিখে duplicate করা হয় না)
+        async function ensureLoginLog(email) {
+            if (loginLogRunning) return;
+            loginLogRunning = true;
+            const gen = presenceGeneration;
+            let delay = 1000;
+            while (gen === presenceGeneration && presenceEmail === email && !presenceLoggedOut) {
+                try {
+                    const ua = navigator.userAgent || '';
+                    await db.collection('loginLogs').add({
+                        email: email,
+                        time: firebase.firestore.FieldValue.serverTimestamp(),
+                        device: presenceDevice(),
+                        userAgent: ua.slice(0, 180)
+                    });
+                    if (gen === presenceGeneration) loginLogConfirmed = true;
+                    loginLogRunning = false;
+                    return;
+                } catch (e) {
+                    await presenceWait(delay);
+                    delay = Math.min(delay * 2, 30000);
+                }
+            }
+            loginLogRunning = false;
         }
         function logLoginOnce(user) {
             try {
                 const email = (user && user.email ? user.email : '').toLowerCase();
                 if (!email || loginLoggedFor === email) return;
                 loginLoggedFor = email;
+                presenceGeneration++;
                 presenceEmail = email;
                 presenceLoggedOut = false;
-                const ua = navigator.userAgent || '';
-                // আগের লগ (ইতিহাসের জন্য)
-                db.collection('loginLogs').add({
-                    email: email,
-                    time: firebase.firestore.FieldValue.serverTimestamp(),
-                    device: presenceDevice(),
-                    userAgent: ua.slice(0, 180)
-                }).catch(function () { /* নীরবে এড়িয়ে যাও */ });
-                // presence: প্রতি ইমেইলের একটাই ডক
-                presenceWrite({
-                    email: email,
-                    status: 'active',
-                    loginAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
-                    logoutAt: null,
-                    device: presenceDevice(),
-                    userAgent: ua.slice(0, 180)
-                });
+                presenceConfirmed = false;
+                loginLogConfirmed = false;
+                presenceEnsureRunning = false;
+                loginLogRunning = false;
+                try { presenceLoginAt = firebase.firestore.Timestamp.now(); } catch (e) { presenceLoginAt = null; }
+                ensureLoginLog(email);
+                ensurePresence();
                 if (presenceTimer) clearInterval(presenceTimer);
                 presenceTimer = setInterval(presenceHeartbeat, 30000);
+                // মাঝে মাঝে যাচাই: পুরো presence doc আবার লিখে নিশ্চিত করা
+                // (doc মুছে গিয়ে থাকলে এই লেখাতেই আবার তৈরি হবে; পড়ে যাচাই করা যায় না,
+                // কারণ Rules-এ presence পড়া শুধু অ্যাডমিনের জন্য)
+                if (presenceVerifyTimer) clearInterval(presenceVerifyTimer);
+                presenceVerifyTimer = setInterval(function () {
+                    if (!presenceEmail || presenceLoggedOut) return;
+                    if (!presenceConfirmed || !loginLogConfirmed) {
+                        ensurePresence();
+                        if (!loginLogConfirmed) ensureLoginLog(presenceEmail);
+                    } else {
+                        presenceConfirmed = false;
+                        ensurePresence();
+                    }
+                }, 120000);
             } catch (e) { /* অ্যাপ যেন না ভাঙে */ }
         }
         function stopPresence() {
+            presenceGeneration++;
             if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+            if (presenceVerifyTimer) { clearInterval(presenceVerifyTimer); presenceVerifyTimer = null; }
             presenceEmail = '';
+            presenceConfirmed = false;
+            loginLogConfirmed = false;
+            presenceEnsureRunning = false;
+            loginLogRunning = false;
         }
-        // পেজ ছাড়লে/লুকালে শেষ সময়টা লিখে রাখার চেষ্টা
+        // পেজ ছাড়লে/লুকালে শেষ সময়টা লিখে রাখার চেষ্টা; ফিরে এলে/নেট ফিরলে সঙ্গে সঙ্গে নিশ্চিত করা
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState === 'hidden') presenceHeartbeat();
+            else if (presenceEmail && !presenceLoggedOut) { ensurePresence(); presenceHeartbeat(); }
         });
         window.addEventListener('pagehide', function () { presenceHeartbeat(); });
+        window.addEventListener('online', function () {
+            if (presenceEmail && !presenceLoggedOut) {
+                ensurePresence();
+                if (!loginLogConfirmed) ensureLoginLog(presenceEmail);
+            }
+        });
         let presenceListTimer = null;
         async function loadLoginLogs(silent) {
             const box = document.getElementById('loginLogBody');
@@ -2227,6 +2337,7 @@
         async function logoutUser() {
             try {
                 presenceLoggedOut = true;
+                presenceGeneration++;
                 if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
                 const write = presenceWrite({
                     status: 'logout',

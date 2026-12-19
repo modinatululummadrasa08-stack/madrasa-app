@@ -1519,21 +1519,17 @@
             else document.addEventListener('DOMContentLoaded', updateOfflineHint);
         })();
         const auth = firebase.auth();
-        // madrasaAuthPersistV2: লগইন স্থায়ীভাবে মনে রাখা।
-        // আগে LOCAL ব্যর্থ হলে SESSION-এ নেমে যেত, তাতে অ্যাপ বন্ধ করলেই
-        // লগইন মুছে আবার পাসওয়ার্ড চাইত। এখন SESSION-এ নামা হবে না;
-        // LOCAL আবার চেষ্টা করা হবে, আর persistence ঠিক হওয়ার পরেই
-        // auth অবস্থা শোনা শুরু হবে, যাতে race-এ লগইন পেজ না আসে।
+        // madrasaAuthPersistV3: লগইন স্থায়ীভাবে মনে রাখা।
+        // আসল কারণ পাওয়া গেছে: compat SDK-তে setPersistence(LOCAL) মানে
+        // localStorage-এ সেভ, কিন্তু অ্যাপ চালুর সময় SDK নিজে IndexedDB
+        // থেকে আগের লগইন খোঁজে। সেভ এক জায়গায়, খোঁজা আরেক জায়গায় —
+        // তাই বন্ধ করে খুললেই লগইন পেজ আসত। সমাধান: setPersistence
+        // একদম ডাকা হবে না; SDK-র নিজের ডিফল্ট স্থায়ী ব্যবস্থা (IndexedDB)
+        // সেভ ও ফেরত আনা দুটোতেই একইভাবে কাজ করবে।
         function ensureLocalPersistence() {
-            return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-                .then(function () { return true; })
-                .catch(function (err) {
-                    console.error('auth persistence, retrying', err);
-                    return new Promise(function (resolve) { setTimeout(resolve, 800); })
-                        .then(function () { return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); })
-                        .then(function () { return true; })
-                        .catch(function (err2) { console.error('auth persistence', err2); return false; });
-                });
+            // ডিফল্ট ব্যবস্থাই স্থায়ী; আলাদা করে বদলালে সেভ/খোঁজার জায়গা
+            // আলাদা হয়ে লগইন হারিয়ে যায়, তাই এখানে কিছু করা হয় না।
+            return Promise.resolve(true);
         }
         function requestPersistentStorage() {
             // ফোন যাতে জায়গা খালি করতে গিয়ে লগইনের তথ্য মুছে না ফেলে
@@ -1545,10 +1541,14 @@
         }
 
         // লগইন ছাড়া অ্যাপ দেখানো হবে না
+        var authFirstEvent = true;
+        var authNullTimer = null;
         function handleAuthState(user) {
             const loginScreen = document.getElementById('loginScreen');
             const appRoot = document.getElementById('appRoot');
             if (user) {
+                if (authNullTimer) { clearTimeout(authNullTimer); authNullTimer = null; }
+                authFirstEvent = false;
                 requestPersistentStorage();
                 loginScreen.classList.add('hidden');
                 appRoot.classList.remove('hidden');
@@ -1561,6 +1561,20 @@
                 if (typeof checkNotifications === 'function') checkNotifications();
                 if (typeof initChatListeners === 'function') initChatListeners();
             } else {
+                // প্রথমবার null এলে সঙ্গে সঙ্গে লগইন পেজ নয়: আগের লগইন
+                // ফেরত আসতে দেরি হলে কিছুক্ষণ অপেক্ষা (splash/loading থাকবে),
+                // এর মধ্যে user এলে সরাসরি ভিতরে ঢুকবে।
+                var hadLoginBefore = false;
+                try { hadLoginBefore = !!localStorage.getItem('madrasaLoginEmail'); } catch (e) {}
+                if (authFirstEvent && hadLoginBefore && !authNullTimer) {
+                    authNullTimer = setTimeout(function () {
+                        authNullTimer = null;
+                        authFirstEvent = false;
+                        if (!auth.currentUser) handleAuthState(null);
+                    }, 3000);
+                    return;
+                }
+                authFirstEvent = false;
                 loginLoggedFor = '';
                 stopPresence();
                 if (typeof stopChatListeners === 'function') stopChatListeners();
@@ -1568,9 +1582,8 @@
                 appRoot.classList.add('hidden');
             }
         }
-        window.__madrasaAuthReady = ensureLocalPersistence().then(function () {
-            auth.onAuthStateChanged(handleAuthState);
-        });
+        auth.onAuthStateChanged(handleAuthState);
+        window.__madrasaAuthReady = Promise.resolve(true);
 
         // আগেরবারের ইমেইল মনে রাখা (শুধু ইমেইল, পাসওয়ার্ড নয়)
         try {

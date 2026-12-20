@@ -535,6 +535,19 @@
         /* শিক্ষক/স্টাফ কার্ড — ছাত্রের কার্ড থেকে আলাদা, পেশাদার নকশা (জামিলের অনুমোদিত প্রিভিউ অনুযায়ী), রং থিম অনুযায়ী, সোনালি ছোঁয়া */
         .teacher-card { position:relative; background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1.5px solid #d4a017; outline:1px solid rgba(212,160,23,.55); outline-offset:-5px; border-radius:1rem; padding:.85rem .9rem .8rem; box-shadow:0 10px 28px rgba(0,0,0,.28); color:var(--th-text); text-align:left; }
         :root[data-theme="light"] .teacher-card { box-shadow:0 6px 20px rgba(76,29,149,.12); }
+        /* কার্ডের কোণায় হালকা জ্যামিতিক প্যাটার্ন — লেখার নিচে, কোণা থেকে মিলিয়ে যাবে */
+        .teacher-card::before, .teacher-card::after { content:""; position:absolute; width:110px; height:110px; pointer-events:none; z-index:0; opacity:.55;
+            background-image:
+                linear-gradient(45deg, transparent 46%, rgba(212,160,23,.38) 47%, rgba(212,160,23,.38) 53%, transparent 54%),
+                linear-gradient(-45deg, transparent 46%, rgba(var(--th-light-rgb),.30) 47%, rgba(var(--th-light-rgb),.30) 53%, transparent 54%);
+            background-size:15px 15px; }
+        .teacher-card::before { top:0; right:0; border-radius:0 1rem 0 0;
+            -webkit-mask-image:radial-gradient(circle at top right, #000 0%, transparent 72%);
+            mask-image:radial-gradient(circle at top right, #000 0%, transparent 72%); }
+        .teacher-card::after { bottom:0; left:0; border-radius:0 0 0 1rem;
+            -webkit-mask-image:radial-gradient(circle at bottom left, #000 0%, transparent 72%);
+            mask-image:radial-gradient(circle at bottom left, #000 0%, transparent 72%); }
+        .teacher-card > * { position:relative; z-index:1; }
         .teacher-card-head { display:flex; align-items:center; gap:.7rem; min-width:0; }
         .teacher-avatar { width:52px; height:52px; flex:0 0 52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.05rem; font-weight:800; color:var(--th-text-strong); background:rgba(var(--th-accent-rgb),.35); border:2px solid #d4a017; }
         .teacher-head-text { flex:1 1 auto; min-width:0; }

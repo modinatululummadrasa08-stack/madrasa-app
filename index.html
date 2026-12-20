@@ -585,6 +585,7 @@
         .adm-back { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .5rem 1.1rem; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; font-family: inherit; }
         .adm-back:hover { background: rgba(255,255,255,.24); }
         .adm-req { color: var(--th-danger-text); font-weight: 800; }
+        .adm-invalid { border-color: var(--th-danger-text) !important; box-shadow: 0 0 0 3px rgba(220,38,38,.22) !important; }
         .adm-field-full { grid-column: 1 / -1; }
         .adm-radios { display: flex; flex-wrap: wrap; gap: .7rem; padding-top: .15rem; }
         .adm-radios label { display: inline-flex; align-items: center; gap: .5rem; padding: .72rem 1.15rem; border-radius: 999px; border: 1.5px solid rgba(var(--th-light-rgb),.38); background: rgba(var(--th-accent-rgb),.07); font-weight: 700; color: var(--th-text-strong); cursor: pointer; margin: 0; }
@@ -1271,23 +1272,10 @@
                                 <h3><span class="adm-num">১</span> ভর্তির তথ্য</h3>
                                 <div class="adm-grid">
                                     <div class="adm-field">
-                                        <label>বিভাগ:</label>
-                                        <select id="admDivision" onchange="admissionDivisionChange()">
-                                            <option value="">বিভাগ বেছে নিন</option>
-                                            <option value="হিফজ/নাজেরা">হিফজ/নাজেরা</option>
-                                            <option value="নূরানী">নূরানী</option>
-                                            <option value="কিতাব">কিতাব</option>
-                                            <option value="শুবাজাত">শুবাজাত</option>
-                                            <option value="অন্যান্য">অন্যান্য (নিজে লিখুন)</option>
+                                        <label>ভর্তি ইচ্ছুক জামাত: <span class="adm-req">*</span></label>
+                                        <select id="admClassicJamat" class="adm-jamat-select" data-key="ভর্তি ইচ্ছুক শ্রেণি">
+                                            <option value="">জামাত বেছে নিন</option>
                                         </select>
-                                    </div>
-                                    <div class="adm-field" id="admDivisionOtherWrap" style="display:none">
-                                        <label>বিভাগের নাম লিখুন:</label>
-                                        <input type="text" id="admDivisionOther" data-key="বিভাগ (নিজে লেখা)" oninput="admissionDivisionChange()" placeholder="বিভাগের নাম">
-                                    </div>
-                                    <div class="adm-field">
-                                        <label>ভর্তি ইচ্ছুক শ্রেণি:</label>
-                                        <input type="text" placeholder="শ্রেণি / জামাতের নাম">
                                     </div>
                                     <div class="adm-field">
                                         <label>রোল:</label>
@@ -1328,8 +1316,8 @@
                                         <input type="date">
                                     </div>
                                     <div class="adm-field">
-                                        <label>পিতার নাম:</label>
-                                        <input type="text" placeholder="পিতার নাম">
+                                        <label>পিতার নাম: <span class="adm-req">*</span></label>
+                                        <input type="text" data-key="পিতার নাম" placeholder="পিতার নাম">
                                     </div>
                                     <div class="adm-field">
                                         <label>মাতার নাম:</label>
@@ -1372,8 +1360,8 @@
                                         <input type="text" placeholder="অভিভাবকের ঠিকানা">
                                     </div>
                                     <div class="adm-field">
-                                        <label>মোবাইল নম্বর:</label>
-                                        <input type="tel" placeholder="মোবাইল নম্বর">
+                                        <label>অভিভাবকের মোবাইল নম্বর: <span class="adm-req">*</span></label>
+                                        <input type="tel" data-key="মোবাইল নম্বর" placeholder="মোবাইল নম্বর">
                                     </div>
                                 </div>
                             </div>
@@ -1427,15 +1415,10 @@
                                 <h3><span class="adm-num">১</span> ভর্তির তথ্য</h3>
                                 <div class="adm-grid">
                                     <div class="adm-field">
-                                        <label>বিভাগ:</label>
-                                        <select id="admKitabDivision" data-key="বিভাগ" onchange="admissionKitabDivisionChange()">
-                                            <option value="কিতাব">কিতাব</option>
-                                            <option value="শুবাজাত">শুবাজাত</option>
+                                        <label>ভর্তি ইচ্ছুক জামাত: <span class="adm-req">*</span></label>
+                                        <select id="admKitabJamat" class="adm-jamat-select" data-key="ভর্তি ইচ্ছুক জামাত/বিভাগ">
+                                            <option value="">জামাত বেছে নিন</option>
                                         </select>
-                                    </div>
-                                    <div class="adm-field">
-                                        <label>ভর্তি ইচ্ছুক জামাত/বিভাগ:</label>
-                                        <input type="text" data-key="ভর্তি ইচ্ছুক জামাত/বিভাগ" placeholder="যেমন: নাহুম, হাস্তুম, হাপ্তুম">
                                     </div>
                                     <div class="adm-field">
                                         <label>ফরম নং:</label>
@@ -1464,7 +1447,7 @@
                                         <input type="text" class="adm-name-input" data-key="ছাত্রের নাম" placeholder="ছাত্রের নাম">
                                     </div>
                                     <div class="adm-field">
-                                        <label>পিতার নাম:</label>
+                                        <label>পিতার নাম: <span class="adm-req">*</span></label>
                                         <input type="text" data-key="পিতার নাম" placeholder="পিতার নাম">
                                     </div>
                                     <div class="adm-field">
@@ -1472,7 +1455,7 @@
                                         <input type="text" data-key="বয়স" placeholder="বয়স">
                                     </div>
                                     <div class="adm-field">
-                                        <label>মোবাইল:</label>
+                                        <label>অভিভাবকের মোবাইল: <span class="adm-req">*</span></label>
                                         <input type="tel" data-key="মোবাইল" placeholder="মোবাইল নম্বর">
                                     </div>
                                 </div>
@@ -2736,6 +2719,30 @@
         // ভর্তি: আগে বিভাগ বাছাই, তারপর সেই বিভাগের ফরম
         // হিফজ/নাজেরা ও নূরানী = আগের ফরম; কিতাব ও শুবাজাত = কাগজের ফরমের বাংলা রূপ
         let admChosenDivision = '';
+        const ADM_JAMATS = {
+            'কিতাব': ['নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'],
+            'শুবাজাত': ['সালে ইবতেদায়ী','মুতাফাররকা'],
+            'হিফজ/নাজেরা': ['হিফজ','নাজেরা'],
+            'নূরানী': ['শিশু','১ম','২য়','৩য়']
+        };
+        function fillAdmissionJamatOptions() {
+            [['admClassicJamat', ['হিফজ/নাজেরা','নূরানী']], ['admKitabJamat', ['কিতাব','শুবাজাত']]].forEach(function (pair) {
+                const sel = document.getElementById(pair[0]);
+                if (!sel) return;
+                const list = pair[1].indexOf(admChosenDivision) !== -1 ? (ADM_JAMATS[admChosenDivision] || []) : [];
+                const keep = list.indexOf(sel.value) !== -1 ? sel.value : '';
+                sel.innerHTML = '';
+                const ph = document.createElement('option');
+                ph.value = ''; ph.textContent = 'জামাত বেছে নিন';
+                sel.appendChild(ph);
+                list.forEach(function (j) {
+                    const o = document.createElement('option');
+                    o.value = j; o.textContent = j;
+                    sel.appendChild(o);
+                });
+                sel.value = keep;
+            });
+        }
         function showAdmissionChooser() {
             const chooser = document.getElementById('admChooser');
             const classic = document.getElementById('admFormClassic');
@@ -2756,14 +2763,10 @@
             if (division === 'কিতাব' || division === 'শুবাজাত') {
                 classic.classList.add('hidden');
                 kitab.classList.remove('hidden');
-                const sel = document.getElementById('admKitabDivision');
-                if (sel) sel.value = division;
                 admissionKitabDivisionChange();
             } else {
                 kitab.classList.add('hidden');
                 classic.classList.remove('hidden');
-                const sel = document.getElementById('admDivision');
-                if (sel) sel.value = division;
                 admissionDivisionChange();
             }
             const scroller = document.getElementById('mainScroll');
@@ -2771,22 +2774,15 @@
             if (typeof applyViewOnly === 'function') applyViewOnly();
         }
         function admissionKitabDivisionChange() {
-            const sel = document.getElementById('admKitabDivision');
             const title = document.getElementById('admKitabDivisionTitle');
-            if (!sel || !title) return;
-            title.textContent = sel.value ? ' [ ' + sel.value + ' ]' : '';
+            if (title) title.textContent = admChosenDivision ? ' [ ' + admChosenDivision + ' ]' : '';
+            fillAdmissionJamatOptions();
         }
 
         function admissionDivisionChange() {
-            const sel = document.getElementById('admDivision');
-            const otherWrap = document.getElementById('admDivisionOtherWrap');
-            const other = document.getElementById('admDivisionOther');
             const title = document.getElementById('admDivisionTitle');
-            if (!sel || !title) return;
-            const isOther = sel.value === 'অন্যান্য';
-            if (otherWrap) otherWrap.style.display = isOther ? '' : 'none';
-            const name = isOther ? ((other && other.value.trim()) || '') : sel.value;
-            title.textContent = name ? ' [ ' + name + ' ]' : '';
+            if (title) title.textContent = admChosenDivision ? ' [ ' + admChosenDivision + ' ]' : '';
+            fillAdmissionJamatOptions();
         }
 
         async function handleFormSubmit(e, successMsg) {
@@ -2800,13 +2796,27 @@
                 const key = el.dataset.key || (labelEl ? labelEl.textContent.trim().replace(/[:：]$/, '') : '') || el.placeholder || ('field_' + i);
                 fields[key] = el.type === 'checkbox' ? el.checked : el.value;
             });
-            // নাম বাধ্যতামূলক: খালি ফরমে নামহীন ছাত্র যেন তালিকায় না ঢোকে
-            const admName = String(fields['নাম'] || fields['ছাত্রের নাম'] || '').trim();
-            if (!admName) {
-                alert('ছাত্রের নাম লিখুন। নাম ছাড়া ফরম সংরক্ষণ করা যাবে না।');
-                const nameInput = form.querySelector('.adm-name-input');
-                if (nameInput) { nameInput.focus(); if (nameInput.scrollIntoView) nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-                return;
+            // জরুরি ঘর বাধ্যতামূলক: নাম, জামাত, পিতার নাম, অভিভাবকের মোবাইল
+            const admRequired = [
+                { value: fields['ভর্তি ইচ্ছুক শ্রেণি'] || fields['ভর্তি ইচ্ছুক জামাত/বিভাগ'], selector: '.adm-jamat-select', msg: 'জামাত বেছে নিন। জামাত ছাড়া ফরম সংরক্ষণ করা যাবে না।' },
+                { value: fields['নাম'] || fields['ছাত্রের নাম'], selector: '.adm-name-input', msg: 'ছাত্রের নাম লিখুন। নাম ছাড়া ফরম সংরক্ষণ করা যাবে না।' },
+                { value: fields['পিতার নাম'], selector: '[data-key="পিতার নাম"]', msg: 'পিতার নাম লিখুন। পিতার নাম ছাড়া ফরম সংরক্ষণ করা যাবে না।' },
+                { value: fields['মোবাইল নম্বর'] || fields['মোবাইল'], selector: '[data-key="মোবাইল নম্বর"], [data-key="মোবাইল"]', msg: 'অভিভাবকের মোবাইল নম্বর লিখুন। মোবাইল নম্বর ছাড়া ফরম সংরক্ষণ করা যাবে না।' }
+            ];
+            for (const req of admRequired) {
+                if (!String(req.value || '').trim()) {
+                    alert(req.msg);
+                    const el = form.querySelector(req.selector);
+                    if (el) {
+                        el.classList.add('adm-invalid');
+                        const clearInvalid = function () { el.classList.remove('adm-invalid'); };
+                        el.addEventListener('input', clearInvalid, { once: true });
+                        el.addEventListener('change', clearInvalid, { once: true });
+                        if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.focus();
+                    }
+                    return;
+                }
             }
             // কিতাব/শুবাজাত ফরমের ঘরগুলো তালিকা/খোঁজ/ঘণ্টায় মেলার জন্য পরিচিত key-তেও রাখা
             if (fields['ছাত্রের নাম'] && !fields['নাম']) fields['নাম'] = fields['ছাত্রের নাম'];
@@ -2818,17 +2828,13 @@
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
                 if (fields['রোল']) docData.roll = fields['রোল'];
-                const admDiv = fields['বিভাগ'] === 'অন্যান্য' ? (fields['বিভাগ (নিজে লেখা)'] || '') : (fields['বিভাগ'] || '');
+                const admDiv = admChosenDivision || fields['বিভাগ'] || '';
                 if (admDiv) { docData.division = admDiv; fields['বিভাগ'] = admDiv; }
                 await db.collection('students').add(docData);
                 alert(successMsg);
                 form.reset();
                 // সংরক্ষণের পর বিভাগটা আগেরটাই থাকুক, যাতে পরের ছাত্রও একই বিভাগে বসে
-                const keepDiv = admDiv || admChosenDivision;
-                const selClassic = document.getElementById('admDivision');
-                if (selClassic && keepDiv && Array.prototype.some.call(selClassic.options, function (o) { return o.value === keepDiv; })) selClassic.value = keepDiv;
-                const selKitab = document.getElementById('admKitabDivision');
-                if (selKitab && (keepDiv === 'কিতাব' || keepDiv === 'শুবাজাত')) selKitab.value = keepDiv;
+                if (admDiv) admChosenDivision = admDiv;
                 if (typeof admissionDivisionChange === 'function') admissionDivisionChange();
                 if (typeof admissionKitabDivisionChange === 'function') admissionKitabDivisionChange();
                 if (typeof checkNotifications === 'function') checkNotifications();
@@ -3222,12 +3228,33 @@
                     label.textContent = key;
                     wrap.appendChild(label);
                     if (isAdmin()) {
+                        const jamatKeys = ['ভর্তি ইচ্ছুক শ্রেণি','ভর্তি ইচ্ছুক জামাত/বিভাগ','শ্রেণির নাম','শ্রেণি / জামাত','জামাত','className','class','jamat'];
+                        if (jamatKeys.indexOf(key) !== -1) {
+                            const sel = document.createElement('select');
+                            sel.className = 'detail-field';
+                            sel.dataset.key = key;
+                            const div = s.fields['বিভাগ'] || s.division || '';
+                            let list = (typeof ADM_JAMATS !== 'undefined' && ADM_JAMATS[div]) ? ADM_JAMATS[div].slice() : ['শিশু','১ম','২য়','৩য়','হিফজ','নাজেরা','সালে ইবতেদায়ী','মুতাফাররকা','নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'];
+                            const cur = s.fields[key] || '';
+                            if (cur && list.indexOf(cur) === -1) list.unshift(cur);
+                            const ph = document.createElement('option');
+                            ph.value = ''; ph.textContent = 'জামাত বেছে নিন';
+                            sel.appendChild(ph);
+                            list.forEach(function (j) {
+                                const o = document.createElement('option');
+                                o.value = j; o.textContent = j;
+                                sel.appendChild(o);
+                            });
+                            sel.value = cur;
+                            wrap.appendChild(sel);
+                        } else {
                         const input = document.createElement('input');
                         input.type = 'text';
                         input.className = 'detail-field';
                         input.dataset.key = key;
                         input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
                         wrap.appendChild(input);
+                        }
                     } else {
                         const val = document.createElement('div');
                         val.className = 'student-detail-value';

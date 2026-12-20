@@ -503,7 +503,8 @@
         .student-card.status-absent .student-avatar { background:linear-gradient(145deg,#fbbf24,#d97706); border-color:rgba(251,191,36,.7); box-shadow:0 6px 16px rgba(217,119,6,.45); }
         .student-head-text { flex:1 1 auto; min-width:0; }
         .student-card-name { font-size:1.02rem; font-weight:800; color:var(--th-text-strong); line-height:1.35; word-break:break-word; }
-        .student-division-pill { display:inline-block; margin-top:.25rem; padding:.08rem .55rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.65); background:rgba(var(--th-accent-rgb),.16); color:var(--th-soft); font-size:.75rem; font-weight:700; line-height:1.45; }
+        .student-detail-open-btn { display:inline-block; margin-top:.3rem; padding:.18rem .7rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.65); background:rgba(var(--th-accent-rgb),.16); color:var(--th-soft); font-size:.78rem; font-weight:700; line-height:1.45; cursor:pointer; transition:background .18s ease; }
+        .student-detail-open-btn:hover { background:rgba(var(--th-accent-rgb),.38); }
         .student-card-sub { margin-top:.3rem; font-size:.88rem; color:var(--th-text2); line-height:1.4; word-break:break-word; }
         .student-card-sub .sub-sep { color:var(--th-muted); margin:0 .35rem; }
         .student-card-actions { display:flex; gap:.35rem; flex:0 0 auto; }
@@ -3502,16 +3503,18 @@
                 nameEl.className = 'student-card-name';
                 nameEl.textContent = name;
                 headText.appendChild(nameEl);
-                if (division) {
-                    const pill = document.createElement('span');
-                    pill.className = 'student-division-pill';
-                    pill.textContent = division;
-                    headText.appendChild(pill);
-                }
+                const detailBtn = document.createElement('button');
+                detailBtn.type = 'button';
+                detailBtn.className = 'student-detail-open-btn';
+                detailBtn.textContent = 'বিস্তারিত তথ্য';
+                detailBtn.onclick = function (ev) { ev.stopPropagation(); showStudentDetail(s.id, false, 'view'); };
+                headText.appendChild(detailBtn);
                 const subEl = document.createElement('div');
                 subEl.className = 'student-card-sub';
                 const subParts = [];
-                if (cls) subParts.push(cls);
+                if (division && cls) subParts.push(division + '/' + cls);
+                else if (cls) subParts.push(cls);
+                else if (division) subParts.push(division);
                 if (roll) subParts.push('রোল ' + toBn(roll));
                 if (subParts.length) {
                     subParts.forEach(function (part, idx) {

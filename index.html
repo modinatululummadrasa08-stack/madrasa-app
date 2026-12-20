@@ -617,6 +617,31 @@
         #bellButton:hover { background:rgba(var(--th-accent-rgb),.20); }
         #adminMenuButton { border-radius:999px !important; box-shadow:0 6px 16px rgba(var(--th-accent-rgb),.35); }
         @media (max-width:560px){ #adminMenuButton { padding-left:.7rem; padding-right:.7rem; } #adminMenuButton .font-semibold { font-size:.9rem; } }
+        /* মোবাইল হেডার: পেছনে/মেনু/খোঁজা/ঘণ্টা/Admin কেউ কারো উপর উঠবে না */
+        @media (max-width:767px){
+            header { gap:.5rem; padding-left:.75rem; padding-right:.75rem; }
+            header .header-left { gap:.35rem; min-width:0; }
+            header .header-right { gap:.45rem; }
+            header .header-icon-btn { width:2.5rem; height:2.5rem; flex:0 0 2.5rem; }
+            header .header-icon-btn i { font-size:1.1rem; }
+            .header-search { flex:1 1 0; min-width:0; height:2.5rem; padding:0 .7rem; gap:.45rem; overflow:hidden; }
+            .header-search i { flex:0 0 auto; }
+            .header-search input { flex:1 1 0; min-width:0 !important; width:100%; font-size:.92rem; }
+            #bellButton { width:2.5rem; height:2.5rem; flex:0 0 2.5rem; }
+            #adminMenuButton { height:2.5rem; padding:0 .65rem; gap:.3rem; white-space:nowrap; }
+            #adminMenuButton > * + * { margin-left:0 !important; }
+            #adminMenuButton .font-semibold { font-size:.88rem; }
+            #adminMenuButton svg { width:.9rem; height:.9rem; margin-left:0; }
+        }
+        @media (max-width:380px){
+            header { padding-left:.6rem; padding-right:.6rem; gap:.4rem; }
+            header .header-left { gap:.25rem; }
+            header .header-right { gap:.35rem; }
+            header .header-icon-btn, #bellButton { width:2.35rem; height:2.35rem; flex-basis:2.35rem; }
+            .header-search { height:2.35rem; padding:0 .55rem; }
+            #adminMenuButton { height:2.35rem; padding:0 .55rem; }
+            #adminMenuButton .admin-shield { display:none; }
+        }
         .dash-banner { border-radius:1.4rem; box-shadow:0 14px 34px rgba(0,42,74,.35); }
         .dash-banner-dates { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.35rem 1.1rem; margin-top:.55rem; padding:.6rem .35rem .15rem; border-top:1px solid rgba(255,255,255,.16); font-size:.95rem; color:rgba(255,255,255,.88); text-align:right; }
         .dash-banner-dates #bannerDate { font-weight:700; color:#fff; letter-spacing:.01em; }
@@ -964,11 +989,11 @@
             
             <!-- টপ হেডার (Top Navbar) -->
             <header class="flex items-center justify-between gap-3 min-h-16 px-4 md:px-6 py-3 bg-white border-b border-gray-200 z-10 shrink-0" style="padding-top: calc(0.75rem + env(safe-area-inset-top));">
-                <div class="flex items-center gap-3 flex-1 min-w-0">
-                    <button id="navBackBtn" onclick="madrasaGoBack()" title="পেছনে" aria-label="পেছনে" class="hidden h-11 w-11 shrink-0 items-center justify-center text-gray-600 focus:outline-none">
+                <div class="header-left flex items-center gap-3 flex-1 min-w-0">
+                    <button id="navBackBtn" onclick="madrasaGoBack()" title="পেছনে" aria-label="পেছনে" class="header-icon-btn hidden h-11 w-11 shrink-0 items-center justify-center text-gray-600 focus:outline-none">
                         <i class="fas fa-arrow-left text-xl"></i>
                     </button>
-                    <button onclick="toggleSidebar()" class="h-11 w-11 shrink-0 flex items-center justify-center text-gray-600 focus:outline-none md:hidden">
+                    <button onclick="toggleSidebar()" class="header-icon-btn h-11 w-11 shrink-0 flex items-center justify-center text-gray-600 focus:outline-none md:hidden">
                         <i class="fas fa-bars text-xl"></i>
                     </button>
                     <div class="header-search flex items-center gap-2.5 px-4 h-11 flex-1 min-w-0 md:max-w-md">
@@ -977,7 +1002,7 @@
                     </div>
                 </div>
              
-                <div class="flex items-center gap-3 shrink-0">
+                <div class="header-right flex items-center gap-3 shrink-0">
                     <div id="bellWrap" class="relative shrink-0">
                         <button id="bellButton" onclick="toggleBellPanel(event)" title="নোটিফিকেশন" class="h-11 w-11 shrink-0 flex items-center justify-center text-gray-500 hover:text-emerald-700 relative">
                             <i class="fas fa-bell"></i>
@@ -995,7 +1020,7 @@
                     <!-- ডান কোণর অ্যাডমিন ড্রপডাউন কন্টেইনার -->
                     <div class="relative inline-block text-left">
                         <button id="adminMenuButton" onclick="toggleAdminMenu()" class="h-11 flex items-center space-x-2 focus:outline-none bg-emerald-700 text-white px-4 rounded-xl shadow hover:bg-emerald-800 transition-colors">
-                            <span>🛡️</span>
+                            <span class="admin-shield">🛡️</span>
                             <span class="font-semibold">Admin</span>
                             <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>

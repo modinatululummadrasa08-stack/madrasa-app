@@ -532,6 +532,45 @@
         :root[data-theme="light"] .badge-absent, :root[data-theme="light"] .badge-late { color:#b45309; }
         .badge-neutral { background:rgba(var(--th-light-rgb),.12); color:var(--th-muted); border-color:rgba(var(--th-light-rgb),.35); }
         .teacher-card-address { margin-top:.45rem; font-size:.84rem; color:var(--th-muted); line-height:1.5; word-break:break-word; }
+        /* শিক্ষক/স্টাফ কার্ড — ছাত্রের কার্ড থেকে আলাদা, পেশাদার নকশা (জামিলের অনুমোদিত প্রিভিউ অনুযায়ী), রং থিম অনুযায়ী, সোনালি ছোঁয়া */
+        .teacher-card { position:relative; background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1.5px solid #d4a017; outline:1px solid rgba(212,160,23,.55); outline-offset:-5px; border-radius:1rem; padding:.85rem .9rem .8rem; box-shadow:0 10px 28px rgba(0,0,0,.28); color:var(--th-text); text-align:left; }
+        :root[data-theme="light"] .teacher-card { box-shadow:0 6px 20px rgba(76,29,149,.12); }
+        .teacher-card-head { display:flex; align-items:center; gap:.7rem; min-width:0; }
+        .teacher-avatar { width:52px; height:52px; flex:0 0 52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.05rem; font-weight:800; color:var(--th-text-strong); background:rgba(var(--th-accent-rgb),.35); border:2px solid #d4a017; }
+        .teacher-head-text { flex:1 1 auto; min-width:0; }
+        .teacher-card-name { font-size:1.12rem; font-weight:800; color:var(--th-text-strong); line-height:1.35; word-break:break-word; }
+        .teacher-card-serial { margin-top:.1rem; font-size:.88rem; font-weight:700; color:#e8b93c; line-height:1.4; }
+        :root[data-theme="light"] .teacher-card-serial { color:#92600a; }
+        .teacher-type-badge { flex:0 0 auto; align-self:flex-start; background:linear-gradient(145deg,#e8b93c,#c9930a); color:#2a1a00; font-size:.8rem; font-weight:800; line-height:1.4; padding:.22rem .85rem; border-radius:999px; }
+        .teacher-card-divider { display:flex; align-items:center; gap:.55rem; margin:.65rem 0 .6rem; }
+        .teacher-card-divider::before, .teacher-card-divider::after { content:""; flex:1 1 auto; border-top:1px solid rgba(212,160,23,.65); }
+        .teacher-card-divider span { width:8px; height:8px; flex:0 0 8px; background:#d4a017; transform:rotate(45deg); }
+        .teacher-info-grid { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+        .teacher-info-box { background:rgba(var(--th-accent-rgb),.14); border-radius:.65rem; padding:.42rem .6rem; min-width:0; }
+        .teacher-info-box.wide { grid-column:1/-1; }
+        .teacher-info-label { font-size:.78rem; color:var(--th-muted); line-height:1.4; }
+        .teacher-info-label::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:#d4a017; margin-right:.4rem; vertical-align:middle; }
+        .teacher-info-value { font-size:.95rem; font-weight:700; color:var(--th-text-strong); line-height:1.45; word-break:break-word; }
+        .teacher-info-value a.phone-link { color:var(--th-text-strong); }
+        .teacher-card-actions { display:flex; gap:.5rem; margin-top:.65rem; }
+        .teacher-card-btn { flex:1 1 0; min-width:0; display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; font-weight:800; line-height:1.4; padding:.45rem .4rem; min-height:2.3rem; border-radius:.65rem; cursor:pointer; font-family:inherit; background:transparent; transition:background .18s ease, opacity .18s ease; white-space:nowrap; }
+        .teacher-detail-btn { color:#e8b93c; border:1.5px solid #d4a017; }
+        :root[data-theme="light"] .teacher-detail-btn { color:#92600a; }
+        .teacher-detail-btn:hover { background:rgba(212,160,23,.16); }
+        .teacher-edit-btn { color:var(--th-soft); border:1.5px solid rgba(var(--th-light-rgb),.65); }
+        .teacher-edit-btn:hover:not(:disabled) { background:rgba(var(--th-accent-rgb),.30); }
+        .teacher-delete-btn { color:var(--th-danger-text); border:1.5px solid rgba(248,113,113,.6); }
+        .teacher-delete-btn:hover:not(:disabled) { background:rgba(220,38,38,.22); }
+        .teacher-card-btn:disabled { opacity:.45; cursor:not-allowed; }
+        @media (max-width:480px) {
+            .teacher-card { padding:.75rem .8rem .7rem; }
+            .teacher-avatar { width:46px; height:46px; flex-basis:46px; font-size:.95rem; }
+            .teacher-card-name { font-size:1rem; }
+            .teacher-type-badge { font-size:.72rem; padding:.18rem .65rem; }
+            .teacher-info-grid { gap:.4rem; }
+            .teacher-info-value { font-size:.88rem; }
+            .teacher-card-btn { font-size:.8rem; }
+        }
         .student-list-empty { grid-column:1/-1; text-align:center; color:var(--th-muted); padding:1.1rem .8rem; font-size:.9rem; }
 
         /* ===== ছাত্র এডিট বক্স (পর্দার উপরে overlay) ===== */
@@ -4499,108 +4538,109 @@
                 const mobile = teacherMobile(d);
                 const village = teacherVillage(d);
                 const district = teacherDistrict(d);
-                const oldAddress = (!village && !district) ? teacherField(d, ['ঠিকানা', 'address']) : '';
+
+                const type = teacherType(d);
+                const post = teacherField(d, ['ডাকঘর', 'postOffice', 'post']);
+                const thana = teacherField(d, ['উপজেলা/থানা', 'উপজেলা', 'থানা', 'thana', 'upazila']);
+                const oldAddr = (!village && !district && !post && !thana) ? teacherField(d, ['ঠিকানা', 'address']) : '';
 
                 const card = document.createElement('div');
-                card.className = 'student-card status-neutral';
+                card.className = 'teacher-card';
                 // কার্ডে চাপ দিলে কিছু খুলবে না — বিস্তারিত/এডিট শুধু নিজ নিজ বোতামে
+                // কার্ডে পিতার নাম ও মাসিক বেতন দেখাবে না (জামিলের নির্দেশ); পিতার নাম বিস্তারিত তথ্যে থাকবে
 
                 const head = document.createElement('div');
-                head.className = 'student-card-head';
+                head.className = 'teacher-card-head';
                 const avatar = document.createElement('div');
-                avatar.className = 'student-avatar';
-                avatar.textContent = name && name !== 'নাম দেওয়া হয়নি' ? name.trim().charAt(0) : '?';
+                avatar.className = 'teacher-avatar';
+                const nameWords = (name && name !== 'নাম দেওয়া হয়নি') ? name.trim().split(/\s+/) : [];
+                const prefixWords = ['মাওলানা', 'মাওঃ', 'মাও', 'হাফেজ', 'কারী', 'মাস্টার', 'মুফতি', 'আলহাজ্ব'];
+                const avatarWord = nameWords.length > 1 && prefixWords.indexOf(nameWords[0]) !== -1 ? nameWords[1] : (nameWords[0] || '');
+                avatar.textContent = avatarWord ? Array.from(avatarWord).slice(0, 2).join('') : '?';
                 const headText = document.createElement('div');
-                headText.className = 'student-head-text';
+                headText.className = 'teacher-head-text';
                 const nameEl = document.createElement('div');
-                nameEl.className = 'student-card-name';
+                nameEl.className = 'teacher-card-name';
                 nameEl.textContent = name;
                 headText.appendChild(nameEl);
-                const detailBtn = document.createElement('button');
-                detailBtn.type = 'button';
-                detailBtn.className = 'student-detail-open-btn';
-                detailBtn.textContent = 'বিস্তারিত তথ্য';
-                detailBtn.onclick = function (ev) { ev.stopPropagation(); showTeacherDetail(t.id, false, 'view'); };
-                headText.appendChild(detailBtn);
+                if (serial) {
+                    const serialEl = document.createElement('div');
+                    serialEl.className = 'teacher-card-serial';
+                    serialEl.textContent = 'ক্রমিক নং ' + toBn(serial);
+                    headText.appendChild(serialEl);
+                }
+                const badge = document.createElement('span');
+                badge.className = 'teacher-type-badge';
+                badge.textContent = type;
+                head.appendChild(avatar);
+                head.appendChild(headText);
+                head.appendChild(badge);
+                card.appendChild(head);
+
+                const divider = document.createElement('div');
+                divider.className = 'teacher-card-divider';
+                divider.appendChild(document.createElement('span'));
+                card.appendChild(divider);
+
+                const infoItems = [];
+                if (mobile) infoItems.push(['মোবাইল নং:', mobile, true]);
+                if (village) infoItems.push(['গ্রাম/পাড়া:', village, false]);
+                if (post) infoItems.push(['ডাকঘর:', post, false]);
+                if (thana) infoItems.push(['উপজেলা/থানা:', thana, false]);
+                if (district) infoItems.push(['জেলা:', district, false]);
+                if (role) infoItems.push(['পদবি:', role, false]);
+                if (oldAddr) infoItems.push(['ঠিকানা:', oldAddr, false, true]);
+                if (infoItems.length) {
+                    const grid = document.createElement('div');
+                    grid.className = 'teacher-info-grid';
+                    infoItems.forEach(function (item) {
+                        const box = document.createElement('div');
+                        box.className = 'teacher-info-box' + (item[3] ? ' wide' : '');
+                        const label = document.createElement('div');
+                        label.className = 'teacher-info-label';
+                        label.textContent = item[0];
+                        const value = document.createElement('div');
+                        value.className = 'teacher-info-value';
+                        if (item[2] && phoneHref(item[1])) {
+                            const tel = document.createElement('a');
+                            tel.className = 'phone-link';
+                            tel.href = phoneHref(item[1]);
+                            tel.textContent = toBn(item[1]);
+                            tel.onclick = function (ev) { ev.stopPropagation(); };
+                            value.appendChild(tel);
+                        } else {
+                            value.textContent = item[2] ? toBn(item[1]) : item[1];
+                        }
+                        box.appendChild(label);
+                        box.appendChild(value);
+                        grid.appendChild(box);
+                    });
+                    card.appendChild(grid);
+                }
 
                 const actions = document.createElement('div');
-                actions.className = 'student-card-actions';
+                actions.className = 'teacher-card-actions';
+                const detailBtn = document.createElement('button');
+                detailBtn.type = 'button';
+                detailBtn.className = 'teacher-card-btn teacher-detail-btn';
+                detailBtn.textContent = 'বিস্তারিত তথ্য';
+                detailBtn.onclick = function (ev) { ev.stopPropagation(); showTeacherDetail(t.id, false, 'view'); };
                 const editBtn = document.createElement('button');
                 editBtn.type = 'button';
-                editBtn.className = 'student-card-action student-edit-btn';
+                editBtn.className = 'teacher-card-btn teacher-edit-btn student-card-action';
                 editBtn.textContent = 'এডিট';
                 editBtn.disabled = !isAdmin();
                 editBtn.onclick = function (ev) { ev.stopPropagation(); openTeacherEdit(t.id); };
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
-                delBtn.className = 'student-card-action student-delete-btn';
+                delBtn.className = 'teacher-card-btn teacher-delete-btn student-card-action';
                 delBtn.textContent = 'ডিলিট';
                 delBtn.disabled = !isAdmin();
                 delBtn.onclick = function (ev) { ev.stopPropagation(); deleteTeacher(t.id); };
+                actions.appendChild(detailBtn);
                 actions.appendChild(editBtn);
                 actions.appendChild(delBtn);
-
-                head.appendChild(avatar);
-                head.appendChild(headText);
-                head.appendChild(actions);
-                card.appendChild(head);
-
-                const subEl = document.createElement('div');
-                subEl.className = 'student-card-sub';
-                const subParts = [];
-                if (serial) subParts.push('ক্রমিক নং: ' + toBn(serial));
-                if (role) subParts.push('পদবি: ' + role);
-                if (subParts.length) {
-                    subParts.forEach(function (part, idx) {
-                        if (idx) {
-                            const sep = document.createElement('span');
-                            sep.className = 'sub-sep';
-                            sep.textContent = '|';
-                            subEl.appendChild(sep);
-                        }
-                        subEl.appendChild(document.createTextNode(part));
-                    });
-                } else {
-                    subEl.textContent = 'পদবি দেওয়া হয়নি';
-                }
-                card.appendChild(subEl);
-
-                const divider = document.createElement('hr');
-                divider.className = 'student-card-divider';
-                card.appendChild(divider);
-
-                const meta = document.createElement('div');
-                meta.className = 'student-card-meta';
-                const mobileWrap = document.createElement('span');
-                const mobileLabel = document.createElement('span');
-                mobileLabel.className = 'meta-label';
-                mobileLabel.textContent = 'মোবাইল নং: ';
-                mobileWrap.appendChild(mobileLabel);
-                if (mobile && phoneHref(mobile)) {
-                    const tel = document.createElement('a');
-                    tel.className = 'phone-link';
-                    tel.href = phoneHref(mobile);
-                    tel.textContent = toBn(mobile);
-                    tel.onclick = function (ev) { ev.stopPropagation(); };
-                    mobileWrap.appendChild(tel);
-                } else if (mobile) {
-                    mobileWrap.appendChild(document.createTextNode(toBn(mobile)));
-                } else {
-                    mobileWrap.appendChild(document.createTextNode('—'));
-                }
-                meta.appendChild(mobileWrap);
-                card.appendChild(meta);
-
-                // কার্ডে শুধু গ্রাম/পাড়া ও জেলা; পুরো ঠিকানা বিস্তারিত তথ্যে
-                const cardAddrParts = [];
-                if (village) cardAddrParts.push('গ্রাম/পাড়া: ' + village);
-                if (district) cardAddrParts.push('জেলা: ' + district);
-                if (cardAddrParts.length || oldAddress) {
-                    const addrEl = document.createElement('div');
-                    addrEl.className = 'teacher-card-address';
-                    addrEl.textContent = cardAddrParts.length ? cardAddrParts.join('  |  ') : 'ঠিকানা: ' + oldAddress;
-                    card.appendChild(addrEl);
-                }
+                card.appendChild(actions);
 
                 frag.appendChild(card);
             });

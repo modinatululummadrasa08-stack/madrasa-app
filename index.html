@@ -622,6 +622,9 @@
         .teacher-edit-actions { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1rem; }
         .teacher-edit-actions .student-detail-btn { flex:1 1 10rem; }
         .teacher-edit-actions .student-detail-btn:disabled { opacity:.55; cursor:not-allowed; }
+        /* সংরক্ষণের বার্তা: পর্দায় কিছুক্ষণ ভেসে থাকবে, যাতে চোখে পড়ে */
+        .saved-toast { position:fixed; left:50%; bottom:calc(1.1rem + env(safe-area-inset-bottom, 0px)); transform:translate(-50%, 1rem); z-index:99999; max-width:min(92vw, 34rem); box-sizing:border-box; padding:.85rem 1.15rem; border-radius:1rem; background:var(--th-accent-dark); color:#fff; border:1.5px solid rgba(255,255,255,.45); box-shadow:0 16px 42px rgba(0,0,0,.42); font-family:inherit; font-size:1rem; font-weight:800; line-height:1.5; text-align:center; white-space:pre-line; opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease; }
+        .saved-toast.show { opacity:1; transform:translate(-50%, 0); }
         .adm-back { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .5rem 1.1rem; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; font-family: inherit; }
         .adm-back:hover { background: rgba(255,255,255,.24); }
         .adm-req { color: var(--th-danger-text); font-weight: 800; }
@@ -2480,6 +2483,26 @@
                 ? (successMsg || 'তথ্য সংরক্ষণ করা হয়েছে।') + '\nইন্টারনেট ধীর থাকায় সার্ভারে উঠতে একটু সময় লাগতে পারে। নেট এলেই নিজে থেকে উঠে যাবে।'
                 : (successMsg || 'তথ্য সংরক্ষণ করা হয়েছে।');
         }
+        // সফল সংরক্ষণের বার্তা পর্দায় ভাসিয়ে দেখানো হয় (alert অনেক সময় চোখে পড়ে না):
+        // তালিকায় ফেরার পরেও বার্তাটা কিছুক্ষণ থাকে, তারপর নিজে মিলিয়ে যায়।
+        let savedToastTimer = null;
+        function showSavedToast(text) {
+            let toast = document.getElementById('savedToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'savedToast';
+                toast.className = 'saved-toast';
+                toast.setAttribute('role', 'status');
+                toast.setAttribute('aria-live', 'polite');
+                document.body.appendChild(toast);
+            }
+            toast.textContent = text || 'তথ্য সংরক্ষণ করা হয়েছে।';
+            toast.classList.remove('show');
+            void toast.offsetWidth; // আবার দেখানোর আগে অবস্থা নতুন করে শুরু
+            toast.classList.add('show');
+            if (savedToastTimer) clearTimeout(savedToastTimer);
+            savedToastTimer = setTimeout(function () { toast.classList.remove('show'); }, 4500);
+        }
         function setBtnBusy(btn, busy, busyText) {
             if (!btn) return;
             if (busy) {
@@ -3148,7 +3171,7 @@
                 const admDiv = admChosenDivision || fields['বিভাগ'] || '';
                 if (admDiv) { docData.division = admDiv; fields['বিভাগ'] = admDiv; }
                 const admAck = await writeAck(db.collection('students').add(docData));
-                alert(savedAlertText(admAck, successMsg));
+                showSavedToast(savedAlertText(admAck, successMsg));
                 form.reset();
                 // সংরক্ষণের পর বিভাগটা আগেরটাই থাকুক, যাতে পরের ছাত্রও একই বিভাগে বসে
                 if (admDiv) admChosenDivision = admDiv;
@@ -4184,7 +4207,7 @@
                 }
                 const ack = await writeAck(writePromise);
                 Object.assign(s.fields, updated);
-                alert(savedAlertText(ack));
+                showSavedToast(savedAlertText(ack));
                 closeStudentDetail();
                 loadStudents();
             } catch (err) {
@@ -4201,7 +4224,7 @@
             if (!confirm((s ? studentName(s.fields) : 'এই শিক্ষার্থীর') + ' তথ্য মুছে ফেলতে চান? এটা ফিরিয়ে আনা যাবে না।')) return;
             try {
                 const delAck = await writeAck(db.collection('students').doc(id).delete());
-                alert(savedAlertText(delAck, 'মুছে ফেলা হয়েছে।'));
+                showSavedToast(savedAlertText(delAck, 'মুছে ফেলা হয়েছে।'));
                 closeStudentDetail();
                 loadStudents().then(updateDashboardStats);
                 loadFees();
@@ -4726,32 +4749,37 @@
             const form = document.createElement('form');
             form.className = 'grid grid-cols-1 md:grid-cols-3 gap-3';
             form.onsubmit = function (e) { return saveTeacherEdit(e, id); };
-            teacherDetailKeys(t.data).forEach(function (key) {
+            // এডিট পেজ হুবহু "শিক্ষক/স্টাফ যোগ করুন" ফর্মের মতো: শুধু ওই ৯টি ঘর।
+            // ধরন ঘর নেই (কার্ড বেছে ঢোকা হয়), বাড়তি পুরনো ঘরও দেখাবে না;
+            // তবে তথ্যের ভিতরে ধরন ও বাড়তি ঘর আগের মতোই থাকবে, সংরক্ষণে মুছবে না।
+            const editAliases = {
+                'ক্রমিক নং': ['ক্রমিক নং', 'ক্রমিক', 'serial', 'serialNo'],
+                'পদবি': ['পদবি', 'পদ', 'role'],
+                'পিতার নাম': ['পিতার নাম', 'fatherName', 'father'],
+                'মোবাইল নং': ['মোবাইল নং', 'মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile'],
+                'গ্রাম/পাড়া': ['গ্রাম/পাড়া', 'গ্রাম', 'পাড়া', 'village'],
+                'ডাকঘর': ['ডাকঘর', 'postOffice', 'post'],
+                'উপজেলা/থানা': ['উপজেলা/থানা', 'উপজেলা', 'থানা', 'thana', 'upazila'],
+                'জেলা': ['জেলা', 'district']
+            };
+            editAliases[type + 'ের নাম'] = [type + 'ের নাম', 'শিক্ষকের নাম', 'স্টাফের নাম', 'নাম', 'name'];
+            teacherFormFields(type).forEach(function (f) {
+                const labelText = f[0];
+                const aliases = editAliases[labelText] || [labelText];
+                const key = aliases.find(function (k) { return Object.prototype.hasOwnProperty.call(t.data, k); }) || labelText;
                 const fieldWrap = document.createElement('div');
                 fieldWrap.className = 'teacher-edit-field';
                 const label = document.createElement('label');
-                label.textContent = teacherDetailLabel(key, t.data);
+                label.textContent = labelText;
                 fieldWrap.appendChild(label);
-                if (teacherDetailLabel(key, t.data) === 'ধরন') {
-                    const sel = document.createElement('select');
-                    sel.className = 'teacher-edit-input';
-                    sel.dataset.key = 'ধরন';
-                    ['শিক্ষক', 'স্টাফ'].forEach(function (o) {
-                        const opt = document.createElement('option');
-                        opt.value = o; opt.textContent = o;
-                        if (type === o) opt.selected = true;
-                        sel.appendChild(opt);
-                    });
-                    fieldWrap.appendChild(sel);
-                } else {
-                    const input = document.createElement('input');
-                    input.type = 'text';
-                    input.className = 'teacher-edit-input';
-                    input.dataset.key = key;
-                    input.placeholder = teacherDetailLabel(key, t.data);
-                    input.value = t.data[key] === true ? 'হ্যাঁ' : (t.data[key] === false ? 'না' : (t.data[key] || ''));
-                    fieldWrap.appendChild(input);
-                }
+                const input = document.createElement('input');
+                input.type = f[1] || 'text';
+                input.className = 'teacher-edit-input';
+                input.dataset.key = key;
+                input.placeholder = labelText;
+                if (f[2]) input.required = true;
+                input.value = t.data[key] === true ? 'হ্যাঁ' : (t.data[key] === false ? 'না' : (t.data[key] || ''));
+                fieldWrap.appendChild(input);
                 form.appendChild(fieldWrap);
             });
             const actions = document.createElement('div');
@@ -4807,7 +4835,7 @@
             try {
                 const ack = await writeAck(updateFieldsSafe(db.collection('teachers').doc(id), updated));
                 Object.assign(t.data, updated);
-                alert(savedAlertText(ack));
+                showSavedToast(savedAlertText(ack));
                 loadTeachers();
                 if (typeof updateDashboardStats === 'function') updateDashboardStats();
                 backFromTeacherEdit(teacherType(t.data));
@@ -4834,7 +4862,7 @@
             try {
                 const ack = await writeAck(updateFieldsSafe(db.collection('teachers').doc(id), updated));
                 Object.assign(t.data, updated);
-                alert(savedAlertText(ack));
+                showSavedToast(savedAlertText(ack));
                 closeTeacherDetail();
                 loadTeachers();
                 if (typeof updateDashboardStats === 'function') updateDashboardStats();
@@ -4851,7 +4879,7 @@
             try {
                 const ack = await writeAck(db.collection('teachers').doc(id).delete());
                 allTeachers = allTeachers.filter(function (x) { return x.id !== id; });
-                alert(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
+                showSavedToast(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
                 closeTeacherDetail(true);
                 loadTeachers();
                 if (typeof updateDashboardStats === 'function') updateDashboardStats();
@@ -5001,7 +5029,7 @@
                     loadFees();
                     if (typeof loadStudentCardExtras === 'function') loadStudentCardExtras();
                     updateDashboardStats();
-                    alert(savedAlertText(feeAck, 'ফি জমা সংরক্ষণ করা হয়েছে।'));
+                    showSavedToast(savedAlertText(feeAck, 'ফি জমা সংরক্ষণ করা হয়েছে।'));
                 } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
             }
             if (e.target.id === 'noticeForm') {
@@ -5016,7 +5044,7 @@
                     if (typeof checkNotifications === 'function') checkNotifications();
                     loadNotices();
                     updateDashboardStats();
-                    alert(savedAlertText(noticeAck, 'নোটিশ জারি করা হয়েছে।'));
+                    showSavedToast(savedAlertText(noticeAck, 'নোটিশ জারি করা হয়েছে।'));
                 } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
             }
         });
@@ -5346,7 +5374,7 @@
                 let ack;
                 if (e.target.dataset.editId) { delete data.createdAt; ack = await writeAck(updateFieldsSafe(db.collection(m.col).doc(e.target.dataset.editId), data)); delete e.target.dataset.editId; }
                 else ack = await writeAck(db.collection(m.col).add(data));
-                alert(savedAlertText(ack));
+                showSavedToast(savedAlertText(ack));
                 e.target.reset();
                 if (typeof checkNotifications === 'function') checkNotifications();
                 loadModule(key);
@@ -5375,7 +5403,7 @@
             if (!confirm('এই তথ্যটি মুছে ফেলবেন?')) return;
             try {
                 const ack = await writeAck(db.collection(MODULES[key].col).doc(id).delete());
-                alert(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
+                showSavedToast(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
                 loadModule(key);
                 if (key === 'hr-directory') { loadTeachers(); updateDashboardStats(); }
             } catch (err) { alert('মোছা যায়নি। আবার চেষ্টা করুন।\n' + err.message); }

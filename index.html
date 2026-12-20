@@ -505,8 +505,8 @@
         .student-card-name { font-size:1.02rem; font-weight:800; color:var(--th-text-strong); line-height:1.35; word-break:break-word; }
         .student-detail-open-btn { display:inline-block; margin-top:.3rem; padding:.18rem .7rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.65); background:rgba(var(--th-accent-rgb),.16); color:var(--th-soft); font-size:.78rem; font-weight:700; line-height:1.45; cursor:pointer; transition:background .18s ease; }
         .student-detail-open-btn:hover { background:rgba(var(--th-accent-rgb),.38); }
-        .student-card-sub { margin-top:.3rem; font-size:.88rem; color:var(--th-text2); line-height:1.4; word-break:break-word; }
-        .student-card-sub .sub-sep { color:var(--th-muted); margin:0 .7rem; }
+        .student-card-sub { margin-top:.45rem; font-size:clamp(.66rem,2.9vw,.88rem); color:var(--th-text2); line-height:1.4; white-space:nowrap; }
+        .student-card-sub .sub-sep { color:var(--th-muted); margin:0 .4rem; }
         .student-card-actions { display:flex; gap:.35rem; flex:0 0 auto; }
         .student-card-action { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; font-size:.78rem; font-weight:700; padding:.3rem .55rem; min-height:2rem; border-radius:.55rem; cursor:pointer; transition:background .18s ease, opacity .18s ease; line-height:1.4; }
         .student-edit-btn { background:rgba(var(--th-accent-rgb),.20); color:var(--th-soft); border:1.5px solid rgba(var(--th-light-rgb),.55); }
@@ -3529,8 +3529,6 @@
                 } else {
                     subEl.textContent = 'জামাত দেওয়া হয়নি';
                 }
-                headText.appendChild(subEl);
-
                 const actions = document.createElement('div');
                 actions.className = 'student-card-actions';
                 const editBtn = document.createElement('button');
@@ -3552,6 +3550,7 @@
                 head.appendChild(headText);
                 head.appendChild(actions);
                 card.appendChild(head);
+                card.appendChild(subEl);
 
                 const divider = document.createElement('hr');
                 divider.className = 'student-card-divider';

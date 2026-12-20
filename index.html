@@ -611,6 +611,17 @@
         .teacher-type-count { font-size: .95rem; font-weight: 700; color: var(--th-muted); }
         .teacher-back-btn { display: inline-flex; align-items: center; gap: .45rem; margin: .2rem 0 .9rem; padding: .45rem 1rem; border-radius: 999px; border: 1.5px solid rgba(var(--th-light-rgb),.45); background: rgba(var(--th-accent-rgb),.10); color: var(--th-text-strong); font-weight: 700; font-size: .92rem; cursor: pointer; font-family: inherit; }
         .teacher-back-btn:hover { background: rgba(var(--th-accent-rgb),.20); }
+        /* শিক্ষক/স্টাফ এডিট পেজ — "শিক্ষক যোগ করুন" পেজের মতোই, বক্স নয় */
+        .teacher-edit-page { background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.30); border-radius:1rem; padding:1rem .9rem 1.1rem; box-shadow:0 10px 28px rgba(0,0,0,.28); color:var(--th-text); }
+        @media (min-width:768px) { .teacher-edit-page { padding:1.4rem 1.5rem 1.6rem; } }
+        .teacher-edit-title { font-size:1.15rem; font-weight:800; color:var(--th-text-strong); line-height:1.4; }
+        .teacher-edit-sub { color:var(--th-muted); font-size:.88rem; margin:.15rem 0 .9rem; line-height:1.5; }
+        .teacher-edit-field label { display:block; font-size:.8rem; font-weight:700; color:var(--th-muted); margin-bottom:.25rem; line-height:1.4; }
+        .teacher-edit-field input, .teacher-edit-field select { width:100%; box-sizing:border-box; border:1.5px solid rgba(var(--th-light-rgb),.45); border-radius:.65rem; padding:.5rem .7rem; background:var(--th-input); color:var(--th-text); font-size:.95rem !important; line-height:1.45; font-family:inherit; }
+        .teacher-edit-field input:focus, .teacher-edit-field select:focus { outline:2px solid rgba(var(--th-light-rgb),.65); outline-offset:1px; border-color:var(--th-light); }
+        .teacher-edit-actions { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1rem; }
+        .teacher-edit-actions .student-detail-btn { flex:1 1 10rem; }
+        .teacher-edit-actions .student-detail-btn:disabled { opacity:.55; cursor:not-allowed; }
         .adm-back { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .5rem 1.1rem; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; font-family: inherit; }
         .adm-back:hover { background: rgba(255,255,255,.24); }
         .adm-req { color: var(--th-danger-text); font-weight: 800; }
@@ -1346,6 +1357,7 @@
                             </div>
                             <div id="teacherList" class="text-sm">তালিকা লোড হচ্ছে...</div>
                         </div>
+                        <div id="teacherEditWrap" class="hidden"></div>
                         <div id="teacherDetail" class="hidden"></div>
                     </div>
                 </div>
@@ -1856,16 +1868,22 @@
                 closeSidebar();
                 if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
                 if (s.detailId && typeof showStudentDetail === 'function') showStudentDetail(s.detailId, true);
-            } else if (s.layer === 'teacher-detail') {
+            } else if (s.layer === 'teacher-edit') {
                 closeSidebar();
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
                 if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
-                if (s.teacherDetailId && typeof showTeacherDetail === 'function') showTeacherDetail(s.teacherDetailId, true);
-            } else if (s.layer === 'teacher-list') {
+                if (s.teacherEditId && window.openTeacherEdit) openTeacherEdit(s.teacherEditId, true);
+            } else if (s.layer === 'teacher-list' || s.layer === 'teacher-detail') {
                 closeSidebar();
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
                 if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
-                if (window.openTeacherList) openTeacherList(s.teacherType || 'শিক্ষক', true);
+                if (window.__pendingTeacherListType) {
+                    const pendingType = window.__pendingTeacherListType;
+                    window.__pendingTeacherListType = null;
+                    if (window.openTeacherList) openTeacherList(pendingType, true);
+                } else if (s.layer === 'teacher-detail') {
+                    if (s.teacherDetailId && typeof showTeacherDetail === 'function') showTeacherDetail(s.teacherDetailId, true);
+                } else if (window.openTeacherList) openTeacherList(s.teacherType || 'শিক্ষক', true);
             } else if (s.layer === 'teacher-add') {
                 closeSidebar();
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
@@ -1881,6 +1899,7 @@
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
                 if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
                 if (window.chatToListUI) window.chatToListUI();
+                if (window.hideTeacherEditPage) hideTeacherEditPage();
                 if (s.tab === 'teacher-profiles' && window.showTeacherChooser) showTeacherChooser();
                 if (s.tab === 'hr-directory') { window.__teacherAddType = null; if (typeof loadModule === 'function') loadModule('hr-directory'); }
             }
@@ -2424,6 +2443,53 @@
             });
             if (!args.length) return Promise.resolve();
             return ref.update.apply(ref, args);
+        }
+
+        // সংরক্ষণের জবাবের জন্য অনন্ত অপেক্ষা নয়:
+        // Firestore-এর offline persistence চালু থাকায় নেট ধীর/না থাকলে
+        // write-এর promise অনেকক্ষণ ঝুলে থাকে, তখন সফল বার্তাও আসে না,
+        // বক্সও বন্ধ হয় না — সংরক্ষণ হয়েছে কিনা বোঝা যায় না।
+        // তাই নির্দিষ্ট সময়ে সার্ভারের জবাব না এলে 'queued' ধরা হয়:
+        // তথ্য ফোনে সংরক্ষিত আছে, নেট এলেই নিজে থেকে সার্ভারে উঠবে।
+        // পরে সত্যিই ব্যর্থ হলে বাংলায় জানানো হয়, নীরবে হারায় না।
+        function writeAck(promise, ms) {
+            const wait = ms || 8000;
+            let settled = false;
+            const tracked = Promise.resolve(promise).then(
+                function () { settled = true; return 'done'; },
+                function (err) {
+                    if (settled) {
+                        console.error(err);
+                        alert('আগের সংরক্ষণটা সার্ভারে ওঠেনি। ইন্টারনেট ঠিক করে আবার সংরক্ষণ করুন।\n' + (err && err.message ? err.message : ''));
+                        return 'failed-late';
+                    }
+                    throw err;
+                }
+            );
+            return Promise.race([
+                tracked,
+                new Promise(function (resolve) {
+                    setTimeout(function () {
+                        if (!settled) { settled = true; resolve('queued'); }
+                    }, wait);
+                })
+            ]);
+        }
+        function savedAlertText(ack, successMsg) {
+            return ack === 'queued'
+                ? (successMsg || 'তথ্য সংরক্ষণ করা হয়েছে।') + '\nইন্টারনেট ধীর থাকায় সার্ভারে উঠতে একটু সময় লাগতে পারে। নেট এলেই নিজে থেকে উঠে যাবে।'
+                : (successMsg || 'তথ্য সংরক্ষণ করা হয়েছে।');
+        }
+        function setBtnBusy(btn, busy, busyText) {
+            if (!btn) return;
+            if (busy) {
+                if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = busyText || 'সংরক্ষণ হচ্ছে...';
+            } else {
+                btn.disabled = false;
+                if (btn.dataset.origText) { btn.textContent = btn.dataset.origText; delete btn.dataset.origText; }
+            }
         }
 
         // শুধু-দেখা (view-only): অ্যাডমিন ছাড়া কেউ যোগ/এডিট/মুছতে পারবে না
@@ -3081,8 +3147,8 @@
                 if (fields['রোল']) docData.roll = fields['রোল'];
                 const admDiv = admChosenDivision || fields['বিভাগ'] || '';
                 if (admDiv) { docData.division = admDiv; fields['বিভাগ'] = admDiv; }
-                await db.collection('students').add(docData);
-                alert(successMsg);
+                const admAck = await writeAck(db.collection('students').add(docData));
+                alert(savedAlertText(admAck, successMsg));
                 form.reset();
                 // সংরক্ষণের পর বিভাগটা আগেরটাই থাকুক, যাতে পরের ছাত্রও একই বিভাগে বসে
                 if (admDiv) admChosenDivision = admDiv;
@@ -4064,7 +4130,7 @@
                 saveBtn.type = 'button';
                 saveBtn.className = 'student-detail-btn student-detail-save';
                 saveBtn.textContent = 'পরিবর্তন সংরক্ষণ করুন';
-                saveBtn.onclick = function () { saveStudentDetail(id); };
+                saveBtn.onclick = function () { saveStudentDetail(id, saveBtn); };
                 actions.appendChild(saveBtn);
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
@@ -4088,7 +4154,7 @@
             if (!fromHistory) navPush(currentTab, 'detail', { detailId: id });
         }
 
-        async function saveStudentDetail(id) {
+        async function saveStudentDetail(id, saveBtn) {
             if (!adminOnlyGuard()) return;
             const s = allStudents.find(function (x) { return x.id === id; });
             if (!s) return;
@@ -4105,21 +4171,27 @@
             if (updated['ছাত্রের নাম']) updated['নাম'] = updated['ছাত্রের নাম'];
             if (updated['মোবাইল']) updated['মোবাইল নম্বর'] = updated['মোবাইল'];
             if (updated['ভর্তি ইচ্ছুক জামাত/বিভাগ']) updated['ভর্তি ইচ্ছুক শ্রেণি'] = updated['ভর্তি ইচ্ছুক জামাত/বিভাগ'];
+            setBtnBusy(saveBtn, true);
             try {
+                let writePromise;
                 if (s.hasFields) {
                     const payload = { fields: updated };
                     if (updated['বিভাগ']) payload.division = updated['বিভাগ'];
                     if (updated['রোল']) payload.roll = updated['রোল'];
-                    await updateFieldsSafe(db.collection('students').doc(id), payload);
+                    writePromise = updateFieldsSafe(db.collection('students').doc(id), payload);
                 } else {
-                    await updateFieldsSafe(db.collection('students').doc(id), updated);
+                    writePromise = updateFieldsSafe(db.collection('students').doc(id), updated);
                 }
-                alert('তথ্য সংরক্ষণ করা হয়েছে।');
+                const ack = await writeAck(writePromise);
+                Object.assign(s.fields, updated);
+                alert(savedAlertText(ack));
                 closeStudentDetail();
                 loadStudents();
             } catch (err) {
                 console.error(err);
-                alert('সংরক্ষণ হয়নি।\n' + err.message);
+                alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message);
+            } finally {
+                setBtnBusy(saveBtn, false);
             }
         }
 
@@ -4128,8 +4200,8 @@
             const s = allStudents.find(function (x) { return x.id === id; });
             if (!confirm((s ? studentName(s.fields) : 'এই শিক্ষার্থীর') + ' তথ্য মুছে ফেলতে চান? এটা ফিরিয়ে আনা যাবে না।')) return;
             try {
-                await db.collection('students').doc(id).delete();
-                alert('মুছে ফেলা হয়েছে।');
+                const delAck = await writeAck(db.collection('students').doc(id).delete());
+                alert(savedAlertText(delAck, 'মুছে ফেলা হয়েছে।'));
                 closeStudentDetail();
                 loadStudents().then(updateDashboardStats);
                 loadFees();
@@ -4193,7 +4265,12 @@
             if (a) a.textContent = 'মোট ' + toBn(tc) + ' জন';
             if (b) b.textContent = 'মোট ' + toBn(sc) + ' জন';
         }
+        function hideTeacherEditPage() {
+            const wrap = document.getElementById('teacherEditWrap');
+            if (wrap) { wrap.classList.add('hidden'); wrap.innerHTML = ''; }
+        }
         function showTeacherChooser() {
+            hideTeacherEditPage();
             window.__teacherListType = null;
             const ch = document.getElementById('teacherChooser');
             const wrap = document.getElementById('teacherListWrap');
@@ -4202,6 +4279,7 @@
             updateTeacherChooserCounts();
         }
         function openTeacherList(type, fromHistory) {
+            hideTeacherEditPage();
             window.__teacherListType = (type === 'স্টাফ') ? 'স্টাফ' : 'শিক্ষক';
             const ch = document.getElementById('teacherChooser');
             const wrap = document.getElementById('teacherListWrap');
@@ -4370,7 +4448,7 @@
                 editBtn.className = 'student-card-action student-edit-btn';
                 editBtn.textContent = 'এডিট';
                 editBtn.disabled = !isAdmin();
-                editBtn.onclick = function (ev) { ev.stopPropagation(); showTeacherDetail(t.id, false, 'edit'); };
+                editBtn.onclick = function (ev) { ev.stopPropagation(); openTeacherEdit(t.id); };
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'student-card-action student-delete-btn';
@@ -4492,7 +4570,9 @@
             document.body.style.overflow = teacherDetailPrevOverflow;
         }
         function showTeacherDetail(id, fromHistory, mode) {
-            const editMode = mode === 'edit' && isAdmin();
+            // এডিট বক্সে নয় — "শিক্ষক যোগ করুন"-এর মতো পেজে খুলবে (জামিলের নির্দেশ)
+            if (mode === 'edit') { openTeacherEdit(id, fromHistory); return; }
+            const editMode = false;
             const t = allTeachers.find(function (x) { return x.id === id; });
             const box = document.getElementById('teacherDetail');
             if (!t || !box) return;
@@ -4582,7 +4662,7 @@
                 editGoBtn.type = 'button';
                 editGoBtn.className = 'student-detail-btn student-detail-save';
                 editGoBtn.textContent = 'এডিট করুন';
-                editGoBtn.onclick = function () { showTeacherDetail(id, true, 'edit'); };
+                editGoBtn.onclick = function () { closeTeacherDetail(true); openTeacherEdit(id); };
                 actions.appendChild(editGoBtn);
             }
             if (editMode) {
@@ -4613,6 +4693,132 @@
             body.scrollTop = 0;
             if (!fromHistory) navPush(currentTab, 'teacher-detail', { teacherDetailId: id });
         }
+        // শিক্ষক/স্টাফ এডিট: বক্স নয়, "শিক্ষক যোগ করুন"-এর মতো পেজ,
+        // ঘরগুলোতে আগের তথ্য বসানো থাকবে (জামিলের নির্দেশ)
+        function openTeacherEdit(id, fromHistory) {
+            if (!adminOnlyGuard()) return;
+            const t = allTeachers.find(function (x) { return x.id === id; });
+            const wrap = document.getElementById('teacherEditWrap');
+            if (!t || !wrap) return;
+            const type = teacherType(t.data);
+            const ch = document.getElementById('teacherChooser');
+            const listWrap = document.getElementById('teacherListWrap');
+            if (ch) ch.classList.add('hidden');
+            if (listWrap) listWrap.classList.add('hidden');
+            wrap.classList.remove('hidden');
+            wrap.innerHTML = '';
+            const page = document.createElement('div');
+            page.className = 'teacher-edit-page';
+            const backBtn = document.createElement('button');
+            backBtn.type = 'button';
+            backBtn.className = 'teacher-back-btn adm-nav';
+            backBtn.innerHTML = '<i class="fas fa-arrow-left"></i> ' + type + ' তালিকায় ফিরুন';
+            backBtn.onclick = function () { backFromTeacherEdit(type); };
+            page.appendChild(backBtn);
+            const title = document.createElement('div');
+            title.className = 'teacher-edit-title';
+            title.textContent = type + ' এডিট করুন';
+            page.appendChild(title);
+            const sub = document.createElement('div');
+            sub.className = 'teacher-edit-sub';
+            sub.textContent = teacherName(t.data) + ' — ঘরগুলোতে আগের তথ্য বসানো আছে। ঠিক করে "পরিবর্তন সংরক্ষণ করুন" চাপুন।';
+            page.appendChild(sub);
+            const form = document.createElement('form');
+            form.className = 'grid grid-cols-1 md:grid-cols-3 gap-3';
+            form.onsubmit = function (e) { return saveTeacherEdit(e, id); };
+            teacherDetailKeys(t.data).forEach(function (key) {
+                const fieldWrap = document.createElement('div');
+                fieldWrap.className = 'teacher-edit-field';
+                const label = document.createElement('label');
+                label.textContent = teacherDetailLabel(key, t.data);
+                fieldWrap.appendChild(label);
+                if (teacherDetailLabel(key, t.data) === 'ধরন') {
+                    const sel = document.createElement('select');
+                    sel.className = 'teacher-edit-input';
+                    sel.dataset.key = 'ধরন';
+                    ['শিক্ষক', 'স্টাফ'].forEach(function (o) {
+                        const opt = document.createElement('option');
+                        opt.value = o; opt.textContent = o;
+                        if (type === o) opt.selected = true;
+                        sel.appendChild(opt);
+                    });
+                    fieldWrap.appendChild(sel);
+                } else {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'teacher-edit-input';
+                    input.dataset.key = key;
+                    input.placeholder = teacherDetailLabel(key, t.data);
+                    input.value = t.data[key] === true ? 'হ্যাঁ' : (t.data[key] === false ? 'না' : (t.data[key] || ''));
+                    fieldWrap.appendChild(input);
+                }
+                form.appendChild(fieldWrap);
+            });
+            const actions = document.createElement('div');
+            actions.className = 'teacher-edit-actions md:col-span-3';
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'submit';
+            saveBtn.className = 'student-detail-btn student-detail-save';
+            saveBtn.textContent = 'পরিবর্তন সংরক্ষণ করুন';
+            actions.appendChild(saveBtn);
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'student-detail-btn student-detail-del';
+            delBtn.textContent = 'মুছে ফেলুন';
+            delBtn.onclick = function () { deleteTeacher(id); };
+            actions.appendChild(delBtn);
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'student-detail-btn student-detail-close';
+            cancelBtn.textContent = 'বাতিল';
+            cancelBtn.onclick = function () { backFromTeacherEdit(type); };
+            actions.appendChild(cancelBtn);
+            form.appendChild(actions);
+            page.appendChild(form);
+            wrap.appendChild(page);
+            window.scrollTo(0, 0);
+            if (!fromHistory) navPush('teacher-profiles', 'teacher-edit', { teacherEditId: id, teacherType: type });
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        function backFromTeacherEdit(type) {
+            const st = (typeof navState === 'function') ? navState() : null;
+            if (st && st.layer === 'teacher-edit') {
+                window.__pendingTeacherListType = type || window.__teacherListType || 'শিক্ষক';
+                history.back();
+                return;
+            }
+            openTeacherList(type || window.__teacherListType || 'শিক্ষক', true);
+        }
+        async function saveTeacherEdit(e, id) {
+            e.preventDefault();
+            if (!adminOnlyGuard()) return false;
+            const t = allTeachers.find(function (x) { return x.id === id; });
+            if (!t) return false;
+            const updated = {};
+            e.target.querySelectorAll('.teacher-edit-input').forEach(function (input) {
+                const key = input.dataset.key;
+                const orig = t.data[key];
+                if (orig === true && input.value === 'হ্যাঁ') updated[key] = true;
+                else if (orig === false && input.value === 'না') updated[key] = false;
+                else updated[key] = input.value;
+            });
+            const saveBtn = e.target.querySelector('button[type="submit"]');
+            setBtnBusy(saveBtn, true);
+            try {
+                const ack = await writeAck(updateFieldsSafe(db.collection('teachers').doc(id), updated));
+                Object.assign(t.data, updated);
+                alert(savedAlertText(ack));
+                loadTeachers();
+                if (typeof updateDashboardStats === 'function') updateDashboardStats();
+                backFromTeacherEdit(teacherType(t.data));
+            } catch (err) {
+                console.error(err);
+                alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message);
+            } finally {
+                setBtnBusy(saveBtn, false);
+            }
+            return false;
+        }
         async function saveTeacherDetail(id) {
             if (!adminOnlyGuard()) return;
             const t = allTeachers.find(function (x) { return x.id === id; });
@@ -4626,29 +4832,39 @@
                 else updated[key] = input.value;
             });
             try {
-                await updateFieldsSafe(db.collection('teachers').doc(id), updated);
-                alert('তথ্য সংরক্ষণ করা হয়েছে।');
+                const ack = await writeAck(updateFieldsSafe(db.collection('teachers').doc(id), updated));
+                Object.assign(t.data, updated);
+                alert(savedAlertText(ack));
                 closeTeacherDetail();
                 loadTeachers();
                 if (typeof updateDashboardStats === 'function') updateDashboardStats();
             } catch (err) {
                 console.error(err);
-                alert('সংরক্ষণ হয়নি।\n' + err.message);
+                alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message);
             }
         }
         async function deleteTeacher(id) {
             if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
             const t = allTeachers.find(function (x) { return x.id === id; });
             if (!confirm((t ? teacherName(t.data) : 'এই শিক্ষকের') + ' তথ্য মুছে ফেলতে চান? এটা ফিরিয়ে আনা যাবে না।')) return;
+            const delType = teacherType(t ? t.data : {});
             try {
-                await db.collection('teachers').doc(id).delete();
-                alert('মুছে ফেলা হয়েছে।');
-                closeTeacherDetail();
+                const ack = await writeAck(db.collection('teachers').doc(id).delete());
+                allTeachers = allTeachers.filter(function (x) { return x.id !== id; });
+                alert(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
+                closeTeacherDetail(true);
                 loadTeachers();
                 if (typeof updateDashboardStats === 'function') updateDashboardStats();
+                const st = (typeof navState === 'function') ? navState() : null;
+                if (st && (st.layer === 'teacher-edit' || st.layer === 'teacher-detail')) {
+                    window.__pendingTeacherListType = delType;
+                    history.back();
+                } else {
+                    renderTeachers();
+                }
             } catch (err) {
                 console.error(err);
-                alert('মোছা যায়নি।\n' + err.message);
+                alert('মোছা যায়নি। আবার চেষ্টা করুন।\n' + err.message);
             }
         }
 
@@ -4773,34 +4989,34 @@
             if (e.target.id === 'feeForm') {
                 e.preventDefault();
                 try {
-                    await db.collection('fees').add({
+                    const feeAck = await writeAck(db.collection('fees').add({
                         student: document.getElementById('feeStudent').value.trim(),
                         className: document.getElementById('feeClass').value.trim(),
                         month: document.getElementById('feeMonth').value.trim(),
                         amount: Number(document.getElementById('feeAmount').value) || 0,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
+                    }));
                     e.target.reset();
                     if (typeof checkNotifications === 'function') checkNotifications();
                     loadFees();
                     if (typeof loadStudentCardExtras === 'function') loadStudentCardExtras();
                     updateDashboardStats();
-                    alert('ফি জমা সংরক্ষণ করা হয়েছে।');
+                    alert(savedAlertText(feeAck, 'ফি জমা সংরক্ষণ করা হয়েছে।'));
                 } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
             }
             if (e.target.id === 'noticeForm') {
                 e.preventDefault();
                 try {
-                    await db.collection('notices').add({
+                    const noticeAck = await writeAck(db.collection('notices').add({
                         title: document.getElementById('noticeTitle').value.trim(),
                         body: document.getElementById('noticeBody').value.trim(),
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
+                    }));
                     e.target.reset();
                     if (typeof checkNotifications === 'function') checkNotifications();
                     loadNotices();
                     updateDashboardStats();
-                    alert('নোটিশ জারি করা হয়েছে।');
+                    alert(savedAlertText(noticeAck, 'নোটিশ জারি করা হয়েছে।'));
                 } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি।\n' + err.message); }
             }
         });
@@ -5124,14 +5340,19 @@
                 if (el) data[f[0]] = f[1] === 'number' ? Number(el.value || 0) : el.value;
             });
             if (key === 'hr-directory' && window.__teacherAddType) data['ধরন'] = window.__teacherAddType;
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            setBtnBusy(submitBtn, true);
             try {
-                if (e.target.dataset.editId) { delete data.createdAt; await updateFieldsSafe(db.collection(m.col).doc(e.target.dataset.editId), data); delete e.target.dataset.editId; }
-                else await db.collection(m.col).add(data);
+                let ack;
+                if (e.target.dataset.editId) { delete data.createdAt; ack = await writeAck(updateFieldsSafe(db.collection(m.col).doc(e.target.dataset.editId), data)); delete e.target.dataset.editId; }
+                else ack = await writeAck(db.collection(m.col).add(data));
+                alert(savedAlertText(ack));
                 e.target.reset();
                 if (typeof checkNotifications === 'function') checkNotifications();
                 loadModule(key);
-                if (key === 'hr-directory') updateDashboardStats();
-            } catch (err) { alert('সংরক্ষণ হয়নি। ' + err.message); }
+                if (key === 'hr-directory') { loadTeachers(); updateDashboardStats(); }
+            } catch (err) { alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(submitBtn, false); }
             return false;
         }
         function editModule(key, id) {
@@ -5153,10 +5374,11 @@
             if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
             if (!confirm('এই তথ্যটি মুছে ফেলবেন?')) return;
             try {
-                await db.collection(MODULES[key].col).doc(id).delete();
+                const ack = await writeAck(db.collection(MODULES[key].col).doc(id).delete());
+                alert(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
                 loadModule(key);
-                if (key === 'hr-directory') updateDashboardStats();
-            } catch (err) { alert('মোছা যায়নি। ' + err.message); }
+                if (key === 'hr-directory') { loadTeachers(); updateDashboardStats(); }
+            } catch (err) { alert('মোছা যায়নি। আবার চেষ্টা করুন।\n' + err.message); }
         }
         async function renderIdCard(box) {
             box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">আইডি কার্ড ও প্রশংসাপত্র</h3><select id="idcardStudent" class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-emerald-600" onchange="showIdCard()"><option value="">ছাত্র বেছে নিন</option></select><div id="idcardView"></div></div>';

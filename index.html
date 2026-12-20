@@ -2,6 +2,8 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
     <script>
         if (localStorage.getItem('desktopMode') === '1') {
@@ -1528,21 +1530,69 @@
         //    কখনো নামা হয় না; ২) auth listener বসে persistence ঠিক হওয়ার
         //    পরেই, যাতে সেভ করা লগইন ফেরত আসে; ৩) sw.js নেট থেকে
         //    cache bypass করে টাটকা পেজ আনে।
+        // madrasaAuthPersistV5: AppsGeyser WebView-সহ সব ফোনে লগইন টেকানো।
+        // localStorage সত্যিই লেখা যায় কিনা পরীক্ষা করে তবেই LOCAL ধরা হয়;
+        // localStorage একেবারে না চললে ডিফল্ট (IndexedDB) persistence-ই
+        // থাকে, SESSION/NONE-এ কখনো নামা হয় না। ব্যর্থ হলে backoff দিয়ে
+        // বারবার চেষ্টা, আর ব্যর্থ ফল cache করা হয় না, যাতে পরের লগইনে
+        // আবার চেষ্টা হয়। পাসওয়ার্ড কোথাও সংরক্ষণ করা হয় না।
+        function probeLocalStorage() {
+            try {
+                var k = '__madrasa_ls_probe__';
+                localStorage.setItem(k, '1');
+                var ok = localStorage.getItem(k) === '1';
+                localStorage.removeItem(k);
+                return ok;
+            } catch (e) { return false; }
+        }
         var __persistencePromise = null;
-        function ensureLocalPersistence() {
-            if (__persistencePromise) return __persistencePromise;
+        var __persistenceMode = '';
+        function ensureLocalPersistence(force) {
+            if (__persistencePromise && !force) return __persistencePromise;
             __persistencePromise = (async function () {
-                for (var attempt = 0; attempt < 3; attempt++) {
+                if (!probeLocalStorage()) {
+                    // এই ফোনে localStorage চলছে না; ডিফল্ট IndexedDB-ই ভরসা,
+                    // সেটাকে SESSION করে দুর্বল করা হবে না।
+                    __persistenceMode = 'indexeddb-default';
+                    return true;
+                }
+                var delays = [0, 400, 800, 1600, 3200, 3200];
+                for (var attempt = 0; attempt < delays.length; attempt++) {
+                    if (delays[attempt]) await new Promise(function (r) { setTimeout(r, delays[attempt]); });
                     try {
                         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                        __persistenceMode = 'local';
                         return true;
-                    } catch (e) {
-                        await new Promise(function (r) { setTimeout(r, 600); });
-                    }
+                    } catch (e) { /* আবার চেষ্টা হবে */ }
                 }
+                __persistencePromise = null; // ব্যর্থ ফল ধরে রাখা নয়
                 return false;
             })();
             return __persistencePromise;
+        }
+        function authStoredInLocalStorage() {
+            try {
+                for (var i = 0; i < localStorage.length; i++) {
+                    var k = localStorage.key(i);
+                    if (k && k.indexOf('firebase:authUser:') === 0 && localStorage.getItem(k)) return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+        // লগইনের পর যাচাই: লগইন সত্যিই ফোনে জমা হয়েছে কিনা। না হলে
+        // persistence আবার বসিয়ে বারবার যাচাই; শেষেও না হলে চুপ না থেকে
+        // ব্যবহারকারীকে জানানো হয়, যাতে স্ক্রিনশট পাঠাতে পারেন।
+        async function verifyLoginStored() {
+            if (__persistenceMode === 'indexeddb-default') return;
+            for (var i = 0; i < 5; i++) {
+                if (authStoredInLocalStorage()) return;
+                await new Promise(function (r) { setTimeout(r, 800 * (i + 1)); });
+                if (authStoredInLocalStorage()) return;
+                try { await ensureLocalPersistence(true); } catch (e) {}
+            }
+            if (!authStoredInLocalStorage() && auth.currentUser) {
+                alert('লগইন হয়েছে, কিন্তু এই ফোনে লগইন মনে রাখা যাচ্ছে না। অ্যাপ বন্ধ করে খুললে আবার লগইন চাইতে পারে। এই বার্তার স্ক্রিনশট কর্তৃপক্ষকে পাঠান।');
+            }
         }
         function requestPersistentStorage() {
             try {
@@ -1583,7 +1633,7 @@
                         authNullTimer = null;
                         authFirstEvent = false;
                         if (!auth.currentUser) handleAuthState(null);
-                    }, 3000);
+                    }, 5000);
                     return;
                 }
                 authFirstEvent = false;
@@ -1596,8 +1646,15 @@
         }
         window.__madrasaAuthReady = Promise.race([
             ensureLocalPersistence(),
-            new Promise(function (r) { setTimeout(function () { r(false); }, 3000); })
-        ]).then(function () { auth.onAuthStateChanged(handleAuthState); });
+            new Promise(function (r) { setTimeout(function () { r(false); }, 6000); })
+        ]).then(function () {
+            auth.onAuthStateChanged(handleAuthState);
+            // persistence দেরিতে ঠিক হলে সেভ করা লগইন ফিরে এসেছে কিনা
+            // আবার দেখা হয়, যাতে লগইন পেজে আটকে না থাকে।
+            ensureLocalPersistence().then(function () {
+                if (auth.currentUser) handleAuthState(auth.currentUser);
+            });
+        });
 
         // আগেরবারের ইমেইল মনে রাখা (শুধু ইমেইল, পাসওয়ার্ড নয়)
         try {
@@ -1617,6 +1674,7 @@
                 await ensureLocalPersistence();
                 await auth.signInWithEmailAndPassword(email, password);
                 try { localStorage.setItem('madrasaLoginEmail', email); } catch (e) {}
+                verifyLoginStored();
                 statusEl.textContent = 'লগইন সফল, অ্যাপ খুলছে...';
             } catch (err) {
                 console.error(err);
@@ -2245,6 +2303,7 @@
                 await ensureLocalPersistence();
                 await auth.createUserWithEmailAndPassword(codeEmail, pw);
                 try { localStorage.setItem('madrasaLoginEmail', codeEmail); } catch (e) {}
+                verifyLoginStored();
                 statusEl.textContent = 'অ্যাকাউন্ট হয়েছে, অ্যাপ খুলছে...';
             } catch (err) {
                 console.error(err);
@@ -2321,6 +2380,7 @@
                     return;
                 }
                 document.getElementById('loginEmail').value = resetEmail;
+                try { localStorage.setItem('madrasaLoginEmail', resetEmail); } catch (e) {}
                 document.getElementById('resetBox').classList.add('hidden');
                 document.getElementById('resetCodeBox').classList.add('hidden');
                 document.getElementById('resetCode').value = '';

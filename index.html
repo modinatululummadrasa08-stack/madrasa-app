@@ -518,6 +518,7 @@
         .student-card-meta .meta-label { color:var(--th-muted); }
         .student-card-meta a { color:var(--th-text2); text-decoration:none; font-weight:700; letter-spacing:.02em; }
         .student-card-meta .meta-date { color:var(--th-muted); font-size:.8rem; }
+        .student-card-meta .meta-khoraki { color:var(--th-muted); font-size:.8rem; font-weight:700; }
         .student-badges { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.55rem; }
         .student-badge { display:inline-flex; align-items:center; gap:.35rem; font-size:.78rem; font-weight:700; line-height:1.35; padding:.24rem .65rem; border-radius:999px; border:1.5px solid transparent; }
         .student-badge .badge-dot { width:6px; height:6px; flex:0 0 6px; border-radius:50%; background:currentColor; }
@@ -3067,6 +3068,23 @@
             if (f['ভর্তির তারিখ']) return formatStudentDate(f['ভর্তির তারিখ']);
             return formatStudentDate(s.createdAt || f.createdAt || '');
         }
+        // কার্ডে খোরাকী: অঙ্ক থাকলে টাকাসহ, ইমদাদি/যাকাত হলে ইমদাদি, অনাবাসিক হলে অনাবাসিক, তথ্য না থাকলে ফাঁকা
+        function studentKhorakiText(f) {
+            f = f || {};
+            const raw = String(f['খোরাকী'] || '').trim();
+            const food = String(f['আহারের ব্যবস্থা'] || '').trim();
+            const both = raw + ' ' + food;
+            if (/অনাবাসিক/.test(both)) return 'অনাবাসিক';
+            if (/ইমদাদি|যাকাত/.test(both)) return 'খোরাকী: ইমদাদি';
+            const en = raw.replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
+            const m = en.replace(/,/g, '').match(/\d+(?:\.\d+)?/);
+            if (m) {
+                const n = Math.round(parseFloat(m[0]));
+                if (n > 0) return 'খোরাকী: ' + toBn(n.toLocaleString('en-IN')) + ' টাকা';
+            }
+            if (/নিজ খোরাকী/.test(both)) return 'খোরাকী: নিজ খোরাকী';
+            return '';
+        }
         function normName(n) { return String(n || '').trim().replace(/\s+/g, ' '); }
         function todayISO() {
             const d = new Date();
@@ -3558,6 +3576,13 @@
                     dateEl.className = 'meta-date';
                     dateEl.textContent = 'ভর্তি: ' + admDate;
                     meta.appendChild(dateEl);
+                }
+                const khorakiText = studentKhorakiText(f);
+                if (khorakiText) {
+                    const khorakiEl = document.createElement('span');
+                    khorakiEl.className = 'meta-khoraki';
+                    khorakiEl.textContent = khorakiText;
+                    meta.appendChild(khorakiEl);
                 }
                 card.appendChild(meta);
 

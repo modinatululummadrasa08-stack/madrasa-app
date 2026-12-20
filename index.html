@@ -444,37 +444,69 @@
             .chat-fab { bottom:calc(1.1rem + env(safe-area-inset-bottom,0px)); }
         }
 
-        /* শিক্ষার্থীর কার্ড (সব শিক্ষার্থী তালিকা) */
+        /* শিক্ষার্থীর কার্ড (সব শিক্ষার্থী তালিকা) — v2 প্রিমিয়াম ডিজাইন, সব রং থিম অনুযায়ী */
+        .student-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.8rem; flex-wrap:wrap; }
+        .student-panel-title { font-size:1.45rem; font-weight:800; color:var(--th-text-strong); line-height:1.35; }
+        .student-panel-count { font-size:.92rem; color:var(--th-muted); margin-top:.15rem; }
+        .student-add-btn { background:linear-gradient(145deg, var(--th-light), var(--th-accent-dark)); color:#fff; font-weight:700; font-size:.95rem; padding:.6rem 1.4rem; border:none; border-radius:999px; cursor:pointer; box-shadow:0 6px 18px rgba(var(--th-accent-rgb),.45); }
+        .student-add-btn:hover { filter:brightness(1.08); }
+        .student-search-wrap { position:relative; margin-top:1rem; }
+        .student-search-wrap i { position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--th-light); pointer-events:none; }
+        #studentSearch { width:100%; border-radius:999px !important; padding:.75rem 1rem .75rem 2.7rem !important; font-size:.98rem; }
+        .student-chips { display:flex; gap:.55rem; flex-wrap:wrap; margin:.85rem 0 1.1rem; }
+        .student-chip { padding:.45rem 1.05rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.55); background:transparent; color:var(--th-soft); font-size:.92rem; font-weight:600; cursor:pointer; line-height:1.4; }
+        .student-chip:hover { background:rgba(var(--th-accent-rgb),.18); }
+        .student-chip.chip-active { background:var(--th-light); border-color:var(--th-light); color:var(--th-bg); font-weight:800; }
+        :root[data-theme="light"] .student-chip.chip-active { color:#fff; }
         #studentList { display:grid; grid-template-columns:1fr; gap:.9rem; }
         @media (min-width:768px) { #studentList { grid-template-columns:repeat(2,1fr); } }
         @media (min-width:1400px) { #studentList { grid-template-columns:repeat(3,1fr); } }
-        #studentList > * { contain-intrinsic-size:auto 200px; }
-        .student-card { background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.28); border-radius:1.15rem; padding:1rem 1.05rem; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.22); transition:border-color .18s ease, transform .18s ease; text-align:left; }
-        .student-card:hover { border-color:rgba(var(--th-light-rgb),.6); transform:translateY(-2px); }
-        .student-card-head { display:flex; align-items:center; gap:.8rem; min-width:0; }
-        .student-avatar { width:52px; height:52px; flex:0 0 52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.35rem; font-weight:700; color:#fff; background:linear-gradient(145deg, var(--th-light), var(--th-accent-dark)); box-shadow:0 4px 12px rgba(var(--th-accent-rgb),.45); }
-        .student-card-name { font-size:1.12rem; font-weight:700; color:var(--th-text-strong); line-height:1.35; word-break:break-word; }
-        .student-card-sub { font-size:.88rem; color:var(--th-muted); line-height:1.45; word-break:break-word; }
-        .student-card-mobile { margin-top:.7rem; font-size:.95rem; color:var(--th-text2); display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
-        .student-card-mobile i { color:var(--th-light); }
-        .student-card-mobile a { color:var(--th-text2); text-decoration:none; font-weight:600; letter-spacing:.02em; }
-        .student-badges { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.75rem; }
-        .student-badge { display:inline-flex; align-items:center; gap:.35rem; font-size:.82rem; font-weight:700; line-height:1.3; padding:.32rem .7rem; border-radius:999px; border:1px solid transparent; }
-        .badge-paid { background:rgba(5,150,105,.18); color:var(--th-green-text); border-color:rgba(52,211,153,.45); }
-        .badge-due { background:rgba(220,38,38,.16); color:var(--th-danger-text); border-color:rgba(248,113,113,.5); }
-        .badge-present { background:rgba(5,150,105,.18); color:var(--th-green-text); border-color:rgba(52,211,153,.45); }
-        .badge-absent { background:rgba(220,38,38,.16); color:var(--th-danger-text); border-color:rgba(248,113,113,.5); }
-        .badge-late { background:rgba(217,119,6,.18); color:#fbbf24; border-color:rgba(251,191,36,.5); }
-        :root[data-theme="light"] .badge-late { color:#b45309; }
-        .badge-neutral { background:rgba(var(--th-light-rgb),.12); color:var(--th-muted); border-color:rgba(var(--th-light-rgb),.3); }
-        .student-card-actions { display:flex; gap:.6rem; margin-top:.9rem; padding-top:.8rem; border-top:1px solid rgba(var(--th-light-rgb),.18); }
-        .student-card-action { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:.45rem; font-size:.92rem; font-weight:700; padding:.55rem .8rem; border-radius:.8rem; cursor:pointer; transition:background .18s ease, opacity .18s ease; }
-        .student-edit-btn { background:rgba(var(--th-accent-rgb),.22); color:var(--th-soft); border:1px solid rgba(var(--th-light-rgb),.5); }
+        #studentList > * { contain-intrinsic-size:auto 220px; }
+        .student-card { position:relative; overflow:hidden; background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.30); border-radius:1.35rem; padding:1.05rem 1.1rem 1rem 1.35rem; cursor:pointer; box-shadow:0 10px 28px rgba(0,0,0,.28); transition:border-color .18s ease, transform .18s ease; text-align:left; }
+        :root[data-theme="light"] .student-card { box-shadow:0 6px 20px rgba(76,29,149,.12); }
+        .student-card:hover { border-color:rgba(var(--th-light-rgb),.65); transform:translateY(-2px); }
+        .student-card::before { content:""; position:absolute; left:0; top:12%; bottom:12%; width:6px; border-radius:0 6px 6px 0; background:#9ca3af; }
+        .student-card.status-paid::before { background:#10b981; }
+        .student-card.status-due::before { background:#ef4444; }
+        .student-card.status-absent::before { background:#f59e0b; }
+        .student-card.status-neutral::before { background:var(--th-accent); }
+        .student-card-head { display:flex; align-items:flex-start; gap:.85rem; min-width:0; }
+        .student-avatar { width:58px; height:58px; flex:0 0 58px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:800; color:#fff; background:linear-gradient(145deg, var(--th-light), var(--th-accent-dark)); border:2px solid rgba(var(--th-light-rgb),.6); box-shadow:0 6px 16px rgba(var(--th-accent-rgb),.45); }
+        .student-card.status-paid .student-avatar { background:linear-gradient(145deg,#34d399,#059669); border-color:rgba(52,211,153,.7); box-shadow:0 6px 16px rgba(5,150,105,.45); }
+        .student-card.status-due .student-avatar { background:linear-gradient(145deg,#f87171,#dc2626); border-color:rgba(248,113,113,.7); box-shadow:0 6px 16px rgba(220,38,38,.45); }
+        .student-card.status-absent .student-avatar { background:linear-gradient(145deg,#fbbf24,#d97706); border-color:rgba(251,191,36,.7); box-shadow:0 6px 16px rgba(217,119,6,.45); }
+        .student-head-text { flex:1 1 auto; min-width:0; }
+        .student-card-name { font-size:1.18rem; font-weight:800; color:var(--th-text-strong); line-height:1.35; word-break:break-word; }
+        .student-division-pill { display:inline-block; margin-top:.35rem; padding:.14rem .75rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.65); background:rgba(var(--th-accent-rgb),.16); color:var(--th-soft); font-size:.82rem; font-weight:700; line-height:1.45; }
+        .student-card-sub { margin-top:.45rem; font-size:.95rem; color:var(--th-text2); line-height:1.5; word-break:break-word; }
+        .student-card-sub .sub-sep { color:var(--th-muted); margin:0 .35rem; }
+        .student-card-actions { display:flex; gap:.45rem; flex:0 0 auto; }
+        .student-card-action { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; font-size:.85rem; font-weight:700; padding:.42rem .8rem; border-radius:.7rem; cursor:pointer; transition:background .18s ease, opacity .18s ease; line-height:1.4; }
+        .student-edit-btn { background:rgba(var(--th-accent-rgb),.20); color:var(--th-soft); border:1.5px solid rgba(var(--th-light-rgb),.55); }
         .student-edit-btn:hover:not(:disabled) { background:rgba(var(--th-accent-rgb),.38); }
-        .student-delete-btn { background:rgba(220,38,38,.14); color:var(--th-danger-text); border:1px solid rgba(248,113,113,.5); }
+        .student-delete-btn { background:rgba(220,38,38,.14); color:var(--th-danger-text); border:1.5px solid rgba(248,113,113,.55); }
         .student-delete-btn:hover:not(:disabled) { background:rgba(220,38,38,.28); }
         .student-card-action:disabled { opacity:.45; cursor:not-allowed; }
+        .student-card-divider { border:none; border-top:1px solid rgba(var(--th-light-rgb),.28); margin:.85rem 0 .7rem; }
+        .student-card-meta { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; font-size:.93rem; color:var(--th-text2); }
+        .student-card-meta .meta-label { color:var(--th-muted); }
+        .student-card-meta a { color:var(--th-text2); text-decoration:none; font-weight:700; letter-spacing:.02em; }
+        .student-card-meta .meta-date { color:var(--th-muted); font-size:.88rem; }
+        .student-badges { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
+        .student-badge { display:inline-flex; align-items:center; gap:.45rem; font-size:.85rem; font-weight:700; line-height:1.35; padding:.34rem .85rem; border-radius:999px; border:1.5px solid transparent; }
+        .student-badge .badge-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:currentColor; }
+        .badge-paid, .badge-present { background:rgba(5,150,105,.20); color:var(--th-green-text); border-color:rgba(52,211,153,.55); }
+        .badge-due { background:rgba(220,38,38,.16); color:var(--th-danger-text); border-color:rgba(248,113,113,.55); }
+        .badge-absent, .badge-late { background:rgba(217,119,6,.18); color:#fbbf24; border-color:rgba(251,191,36,.55); }
+        :root[data-theme="light"] .badge-absent, :root[data-theme="light"] .badge-late { color:#b45309; }
+        .badge-neutral { background:rgba(var(--th-light-rgb),.12); color:var(--th-muted); border-color:rgba(var(--th-light-rgb),.35); }
         .student-list-empty { grid-column:1/-1; text-align:center; color:var(--th-muted); padding:1.6rem 1rem; font-size:.95rem; }
+        @media (max-width:480px) {
+            .student-avatar { width:50px; height:50px; flex-basis:50px; font-size:1.3rem; }
+            .student-card-name { font-size:1.08rem; }
+            .student-card-action { padding:.38rem .62rem; font-size:.8rem; }
+            .student-card { padding:.95rem .9rem .9rem 1.15rem; }
+        }
     
         /* ===== ভর্তি ফরম (পুরো স্ক্রিন, প্রফেশনাল) ===== */
         #tab-student-admission { margin: -1rem; }
@@ -1092,8 +1124,18 @@
                 <!-- অন্যান্য প্যানেলসমূহ -->
                 <div id="tab-student-profiles" class="space-y-4 tab-content hidden">
                     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                        <h3 class="text-lg font-bold text-gray-800 mb-4">সকল শিক্ষার্থীর তালিকা ও প্রোফাইল</h3>
-                        <input id="studentSearch" type="text" placeholder="নাম বা শ্রেণি দিয়ে খুঁজুন..." oninput="renderStudents()" class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-emerald-600">
+                        <div class="student-panel-head">
+                            <div>
+                                <div class="student-panel-title">সব শিক্ষার্থী</div>
+                                <div class="student-panel-count" id="studentTotalCount">মোট শিক্ষার্থীর সংখ্যা লোড হচ্ছে...</div>
+                            </div>
+                            <button type="button" class="student-add-btn" onclick="switchTab('student-admission')">+ ভর্তি</button>
+                        </div>
+                        <div class="student-search-wrap">
+                            <i class="fas fa-magnifying-glass"></i>
+                            <input id="studentSearch" type="text" placeholder="নাম, জামাত বা মোবাইল দিয়ে খুঁজুন" oninput="renderStudents()">
+                        </div>
+                        <div id="studentClassChips" class="student-chips"></div>
                         <div id="studentList" class="text-sm">তালিকা লোড হচ্ছে...</div>
                         <div id="studentDetail" class="hidden mt-6 border border-emerald-200 bg-emerald-50 rounded-2xl p-5"></div>
                     </div>
@@ -1899,7 +1941,7 @@
                 const keep =
                     el.closest('#sidebar') || el.closest('header') || el.closest('#themePicker') || el.closest('#bellWrap') || el.closest('#tab-comm-chat') ||
                     (el.closest('#studentList') && !el.classList.contains('student-card-action')) ||
-                    el.id === 'studentSearch' || el.id === 'idcardStudent' ||
+                    el.id === 'studentSearch' || el.id === 'idcardStudent' || el.closest('#studentClassChips') ||
                     el.type === 'search' ||
                     (el.placeholder && el.placeholder.indexOf('খুঁজুন') !== -1) ||
                     onclick.indexOf('switchTab') !== -1 ||
@@ -2459,6 +2501,7 @@
         let studentDueByName = {};   // নাম -> বকেয়া টাকা
         let studentAttToday = {};    // নাম -> আজকের হাজিরার অবস্থা
         let studentExtrasLoaded = false;
+        let studentClassFilter = '';   // জামাত চিপে বেছে নেওয়া জামাত ('' = সব জামাত)
 
         function studentName(f) {
             return f['নাম'] || f['শিক্ষার্থীর নাম'] || f.name || f.studentName || f.fullName || 'নাম দেওয়া হয়নি';
@@ -2471,6 +2514,22 @@
         }
         function studentMobile(f) {
             return f['মোবাইল নম্বর'] || f['অভিভাবকের মোবাইল'] || f['অভিভাবকের মোবাইল নম্বর'] || f.mobile || f.phone || f.guardianMobile || '';
+        }
+        function studentDivision(s) {
+            const f = s.fields || {};
+            return f['বিভাগ'] || s.division || '';
+        }
+        function studentAdmissionDate(s) {
+            const f = s.fields || {};
+            const raw = f['ভর্তির তারিখ'] || s.createdAt || f.createdAt || '';
+            if (!raw) return '';
+            let d = null;
+            if (raw && typeof raw.toDate === 'function') d = raw.toDate();
+            else if (raw && typeof raw.seconds === 'number') d = new Date(raw.seconds * 1000);
+            else d = new Date(raw);
+            if (!d || isNaN(d.getTime())) return '';
+            const months = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+            return toBn(d.getDate()) + ' ' + months[d.getMonth()] + ' ' + toBn(d.getFullYear());
         }
         function normName(n) { return String(n || '').trim().replace(/\s+/g, ' '); }
         function todayISO() {
@@ -2528,7 +2587,7 @@
                 allStudents = [];
                 snap.forEach(function (doc) {
                     const data = doc.data();
-                    allStudents.push({ id: doc.id, fields: data.fields || data, hasFields: !!data.fields });
+                    allStudents.push({ id: doc.id, fields: data.fields || data, hasFields: !!data.fields, division: data.division || '', createdAt: data.createdAt || null });
                 });
                 renderStudents();
                 loadStudentCardExtras();
@@ -2558,11 +2617,35 @@
             return { cls: 'badge-neutral', icon: 'fa-clipboard-list', text: 'আজ হাজিরা দেওয়া হয়নি' };
         }
 
+        function renderStudentChips() {
+            const wrap = document.getElementById('studentClassChips');
+            if (!wrap) return;
+            const classes = [];
+            allStudents.forEach(function (s) {
+                const c = String(studentClass(s.fields) || '').trim();
+                if (c && classes.indexOf(c) === -1) classes.push(c);
+            });
+            if (studentClassFilter && classes.indexOf(studentClassFilter) === -1) studentClassFilter = '';
+            wrap.innerHTML = '';
+            [''].concat(classes).forEach(function (c) {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'student-chip' + (studentClassFilter === c ? ' chip-active' : '');
+                chip.textContent = c || 'সব জামাত';
+                chip.onclick = function () { studentClassFilter = c; renderStudents(); };
+                wrap.appendChild(chip);
+            });
+        }
+
         function renderStudents() {
             const listEl = document.getElementById('studentList');
             if (!listEl) return;
+            const countEl = document.getElementById('studentTotalCount');
+            if (countEl) countEl.textContent = 'মোট ' + toBn(allStudents.length) + ' জন শিক্ষার্থী';
+            renderStudentChips();
             const q = (document.getElementById('studentSearch').value || '').trim();
             const shown = allStudents.filter(function (s) {
+                if (studentClassFilter && String(studentClass(s.fields) || '').trim() !== studentClassFilter) return false;
                 return !q || studentName(s.fields).includes(q) || studentClass(s.fields).includes(q) ||
                     String(studentMobile(s.fields)).includes(q) || String(studentRoll(s.fields)).includes(q);
             });
@@ -2572,6 +2655,7 @@
                 empty.className = 'student-list-empty';
                 empty.textContent = allStudents.length ? 'খুঁজে পাওয়া যায়নি।' : 'এখনো কোনো শিক্ষার্থীর তথ্য সেভ হয়নি। ভর্তি ফরম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
                 listEl.appendChild(empty);
+                if (typeof applyViewOnly === 'function') applyViewOnly();
                 return;
             }
             const frag = document.createDocumentFragment();
@@ -2581,9 +2665,17 @@
                 const cls = studentClass(f);
                 const roll = studentRoll(f);
                 const mobile = studentMobile(f);
+                const division = studentDivision(s);
+                const admDate = studentAdmissionDate(s);
+                const feeBadge = studentFeeBadge(f);
+                const attBadge = studentAttBadge(f);
+                let status = 'status-neutral';
+                if (feeBadge.cls === 'badge-due') status = 'status-due';
+                else if (attBadge.cls === 'badge-absent' || attBadge.cls === 'badge-late') status = 'status-absent';
+                else if (feeBadge.cls === 'badge-paid') status = 'status-paid';
 
                 const card = document.createElement('div');
-                card.className = 'student-card';
+                card.className = 'student-card ' + status;
                 card.onclick = function () { showStudentDetail(s.id); };
 
                 const head = document.createElement('div');
@@ -2592,71 +2684,100 @@
                 avatar.className = 'student-avatar';
                 avatar.textContent = name && name !== 'নাম দেওয়া হয়নি' ? name.trim().charAt(0) : '?';
                 const headText = document.createElement('div');
-                headText.style.minWidth = '0';
+                headText.className = 'student-head-text';
                 const nameEl = document.createElement('div');
                 nameEl.className = 'student-card-name';
                 nameEl.textContent = name;
+                headText.appendChild(nameEl);
+                if (division) {
+                    const pill = document.createElement('span');
+                    pill.className = 'student-division-pill';
+                    pill.textContent = division;
+                    headText.appendChild(pill);
+                }
                 const subEl = document.createElement('div');
                 subEl.className = 'student-card-sub';
                 const subParts = [];
                 if (cls) subParts.push(cls);
-                if (roll) subParts.push('রোল: ' + toBn(roll));
-                subEl.textContent = subParts.length ? subParts.join(' • ') : 'জামাত দেওয়া হয়নি';
-                headText.appendChild(nameEl);
+                if (roll) subParts.push('রোল ' + toBn(roll));
+                if (subParts.length) {
+                    subParts.forEach(function (part, idx) {
+                        if (idx) {
+                            const sep = document.createElement('span');
+                            sep.className = 'sub-sep';
+                            sep.textContent = '|';
+                            subEl.appendChild(sep);
+                        }
+                        subEl.appendChild(document.createTextNode(part));
+                    });
+                } else {
+                    subEl.textContent = 'জামাত দেওয়া হয়নি';
+                }
                 headText.appendChild(subEl);
+
+                const actions = document.createElement('div');
+                actions.className = 'student-card-actions';
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'student-card-action student-edit-btn';
+                editBtn.textContent = 'এডিট';
+                editBtn.disabled = !isAdmin();
+                editBtn.onclick = function (ev) { ev.stopPropagation(); showStudentDetail(s.id); };
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'student-card-action student-delete-btn';
+                delBtn.textContent = 'ডিলিট';
+                delBtn.disabled = !isAdmin();
+                delBtn.onclick = function (ev) { ev.stopPropagation(); deleteStudent(s.id); };
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+
                 head.appendChild(avatar);
                 head.appendChild(headText);
+                head.appendChild(actions);
                 card.appendChild(head);
 
-                const mobileEl = document.createElement('div');
-                mobileEl.className = 'student-card-mobile';
-                const phoneIcon = document.createElement('i');
-                phoneIcon.className = 'fas fa-phone';
-                mobileEl.appendChild(phoneIcon);
+                const divider = document.createElement('hr');
+                divider.className = 'student-card-divider';
+                card.appendChild(divider);
+
+                const meta = document.createElement('div');
+                meta.className = 'student-card-meta';
+                const mobileWrap = document.createElement('span');
                 const mobileLabel = document.createElement('span');
-                mobileLabel.textContent = 'অভিভাবকের মোবাইল:';
-                mobileEl.appendChild(mobileLabel);
+                mobileLabel.className = 'meta-label';
+                mobileLabel.textContent = 'মোবাইল: ';
+                mobileWrap.appendChild(mobileLabel);
                 if (mobile) {
                     const tel = document.createElement('a');
                     tel.href = 'tel:' + String(mobile).replace(/[^0-9+]/g, '');
                     tel.textContent = toBn(mobile);
                     tel.onclick = function (ev) { ev.stopPropagation(); };
-                    mobileEl.appendChild(tel);
+                    mobileWrap.appendChild(tel);
                 } else {
-                    const noMobile = document.createElement('span');
-                    noMobile.textContent = '—';
-                    mobileEl.appendChild(noMobile);
+                    mobileWrap.appendChild(document.createTextNode('—'));
                 }
-                card.appendChild(mobileEl);
+                meta.appendChild(mobileWrap);
+                if (admDate) {
+                    const dateEl = document.createElement('span');
+                    dateEl.className = 'meta-date';
+                    dateEl.textContent = 'ভর্তি: ' + admDate;
+                    meta.appendChild(dateEl);
+                }
+                card.appendChild(meta);
 
                 const badges = document.createElement('div');
                 badges.className = 'student-badges';
-                [studentFeeBadge(f), studentAttBadge(f)].forEach(function (b) {
+                [feeBadge, attBadge].forEach(function (b) {
                     const badge = document.createElement('span');
                     badge.className = 'student-badge ' + b.cls;
-                    const ic = document.createElement('i');
-                    ic.className = 'fas ' + b.icon;
-                    badge.appendChild(ic);
+                    const dot = document.createElement('span');
+                    dot.className = 'badge-dot';
+                    badge.appendChild(dot);
                     badge.appendChild(document.createTextNode(b.text));
                     badges.appendChild(badge);
                 });
                 card.appendChild(badges);
-
-                const actions = document.createElement('div');
-                actions.className = 'student-card-actions';
-                const editBtn = document.createElement('button');
-                editBtn.className = 'student-card-action student-edit-btn';
-                editBtn.innerHTML = '<i class="fas fa-pen"></i> এডিট';
-                editBtn.disabled = !isAdmin();
-                editBtn.onclick = function (ev) { ev.stopPropagation(); showStudentDetail(s.id); };
-                const delBtn = document.createElement('button');
-                delBtn.className = 'student-card-action student-delete-btn';
-                delBtn.innerHTML = '<i class="fas fa-trash"></i> ডিলিট';
-                delBtn.disabled = !isAdmin();
-                delBtn.onclick = function (ev) { ev.stopPropagation(); deleteStudent(s.id); };
-                actions.appendChild(editBtn);
-                actions.appendChild(delBtn);
-                card.appendChild(actions);
 
                 frag.appendChild(card);
             });

@@ -2969,7 +2969,7 @@
                 allStudents = [];
                 snap.forEach(function (doc) {
                     const data = doc.data();
-                    allStudents.push({ id: doc.id, fields: data.fields || data, hasFields: !!data.fields, division: data.division || '', createdAt: data.createdAt || null });
+                    allStudents.push({ id: doc.id, fields: data.fields || data, hasFields: !!data.fields, division: data.division || '', roll: data.roll || '', createdAt: data.createdAt || null });
                 });
                 renderStudents();
                 loadStudentCardExtras();
@@ -3227,6 +3227,37 @@
             if (normJamat(studentClass(s.fields)) === target) return true;
             return String(studentDivision(s)).split('/').some(function (part) { return normJamat(part) === target; });
         }
+        // তালিকার সিরিয়াল: আগে জামাত (জামিলের সিরিয়ালে), তার ভিতরে রোল ১, ২, ৩...
+        function studentJamatRank(s) {
+            const cls = normJamat(studentClass(s.fields));
+            for (let i = 0; i < STUDENT_JAMATS.length; i++) {
+                if (normJamat(STUDENT_JAMATS[i]) === cls) return i;
+            }
+            // জামাত লেখা না থাকলে বিভাগ দেখে জায়গা ঠিক করা
+            const div = String(studentDivision(s) || '');
+            if (div.indexOf('হিফজ') !== -1 || div.indexOf('নাজেরা') !== -1) return STUDENT_JAMATS.indexOf('হিফজ');
+            if (div.indexOf('নূরানী') !== -1 || div.indexOf('নুরানী') !== -1) return STUDENT_JAMATS.indexOf('শিশু');
+            if (div.indexOf('শুবাজাত') !== -1) return STUDENT_JAMATS.indexOf('সালে ইবতেদায়ী');
+            if (div.indexOf('কিতাব') !== -1) return STUDENT_JAMATS.indexOf('নাহুম');
+            return STUDENT_JAMATS.length; // অজানা জামাত সবার শেষে
+        }
+        function studentRollNumber(s) {
+            const raw = studentRoll(s.fields) || s.roll || '';
+            const en = String(raw).replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
+            const n = parseFloat(en.replace(/[^0-9.]/g, ''));
+            return isNaN(n) ? Infinity : n; // রোল না থাকলে ওই জামাতের শেষে
+        }
+        function sortStudentsSerial(list) {
+            return list.slice().sort(function (a, b) {
+                const rankDiff = studentJamatRank(a) - studentJamatRank(b);
+                if (rankDiff) return rankDiff;
+                const rollA = studentRollNumber(a), rollB = studentRollNumber(b);
+                if (rollA !== rollB) return rollA - rollB;
+                const nameDiff = studentName(a.fields).localeCompare(studentName(b.fields), 'bn');
+                if (nameDiff) return nameDiff;
+                return String(a.id || '').localeCompare(String(b.id || ''));
+            });
+        }
         function renderStudentChips() {
             const wrap = document.getElementById('studentClassChips');
             if (!wrap) return;
@@ -3250,11 +3281,11 @@
             if (countEl) countEl.textContent = 'মোট ' + toBn(allStudents.length) + ' জন শিক্ষার্থী';
             renderStudentChips();
             const q = (document.getElementById('studentSearch').value || '').trim();
-            const shown = allStudents.filter(function (s) {
+            const shown = sortStudentsSerial(allStudents.filter(function (s) {
                 if (!studentMatchesJamat(s, studentClassFilter)) return false;
                 return !q || studentName(s.fields).includes(q) || studentClass(s.fields).includes(q) ||
                     String(studentMobile(s.fields)).includes(q) || String(studentRoll(s.fields)).includes(q);
-            });
+            }));
             listEl.innerHTML = '';
             if (!shown.length) {
                 const empty = document.createElement('div');

@@ -490,7 +490,7 @@
         #studentList > * { contain-intrinsic-size:auto 160px; }
         .student-card { position:relative; overflow:hidden; background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.30); border-radius:1rem; padding:.75rem .8rem .7rem 1rem; box-shadow:0 10px 28px rgba(0,0,0,.28); transition:border-color .18s ease; text-align:left; }
         :root[data-theme="light"] .student-card { box-shadow:0 6px 20px rgba(76,29,149,.12); }
-        .student-card:hover { border-color:rgba(var(--th-light-rgb),.65); transform:translateY(-2px); }
+        .student-card:hover { border-color:rgba(var(--th-light-rgb),.65); }
         .student-card::before { content:""; position:absolute; left:0; top:12%; bottom:12%; width:6px; border-radius:0 6px 6px 0; background:#9ca3af; }
         .student-card.status-paid::before { background:#10b981; }
         .student-card.status-due::before { background:#ef4444; }
@@ -3490,7 +3490,7 @@
 
                 const card = document.createElement('div');
                 card.className = 'student-card ' + status;
-                card.onclick = function () { showStudentDetail(s.id, false, 'view'); };
+                // কার্ডে চাপ দিলে কিছু খুলবে না — বিস্তারিত/এডিট শুধু নিজ নিজ বোতামে
 
                 const head = document.createElement('div');
                 head.className = 'student-card-head';

@@ -3025,17 +3025,47 @@
             const f = s.fields || {};
             return normalizeHifzLabel(f['বিভাগ'] || s.division || '');
         }
+        // তারিখ পরিষ্কার বাংলায় দেখানো: ফাইলের তারিখ ছিল '16/10/47ھ' (হিজরি) বা '30/3/26 م' (মিম = মিলাদি/ইংরেজি) আকারে,
+        // তাই কার্ডে আসছিল না আর বিস্তারিতে শেষে মিম দেখাতো। তথ্য বদলায় না, শুধু দেখানো ঠিক হয়।
+        function formatStudentDate(raw) {
+            if (!raw) return '';
+            const months = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+            const hijriMonths = ['মুহাররম','সফর','রবিউল আউয়াল','রবিউস সানি','জমাদিউল আউয়াল','জমাদিউস সানি','রজব','শাবান','রমজান','শাওয়াল','জিলকদ','জিলহজ'];
+            if (raw && typeof raw.toDate === 'function') raw = raw.toDate();
+            else if (raw && typeof raw.seconds === 'number') raw = new Date(raw.seconds * 1000);
+            if (raw instanceof Date) {
+                if (isNaN(raw.getTime())) return '';
+                return toBn(raw.getDate()) + ' ' + months[raw.getMonth()] + ' ' + toBn(raw.getFullYear());
+            }
+            const txt = String(raw).trim()
+                .replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); })
+                .replace(/[۰-۹]/g, function (c) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c); })
+                .replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); });
+            const isHijri = /ھ|ه|হিজরি/.test(txt);
+            const clean = txt.replace(/ھ|ه|হিজরি|م|মিলাদি/g, ' ').trim();
+            const m = clean.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]\s*(\d{2,4})$/);
+            if (m) {
+                let day = parseInt(m[1], 10), mon = parseInt(m[2], 10);
+                if (mon > 12 && day <= 12) { const t2 = day; day = mon; mon = t2; }
+                let year = parseInt(m[3], 10);
+                if (mon < 1 || mon > 12 || day < 1 || day > 31) return '';
+                if (isHijri) {
+                    if (year < 100) year += 1400;
+                    return toBn(day) + ' ' + hijriMonths[mon - 1] + ' ' + toBn(year) + ' হিজরি';
+                }
+                if (year < 100) year += 2000;
+                return toBn(day) + ' ' + months[mon - 1] + ' ' + toBn(year);
+            }
+            const d = new Date(txt);
+            if (!isNaN(d.getTime()) && /\d{4}/.test(txt)) {
+                return toBn(d.getDate()) + ' ' + months[d.getMonth()] + ' ' + toBn(d.getFullYear());
+            }
+            return /\d/.test(clean) ? toBn(clean.replace(/\s+/g, '')) : '';
+        }
         function studentAdmissionDate(s) {
             const f = s.fields || {};
-            const raw = f['ভর্তির তারিখ'] || s.createdAt || f.createdAt || '';
-            if (!raw) return '';
-            let d = null;
-            if (raw && typeof raw.toDate === 'function') d = raw.toDate();
-            else if (raw && typeof raw.seconds === 'number') d = new Date(raw.seconds * 1000);
-            else d = new Date(raw);
-            if (!d || isNaN(d.getTime())) return '';
-            const months = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
-            return toBn(d.getDate()) + ' ' + months[d.getMonth()] + ' ' + toBn(d.getFullYear());
+            if (f['ভর্তির তারিখ']) return formatStudentDate(f['ভর্তির তারিখ']);
+            return formatStudentDate(s.createdAt || f.createdAt || '');
         }
         function normName(n) { return String(n || '').trim().replace(/\s+/g, ' '); }
         function todayISO() {
@@ -3441,7 +3471,7 @@
 
                 const card = document.createElement('div');
                 card.className = 'student-card ' + status;
-                card.onclick = function () { showStudentDetail(s.id); };
+                card.onclick = function () { showStudentDetail(s.id, false, 'view'); };
 
                 const head = document.createElement('div');
                 head.className = 'student-card-head';
@@ -3487,7 +3517,7 @@
                 editBtn.className = 'student-card-action student-edit-btn';
                 editBtn.textContent = 'এডিট';
                 editBtn.disabled = !isAdmin();
-                editBtn.onclick = function (ev) { ev.stopPropagation(); showStudentDetail(s.id); };
+                editBtn.onclick = function (ev) { ev.stopPropagation(); showStudentDetail(s.id, false, 'edit'); };
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'student-card-action student-delete-btn';
@@ -3585,7 +3615,8 @@
             if (box) { box.classList.add('hidden'); box.classList.remove('student-detail-overlay'); }
             document.body.style.overflow = studentDetailPrevOverflow;
         }
-        function showStudentDetail(id, fromHistory) {
+        function showStudentDetail(id, fromHistory, mode) {
+            const editMode = mode === 'edit' && isAdmin();
             const s = allStudents.find(function (x) { return x.id === id; });
             const box = document.getElementById('studentDetail');
             if (!s || !box) return;
@@ -3598,7 +3629,7 @@
             head.className = 'student-detail-head';
             const title = document.createElement('div');
             title.className = 'student-detail-title';
-            title.textContent = studentName(s.fields) + ' — বিস্তারিত তথ্য';
+            title.textContent = studentName(s.fields) + (editMode ? ' — এডিট' : ' — বিস্তারিত তথ্য');
             const xBtn = document.createElement('button');
             xBtn.type = 'button';
             xBtn.className = 'student-detail-x';
@@ -3625,7 +3656,7 @@
                     const label = document.createElement('label');
                     label.textContent = key;
                     wrap.appendChild(label);
-                    if (isAdmin()) {
+                    if (editMode) {
                         const jamatKeys = ['ভর্তি ইচ্ছুক শ্রেণি','ভর্তি ইচ্ছুক জামাত/বিভাগ','শ্রেণির নাম','শ্রেণি / জামাত','জামাত','className','class','jamat'];
                         if (jamatKeys.indexOf(key) !== -1) {
                             const sel = document.createElement('select');
@@ -3651,12 +3682,20 @@
                         input.className = 'detail-field';
                         input.dataset.key = key;
                         input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : normalizeHifzLabel(s.fields[key] || ''));
+                        if ((key === 'ভর্তির তারিখ' || key === 'জন্ম তারিখ') && s.fields[key]) {
+                            const fmt = formatStudentDate(s.fields[key]);
+                            if (fmt) { input.value = fmt; input.dataset.origRaw = String(s.fields[key]); input.dataset.fmtVal = fmt; }
+                        }
                         wrap.appendChild(input);
                         }
                     } else {
                         const val = document.createElement('div');
                         val.className = 'student-detail-value';
                         val.textContent = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (normalizeHifzLabel(s.fields[key] || '') || '—'));
+                        if ((key === 'ভর্তির তারিখ' || key === 'জন্ম তারিখ') && s.fields[key]) {
+                            const fmt2 = formatStudentDate(s.fields[key]);
+                            if (fmt2) val.textContent = fmt2;
+                        }
                         wrap.appendChild(val);
                     }
                     grid.appendChild(wrap);
@@ -3667,7 +3706,15 @@
             sheet.appendChild(body);
             const actions = document.createElement('div');
             actions.className = 'student-detail-foot';
-            if (isAdmin()) {
+            if (isAdmin() && !editMode) {
+                const editGoBtn = document.createElement('button');
+                editGoBtn.type = 'button';
+                editGoBtn.className = 'student-detail-btn student-detail-save';
+                editGoBtn.textContent = 'এডিট করুন';
+                editGoBtn.onclick = function () { showStudentDetail(id, true, 'edit'); };
+                actions.appendChild(editGoBtn);
+            }
+            if (editMode) {
                 const saveBtn = document.createElement('button');
                 saveBtn.type = 'button';
                 saveBtn.className = 'student-detail-btn student-detail-save';
@@ -3705,7 +3752,8 @@
             document.querySelectorAll('#studentDetail .detail-field').forEach(function (input) {
                 const key = input.dataset.key;
                 const orig = s.fields[key];
-                if (orig === true && input.value === 'হ্যাঁ') updated[key] = true;
+                if (input.dataset.origRaw && input.value === input.dataset.fmtVal) updated[key] = orig;
+                else if (orig === true && input.value === 'হ্যাঁ') updated[key] = true;
                 else if (orig === false && input.value === 'না') updated[key] = false;
                 else updated[key] = input.value;
             });

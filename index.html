@@ -3922,11 +3922,25 @@
             }
             return '';
         }
-        function teacherName(d) { return teacherField(d, ['নাম', 'name', 'শিক্ষকের নাম']) || 'নাম দেওয়া হয়নি'; }
+        function teacherName(d) { return teacherField(d, ['শিক্ষকের নাম', 'স্টাফের নাম', 'নাম', 'name']) || 'নাম দেওয়া হয়নি'; }
         function teacherRole(d) { return teacherField(d, ['পদবি', 'পদ', 'role']); }
+        function teacherFather(d) { return teacherField(d, ['পিতার নাম', 'fatherName', 'father']); }
         function teacherSubject(d) { return teacherField(d, ['বিষয়', 'subject']); }
-        function teacherMobile(d) { return teacherField(d, ['মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile']); }
-        function teacherAddress(d) { return teacherField(d, ['ঠিকানা', 'address']); }
+        function teacherMobile(d) { return teacherField(d, ['মোবাইল নং', 'মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile']); }
+        function teacherAddress(d) {
+            const parts = [
+                teacherField(d, ['গ্রাম/পাড়া', 'গ্রাম', 'পাড়া', 'village']),
+                teacherField(d, ['ডাকঘর', 'postOffice', 'post']),
+                teacherField(d, ['উপজেলা/থানা', 'উপজেলা', 'থানা', 'thana', 'upazila']),
+                teacherField(d, ['জেলা', 'district'])
+            ].filter(Boolean);
+            return parts.length ? parts.join(', ') : teacherField(d, ['ঠিকানা', 'address']);
+        }
+        // শিক্ষক/স্টাফ যোগ করার ফর্মের ঘর (জামিলের নির্দেশ অনুযায়ী)
+        function teacherFormFields(type) {
+            const t = (type === 'স্টাফ') ? 'স্টাফ' : 'শিক্ষক';
+            return [[t + 'ের নাম', 'text', 1], ['পদবি', 'text'], ['পিতার নাম', 'text'], ['মোবাইল নং', 'text'], ['গ্রাম/পাড়া', 'text'], ['ডাকঘর', 'text'], ['উপজেলা/থানা', 'text'], ['জেলা', 'text']];
+        }
         function teacherJoinDate(d) { return teacherField(d, ['যোগদানের তারিখ', 'joinDate', 'joiningDate', 'যোগদান']); }
 
         // ধরন: শিক্ষক / স্টাফ। পুরনো তথ্যে ধরন না থাকলে শিক্ষক ধরা হবে, বাদ যাবে না
@@ -4012,7 +4026,7 @@
                 '<button type="button" class="teacher-back-btn adm-nav" onclick="backToTeacherAddChooser()"><i class="fas fa-arrow-left"></i> শিক্ষক / স্টাফ বেছে নিন</button>' +
                 '<h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(type) + ' যোগ করুন</h3>';
             html += '<form id="modform-hr-directory" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'hr-directory\')">';
-            m.fields.forEach(function (f, i) {
+            teacherFormFields(type).forEach(function (f, i) {
                 const req = f[2] ? ' required' : '';
                 if (f[1] === 'select') {
                     html += '<select name="f' + i + '"' + req + ' class="border rounded-lg px-3 py-2 focus:outline-emerald-600"><option value="">' + esc(f[0]) + '</option>' + f[3].map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>';
@@ -4060,7 +4074,7 @@
             const shown = baseTeachers.filter(function (t) {
                 if (!q) return true;
                 const d = t.data;
-                return teacherName(d).includes(q) || teacherRole(d).includes(q) ||
+                return teacherName(d).includes(q) || teacherRole(d).includes(q) || teacherFather(d).includes(q) ||
                     teacherSubject(d).includes(q) || teacherAddress(d).includes(q) ||
                     String(teacherMobile(d)).includes(q) ||
                     (qDigits.length >= 3 && cleanPhoneNumber(teacherMobile(d)).includes(qDigits));
@@ -4079,6 +4093,7 @@
                 const d = t.data;
                 const name = teacherName(d);
                 const role = teacherRole(d);
+                const father = teacherFather(d);
                 const subject = teacherSubject(d);
                 const mobile = teacherMobile(d);
                 const address = teacherAddress(d);
@@ -4131,7 +4146,8 @@
                 const subEl = document.createElement('div');
                 subEl.className = 'student-card-sub';
                 const subParts = [];
-                if (role) subParts.push('পদ: ' + role);
+                if (role) subParts.push('পদবি: ' + role);
+                if (father) subParts.push('পিতার নাম: ' + father);
                 if (subject) subParts.push('বিষয়: ' + subject);
                 if (subParts.length) {
                     subParts.forEach(function (part, idx) {
@@ -4144,7 +4160,7 @@
                         subEl.appendChild(document.createTextNode(part));
                     });
                 } else {
-                    subEl.textContent = 'পদ দেওয়া হয়নি';
+                    subEl.textContent = 'পদবি দেওয়া হয়নি';
                 }
                 card.appendChild(subEl);
 
@@ -4194,17 +4210,36 @@
             if (typeof applyViewOnly === 'function') applyViewOnly();
         }
 
-        const TEACHER_FIELD_LABELS = { name: 'নাম', role: 'পদবি', subject: 'বিষয়', phone: 'মোবাইল নম্বর', mobile: 'মোবাইল নম্বর', address: 'ঠিকানা', joinDate: 'যোগদানের তারিখ', joiningDate: 'যোগদানের তারিখ', type: 'ধরন', personType: 'ধরন' };
+        const TEACHER_FIELD_LABELS = { name: 'নাম', role: 'পদবি', 'পদ': 'পদবি', fatherName: 'পিতার নাম', father: 'পিতার নাম', subject: 'বিষয়', 'মোবাইল নম্বর': 'মোবাইল নং', 'মোবাইল': 'মোবাইল নং', phone: 'মোবাইল নং', mobile: 'মোবাইল নং', village: 'গ্রাম/পাড়া', postOffice: 'ডাকঘর', post: 'ডাকঘর', thana: 'উপজেলা/থানা', upazila: 'উপজেলা/থানা', district: 'জেলা', address: 'ঠিকানা', joinDate: 'যোগদানের তারিখ', joiningDate: 'যোগদানের তারিখ', type: 'ধরন', personType: 'ধরন' };
+        function teacherDetailLabel(key, d) {
+            if (key === 'নাম' || key === 'name') return teacherType(d) + 'ের নাম';
+            return TEACHER_FIELD_LABELS[key] || key;
+        }
         function teacherDetailKeys(d) {
-            const order = ['নাম', 'name', 'শিক্ষকের নাম', 'ধরন', 'type', 'personType', 'পদবি', 'পদ', 'role', 'বিষয়', 'subject', 'মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile', 'ঠিকানা', 'address', 'যোগদানের তারিখ', 'joinDate', 'joiningDate', 'যোগদান'];
+            const type = teacherType(d);
+            // ফর্মের ঘরগুলো এই ক্রমে আসবে; পুরনো নামের ঘর থাকলে সেটাই আসবে, না থাকলে খালি ঘর আসবে যাতে এডিটে বসানো যায়
+            const groups = [
+                [type + 'ের নাম', 'শিক্ষকের নাম', 'স্টাফের নাম', 'নাম', 'name'],
+                ['ধরন', 'type', 'personType'],
+                ['পদবি', 'পদ', 'role'],
+                ['পিতার নাম', 'fatherName', 'father'],
+                ['মোবাইল নং', 'মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile'],
+                ['গ্রাম/পাড়া', 'গ্রাম', 'পাড়া', 'village'],
+                ['ডাকঘর', 'postOffice', 'post'],
+                ['উপজেলা/থানা', 'উপজেলা', 'থানা', 'thana', 'upazila'],
+                ['জেলা', 'district']
+            ];
             const all = Object.keys(d || {}).filter(function (k) { return k !== 'createdAt' && typeof d[k] !== 'object'; });
-            const keys = order.filter(function (k) { return all.indexOf(k) !== -1; });
-            all.forEach(function (k) { if (keys.indexOf(k) === -1) keys.push(k); });
-            // এডিটের সময় ফর্মের মূল ঘরগুলো না থাকলে খালি ঘর হিসেবে আসবে, যাতে বসানো যায়
-            ['নাম', 'ধরন', 'পদবি', 'বিষয়', 'মোবাইল নম্বর', 'ঠিকানা'].forEach(function (k) {
-                const hasAlias = keys.some(function (x) { return (TEACHER_FIELD_LABELS[x] || x) === k; });
-                if (!hasAlias) keys.push(k);
+            const keys = [];
+            groups.forEach(function (g) {
+                const found = g.filter(function (k, idx) { return g.indexOf(k) === idx && all.indexOf(k) !== -1; });
+                if (found.length) found.forEach(function (k) { keys.push(k); });
+                else keys.push(g[0]);
             });
+            // পুরনো তথ্যের বাকি ঘর (বিষয়, ঠিকানা, যোগদানের তারিখ ইত্যাদি) বাদ যাবে না
+            const restOrder = ['বিষয়', 'subject', 'ঠিকানা', 'address', 'যোগদানের তারিখ', 'joinDate', 'joiningDate', 'যোগদান'];
+            restOrder.forEach(function (k) { if (all.indexOf(k) !== -1 && keys.indexOf(k) === -1) keys.push(k); });
+            all.forEach(function (k) { if (keys.indexOf(k) === -1) keys.push(k); });
             return keys;
         }
         let teacherDetailPrevOverflow = '';
@@ -4255,9 +4290,9 @@
                 const wrap = document.createElement('div');
                 wrap.className = 'student-detail-field';
                 const label = document.createElement('label');
-                label.textContent = TEACHER_FIELD_LABELS[key] || key;
+                label.textContent = teacherDetailLabel(key, t.data);
                 wrap.appendChild(label);
-                if (editMode && (TEACHER_FIELD_LABELS[key] || key) === 'ধরন') {
+                if (editMode && teacherDetailLabel(key, t.data) === 'ধরন') {
                     const sel = document.createElement('select');
                     sel.className = 'teacher-detail-field';
                     sel.dataset.key = 'ধরন';
@@ -4279,9 +4314,9 @@
                     const val = document.createElement('div');
                     val.className = 'student-detail-value';
                     let raw = t.data[key];
-                    if ((TEACHER_FIELD_LABELS[key] || key) === 'ধরন') raw = teacherType(t.data);
+                    if (teacherDetailLabel(key, t.data) === 'ধরন') raw = teacherType(t.data);
                     val.textContent = raw === true ? 'হ্যাঁ' : (raw === false ? 'না' : (raw || '—'));
-                    if ((TEACHER_FIELD_LABELS[key] || key) === 'যোগদানের তারিখ' && raw && typeof formatStudentDate === 'function') {
+                    if (teacherDetailLabel(key, t.data) === 'যোগদানের তারিখ' && raw && typeof formatStudentDate === 'function') {
                         const fmt = formatStudentDate(raw);
                         if (fmt) val.textContent = fmt;
                     }
@@ -4396,7 +4431,7 @@
             return n.replace(/\D/g, '').length >= 6 ? 'tel:' + n : '';
         }
         function isPhoneKey(k) {
-            return ['মোবাইল','মোবাইল নম্বর','অভিভাবকের মোবাইল','অভিভাবকের মোবাইল নম্বর','mobile','phone','guardianMobile'].indexOf(k) !== -1;
+            return ['মোবাইল নং','মোবাইল','মোবাইল নম্বর','অভিভাবকের মোবাইল','অভিভাবকের মোবাইল নম্বর','mobile','phone','guardianMobile'].indexOf(k) !== -1;
         }
 
         async function updateDashboardStats() {
@@ -4744,7 +4779,7 @@
             'exam-setup': { title: 'পরীক্ষা ব্যবস্থাপনা', col: 'modules_exam_setup', fields: [['পরীক্ষার নাম','text',1],['শ্রেণি','text'],['শুরুর তারিখ','date'],['শেষের তারিখ','date'],['পূর্ণমান','number']] },
             'exam-marks': { title: 'মার্কস ইনপুট', col: 'modules_exam_marks', fields: [['ছাত্রের নাম','text',1],['শ্রেণি','text'],['পরীক্ষা','text',1],['বিষয়','text',1],['প্রাপ্ত নম্বর','number',1],['পূর্ণমান','number']] },
             'exam-results': { title: 'রেজাল্ট কার্ড ও মেরিট লিস্ট', special: 'results' },
-            'hr-directory': { title: 'শিক্ষক ও স্টাফ যোগ করুন', hideList: true, col: 'teachers', fields: [['নাম','text',1],['পদবি','text'],['বিষয়','text'],['মোবাইল নম্বর','text'],['ঠিকানা','textarea']] },
+            'hr-directory': { title: 'শিক্ষক ও স্টাফ যোগ করুন', hideList: true, col: 'teachers', fields: [['শিক্ষকের নাম','text',1],['পদবি','text'],['পিতার নাম','text'],['মোবাইল নং','text'],['গ্রাম/পাড়া','text'],['ডাকঘর','text'],['উপজেলা/থানা','text'],['জেলা','text']] },
             'hr-payroll': { title: 'বেতন ও পেরোল', col: 'modules_hr_payroll', fields: [['নাম','text',1],['মাস','text',1],['বেতন','number',1],['বোনাস','number'],['কর্তন','number'],['অবস্থা','select',0,['পরিশোধিত','বাকি']]] },
             'hr-leave': { title: 'ছুটির আবেদন', col: 'modules_hr_leave', fields: [['নাম','text',1],['ছুটির কারণ','textarea',1],['শুরুর তারিখ','date',1],['শেষের তারিখ','date',1],['অবস্থা','select',0,['অপেক্ষমাণ','অনুমোদিত','বাতিল']]] },
             'hostel-rooms': { title: 'রুম ও সিট বুকিং', col: 'modules_hostel_rooms', fields: [['রুম নম্বর','text',1],['সিট নম্বর','text'],['ছাত্রের নাম','text',1],['শ্রেণি','text'],['মাসিক ভাড়া','number']] },
@@ -4844,7 +4879,8 @@
             if (!adminOnlyGuard()) return;
             const m = MODULES[key];
             const data = { createdAt: firebase.firestore.FieldValue.serverTimestamp() };
-            m.fields.forEach(function (f, i) {
+            const saveFields = (key === 'hr-directory' && typeof teacherFormFields === 'function') ? teacherFormFields(window.__teacherAddType || 'শিক্ষক') : m.fields;
+            saveFields.forEach(function (f, i) {
                 const el = e.target.elements['f' + i];
                 if (el) data[f[0]] = f[1] === 'number' ? Number(el.value || 0) : el.value;
             });

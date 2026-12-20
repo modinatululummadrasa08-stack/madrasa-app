@@ -3925,6 +3925,9 @@
         function teacherName(d) { return teacherField(d, ['শিক্ষকের নাম', 'স্টাফের নাম', 'নাম', 'name']) || 'নাম দেওয়া হয়নি'; }
         function teacherRole(d) { return teacherField(d, ['পদবি', 'পদ', 'role']); }
         function teacherFather(d) { return teacherField(d, ['পিতার নাম', 'fatherName', 'father']); }
+        function teacherSerial(d) { return teacherField(d, ['ক্রমিক নং', 'ক্রমিক', 'serial', 'serialNo']); }
+        function teacherVillage(d) { return teacherField(d, ['গ্রাম/পাড়া', 'গ্রাম', 'পাড়া', 'village']); }
+        function teacherDistrict(d) { return teacherField(d, ['জেলা', 'district']); }
         function teacherSubject(d) { return teacherField(d, ['বিষয়', 'subject']); }
         function teacherMobile(d) { return teacherField(d, ['মোবাইল নং', 'মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile']); }
         function teacherAddress(d) {
@@ -3939,7 +3942,7 @@
         // শিক্ষক/স্টাফ যোগ করার ফর্মের ঘর (জামিলের নির্দেশ অনুযায়ী)
         function teacherFormFields(type) {
             const t = (type === 'স্টাফ') ? 'স্টাফ' : 'শিক্ষক';
-            return [[t + 'ের নাম', 'text', 1], ['পদবি', 'text'], ['পিতার নাম', 'text'], ['মোবাইল নং', 'text'], ['গ্রাম/পাড়া', 'text'], ['ডাকঘর', 'text'], ['উপজেলা/থানা', 'text'], ['জেলা', 'text']];
+            return [['ক্রমিক নং', 'text'], [t + 'ের নাম', 'text', 1], ['পদবি', 'text'], ['পিতার নাম', 'text'], ['মোবাইল নং', 'text'], ['গ্রাম/পাড়া', 'text'], ['ডাকঘর', 'text'], ['উপজেলা/থানা', 'text'], ['জেলা', 'text']];
         }
         function teacherJoinDate(d) { return teacherField(d, ['যোগদানের তারিখ', 'joinDate', 'joiningDate', 'যোগদান']); }
 
@@ -4074,7 +4077,7 @@
             const shown = baseTeachers.filter(function (t) {
                 if (!q) return true;
                 const d = t.data;
-                return teacherName(d).includes(q) || teacherRole(d).includes(q) || teacherFather(d).includes(q) ||
+                return teacherName(d).includes(q) || teacherSerial(d).includes(q) || teacherRole(d).includes(q) || teacherFather(d).includes(q) ||
                     teacherSubject(d).includes(q) || teacherAddress(d).includes(q) ||
                     String(teacherMobile(d)).includes(q) ||
                     (qDigits.length >= 3 && cleanPhoneNumber(teacherMobile(d)).includes(qDigits));
@@ -4092,12 +4095,12 @@
             shown.forEach(function (t) {
                 const d = t.data;
                 const name = teacherName(d);
+                const serial = teacherSerial(d);
                 const role = teacherRole(d);
-                const father = teacherFather(d);
-                const subject = teacherSubject(d);
                 const mobile = teacherMobile(d);
-                const address = teacherAddress(d);
-                const join = teacherJoinDate(d);
+                const village = teacherVillage(d);
+                const district = teacherDistrict(d);
+                const oldAddress = (!village && !district) ? teacherField(d, ['ঠিকানা', 'address']) : '';
 
                 const card = document.createElement('div');
                 card.className = 'student-card status-neutral';
@@ -4146,9 +4149,8 @@
                 const subEl = document.createElement('div');
                 subEl.className = 'student-card-sub';
                 const subParts = [];
+                if (serial) subParts.push('ক্রমিক নং: ' + toBn(serial));
                 if (role) subParts.push('পদবি: ' + role);
-                if (father) subParts.push('পিতার নাম: ' + father);
-                if (subject) subParts.push('বিষয়: ' + subject);
                 if (subParts.length) {
                     subParts.forEach(function (part, idx) {
                         if (idx) {
@@ -4173,7 +4175,7 @@
                 const mobileWrap = document.createElement('span');
                 const mobileLabel = document.createElement('span');
                 mobileLabel.className = 'meta-label';
-                mobileLabel.textContent = 'মোবাইল: ';
+                mobileLabel.textContent = 'মোবাইল নং: ';
                 mobileWrap.appendChild(mobileLabel);
                 if (mobile && phoneHref(mobile)) {
                     const tel = document.createElement('a');
@@ -4188,19 +4190,16 @@
                     mobileWrap.appendChild(document.createTextNode('—'));
                 }
                 meta.appendChild(mobileWrap);
-                if (join) {
-                    const dateEl = document.createElement('span');
-                    dateEl.className = 'meta-date';
-                    const fmtJoin = (typeof formatStudentDate === 'function') ? formatStudentDate(join) : '';
-                    dateEl.textContent = 'যোগদান: ' + (fmtJoin || toBn(join));
-                    meta.appendChild(dateEl);
-                }
                 card.appendChild(meta);
 
-                if (address) {
+                // কার্ডে শুধু গ্রাম/পাড়া ও জেলা; পুরো ঠিকানা বিস্তারিত তথ্যে
+                const cardAddrParts = [];
+                if (village) cardAddrParts.push('গ্রাম/পাড়া: ' + village);
+                if (district) cardAddrParts.push('জেলা: ' + district);
+                if (cardAddrParts.length || oldAddress) {
                     const addrEl = document.createElement('div');
                     addrEl.className = 'teacher-card-address';
-                    addrEl.textContent = 'ঠিকানা: ' + address;
+                    addrEl.textContent = cardAddrParts.length ? cardAddrParts.join('  |  ') : 'ঠিকানা: ' + oldAddress;
                     card.appendChild(addrEl);
                 }
 
@@ -4210,7 +4209,7 @@
             if (typeof applyViewOnly === 'function') applyViewOnly();
         }
 
-        const TEACHER_FIELD_LABELS = { name: 'নাম', role: 'পদবি', 'পদ': 'পদবি', fatherName: 'পিতার নাম', father: 'পিতার নাম', subject: 'বিষয়', 'মোবাইল নম্বর': 'মোবাইল নং', 'মোবাইল': 'মোবাইল নং', phone: 'মোবাইল নং', mobile: 'মোবাইল নং', village: 'গ্রাম/পাড়া', postOffice: 'ডাকঘর', post: 'ডাকঘর', thana: 'উপজেলা/থানা', upazila: 'উপজেলা/থানা', district: 'জেলা', address: 'ঠিকানা', joinDate: 'যোগদানের তারিখ', joiningDate: 'যোগদানের তারিখ', type: 'ধরন', personType: 'ধরন' };
+        const TEACHER_FIELD_LABELS = { serial: 'ক্রমিক নং', serialNo: 'ক্রমিক নং', 'ক্রমিক': 'ক্রমিক নং', name: 'নাম', role: 'পদবি', 'পদ': 'পদবি', fatherName: 'পিতার নাম', father: 'পিতার নাম', subject: 'বিষয়', 'মোবাইল নম্বর': 'মোবাইল নং', 'মোবাইল': 'মোবাইল নং', phone: 'মোবাইল নং', mobile: 'মোবাইল নং', village: 'গ্রাম/পাড়া', postOffice: 'ডাকঘর', post: 'ডাকঘর', thana: 'উপজেলা/থানা', upazila: 'উপজেলা/থানা', district: 'জেলা', address: 'ঠিকানা', joinDate: 'যোগদানের তারিখ', joiningDate: 'যোগদানের তারিখ', type: 'ধরন', personType: 'ধরন' };
         function teacherDetailLabel(key, d) {
             if (key === 'নাম' || key === 'name') return teacherType(d) + 'ের নাম';
             return TEACHER_FIELD_LABELS[key] || key;
@@ -4219,6 +4218,7 @@
             const type = teacherType(d);
             // ফর্মের ঘরগুলো এই ক্রমে আসবে; পুরনো নামের ঘর থাকলে সেটাই আসবে, না থাকলে খালি ঘর আসবে যাতে এডিটে বসানো যায়
             const groups = [
+                ['ক্রমিক নং', 'ক্রমিক', 'serial', 'serialNo'],
                 [type + 'ের নাম', 'শিক্ষকের নাম', 'স্টাফের নাম', 'নাম', 'name'],
                 ['ধরন', 'type', 'personType'],
                 ['পদবি', 'পদ', 'role'],
@@ -4779,7 +4779,7 @@
             'exam-setup': { title: 'পরীক্ষা ব্যবস্থাপনা', col: 'modules_exam_setup', fields: [['পরীক্ষার নাম','text',1],['শ্রেণি','text'],['শুরুর তারিখ','date'],['শেষের তারিখ','date'],['পূর্ণমান','number']] },
             'exam-marks': { title: 'মার্কস ইনপুট', col: 'modules_exam_marks', fields: [['ছাত্রের নাম','text',1],['শ্রেণি','text'],['পরীক্ষা','text',1],['বিষয়','text',1],['প্রাপ্ত নম্বর','number',1],['পূর্ণমান','number']] },
             'exam-results': { title: 'রেজাল্ট কার্ড ও মেরিট লিস্ট', special: 'results' },
-            'hr-directory': { title: 'শিক্ষক ও স্টাফ যোগ করুন', hideList: true, col: 'teachers', fields: [['শিক্ষকের নাম','text',1],['পদবি','text'],['পিতার নাম','text'],['মোবাইল নং','text'],['গ্রাম/পাড়া','text'],['ডাকঘর','text'],['উপজেলা/থানা','text'],['জেলা','text']] },
+            'hr-directory': { title: 'শিক্ষক ও স্টাফ যোগ করুন', hideList: true, col: 'teachers', fields: [['ক্রমিক নং','text'],['শিক্ষকের নাম','text',1],['পদবি','text'],['পিতার নাম','text'],['মোবাইল নং','text'],['গ্রাম/পাড়া','text'],['ডাকঘর','text'],['উপজেলা/থানা','text'],['জেলা','text']] },
             'hr-payroll': { title: 'বেতন ও পেরোল', col: 'modules_hr_payroll', fields: [['নাম','text',1],['মাস','text',1],['বেতন','number',1],['বোনাস','number'],['কর্তন','number'],['অবস্থা','select',0,['পরিশোধিত','বাকি']]] },
             'hr-leave': { title: 'ছুটির আবেদন', col: 'modules_hr_leave', fields: [['নাম','text',1],['ছুটির কারণ','textarea',1],['শুরুর তারিখ','date',1],['শেষের তারিখ','date',1],['অবস্থা','select',0,['অপেক্ষমাণ','অনুমোদিত','বাতিল']]] },
             'hostel-rooms': { title: 'রুম ও সিট বুকিং', col: 'modules_hostel_rooms', fields: [['রুম নম্বর','text',1],['সিট নম্বর','text'],['ছাত্রের নাম','text',1],['শ্রেণি','text'],['মাসিক ভাড়া','number']] },

@@ -605,6 +605,12 @@
         .adm-div-icon { width: 3.4rem; height: 3.4rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--th-accent); color: #fff; font-size: 1.45rem; box-shadow: 0 8px 20px rgba(var(--th-accent-rgb),.45); }
         .adm-div-name { font-size: 1.3rem; font-weight: 800; color: var(--th-text-strong); line-height: 1.3; }
         .adm-div-open { font-size: .92rem; font-weight: 700; color: var(--th-soft); }
+        /* শিক্ষক/স্টাফ বাছাই কার্ড */
+        .teacher-chooser { padding: 1.2rem 1rem 1.6rem; }
+        @media (min-width: 768px) { .teacher-chooser { padding: 1.8rem 1.8rem 2.2rem; } }
+        .teacher-type-count { font-size: .95rem; font-weight: 700; color: var(--th-muted); }
+        .teacher-back-btn { display: inline-flex; align-items: center; gap: .45rem; margin: .2rem 0 .9rem; padding: .45rem 1rem; border-radius: 999px; border: 1.5px solid rgba(var(--th-light-rgb),.45); background: rgba(var(--th-accent-rgb),.10); color: var(--th-text-strong); font-weight: 700; font-size: .92rem; cursor: pointer; font-family: inherit; }
+        .teacher-back-btn:hover { background: rgba(var(--th-accent-rgb),.20); }
         .adm-back { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .5rem 1.1rem; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; font-family: inherit; }
         .adm-back:hover { background: rgba(255,255,255,.24); }
         .adm-req { color: var(--th-danger-text); font-weight: 800; }
@@ -1293,20 +1299,41 @@
 
                 <div id="tab-teacher-profiles" class="tab-content hidden">
                     <div class="student-panel">
-                        <div class="student-panel-head">
-                            <div class="student-title-row">
-                                <div class="student-panel-title">সব শিক্ষক ও স্টাফ</div>
-                                <div class="student-panel-count" id="teacherTotalCount">মোট শিক্ষকের সংখ্যা লোড হচ্ছে...</div>
-                            </div>
-                            <div class="student-head-actions">
-                                <button type="button" class="student-add-btn" onclick="switchTab('hr-directory')">+ শিক্ষক যোগ করুন</button>
+                        <div id="teacherChooser" class="teacher-chooser">
+                            <h2 class="adm-chooser-title">সব শিক্ষক ও স্টাফ</h2>
+                            <p class="adm-chooser-sub">কোন তালিকা দেখবেন, সেই কার্ডে চাপ দিন</p>
+                            <div class="adm-div-grid">
+                                <button type="button" class="adm-div-card adm-nav" onclick="openTeacherList('শিক্ষক')">
+                                    <span class="adm-div-icon"><i class="fas fa-chalkboard-user"></i></span>
+                                    <span class="adm-div-name">শিক্ষক</span>
+                                    <span class="teacher-type-count" id="teacherCountCard">তালিকা লোড হচ্ছে...</span>
+                                    <span class="adm-div-open">তালিকা খুলুন <i class="fas fa-arrow-right"></i></span>
+                                </button>
+                                <button type="button" class="adm-div-card adm-nav" onclick="openTeacherList('স্টাফ')">
+                                    <span class="adm-div-icon"><i class="fas fa-user-gear"></i></span>
+                                    <span class="adm-div-name">স্টাফ</span>
+                                    <span class="teacher-type-count" id="staffCountCard">তালিকা লোড হচ্ছে...</span>
+                                    <span class="adm-div-open">তালিকা খুলুন <i class="fas fa-arrow-right"></i></span>
+                                </button>
                             </div>
                         </div>
-                        <div class="student-search-wrap">
-                            <i class="fas fa-magnifying-glass"></i>
-                            <input id="teacherSearch" type="text" placeholder="নাম, পদ বা মোবাইল দিয়ে খুঁজুন" oninput="renderTeachers()">
+                        <div id="teacherListWrap" class="hidden">
+                            <button type="button" class="teacher-back-btn adm-nav" onclick="backToTeacherChooser()"><i class="fas fa-arrow-left"></i> শিক্ষক / স্টাফ বেছে নিন</button>
+                            <div class="student-panel-head">
+                                <div class="student-title-row">
+                                    <div class="student-panel-title" id="teacherListTitle">শিক্ষক তালিকা</div>
+                                    <div class="student-panel-count" id="teacherTotalCount">মোট শিক্ষকের সংখ্যা লোড হচ্ছে...</div>
+                                </div>
+                                <div class="student-head-actions">
+                                    <button type="button" class="student-add-btn" id="teacherAddBtn" onclick="goTeacherAdd()">+ শিক্ষক যোগ করুন</button>
+                                </div>
+                            </div>
+                            <div class="student-search-wrap">
+                                <i class="fas fa-magnifying-glass"></i>
+                                <input id="teacherSearch" type="text" placeholder="নাম, পদ বা মোবাইল দিয়ে খুঁজুন" oninput="renderTeachers()">
+                            </div>
+                            <div id="teacherList" class="text-sm">তালিকা লোড হচ্ছে...</div>
                         </div>
-                        <div id="teacherList" class="text-sm">তালিকা লোড হচ্ছে...</div>
                         <div id="teacherDetail" class="hidden"></div>
                     </div>
                 </div>
@@ -1822,6 +1849,16 @@
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
                 if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
                 if (s.teacherDetailId && typeof showTeacherDetail === 'function') showTeacherDetail(s.teacherDetailId, true);
+            } else if (s.layer === 'teacher-list') {
+                closeSidebar();
+                if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
+                if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
+                if (window.openTeacherList) openTeacherList(s.teacherType || 'শিক্ষক', true);
+            } else if (s.layer === 'teacher-add') {
+                closeSidebar();
+                if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
+                if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
+                if (window.openTeacherAdd) openTeacherAdd(s.teacherType || 'শিক্ষক', true);
             } else if (s.layer === 'chat') {
                 closeSidebar();
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
@@ -1832,6 +1869,8 @@
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
                 if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
                 if (window.chatToListUI) window.chatToListUI();
+                if (s.tab === 'teacher-profiles' && window.showTeacherChooser) showTeacherChooser();
+                if (s.tab === 'hr-directory') { window.__teacherAddType = null; if (typeof loadModule === 'function') loadModule('hr-directory'); }
             }
             navSyncBackBtn();
         }
@@ -1949,6 +1988,7 @@
                 }
             }
 
+            if (!fromHistory && tabName === 'hr-directory') window.__teacherAddType = null;
             if (typeof loadStudents === 'function') {
                 if (tabName === 'student-profiles') loadStudents();
                 if (tabName === 'teacher-profiles' && typeof loadTeachers === 'function') loadTeachers();
@@ -1961,6 +2001,7 @@
             }
 
             if (tabName === 'student-admission' && typeof showAdmissionChooser === 'function') showAdmissionChooser();
+            if (!fromHistory && tabName === 'teacher-profiles' && window.showTeacherChooser) showTeacherChooser();
             if (typeof applyViewOnly === 'function') applyViewOnly();
             if (window.innerWidth < 768) {
                 closeSidebar();
@@ -3888,6 +3929,104 @@
         function teacherAddress(d) { return teacherField(d, ['ঠিকানা', 'address']); }
         function teacherJoinDate(d) { return teacherField(d, ['যোগদানের তারিখ', 'joinDate', 'joiningDate', 'যোগদান']); }
 
+        // ধরন: শিক্ষক / স্টাফ। পুরনো তথ্যে ধরন না থাকলে শিক্ষক ধরা হবে, বাদ যাবে না
+        function teacherType(d) {
+            const v = teacherField(d, ['ধরন', 'type', 'personType']);
+            return v === 'স্টাফ' ? 'স্টাফ' : 'শিক্ষক';
+        }
+        function updateTeacherChooserCounts() {
+            const tc = allTeachers.filter(function (t) { return teacherType(t.data) === 'শিক্ষক'; }).length;
+            const sc = allTeachers.length - tc;
+            const a = document.getElementById('teacherCountCard');
+            const b = document.getElementById('staffCountCard');
+            if (a) a.textContent = 'মোট ' + toBn(tc) + ' জন';
+            if (b) b.textContent = 'মোট ' + toBn(sc) + ' জন';
+        }
+        function showTeacherChooser() {
+            window.__teacherListType = null;
+            const ch = document.getElementById('teacherChooser');
+            const wrap = document.getElementById('teacherListWrap');
+            if (ch) ch.classList.remove('hidden');
+            if (wrap) wrap.classList.add('hidden');
+            updateTeacherChooserCounts();
+        }
+        function openTeacherList(type, fromHistory) {
+            window.__teacherListType = (type === 'স্টাফ') ? 'স্টাফ' : 'শিক্ষক';
+            const ch = document.getElementById('teacherChooser');
+            const wrap = document.getElementById('teacherListWrap');
+            if (ch) ch.classList.add('hidden');
+            if (wrap) wrap.classList.remove('hidden');
+            const title = document.getElementById('teacherListTitle');
+            if (title) title.textContent = window.__teacherListType + ' তালিকা';
+            const addBtn = document.getElementById('teacherAddBtn');
+            if (addBtn) addBtn.textContent = '+ ' + window.__teacherListType + ' যোগ করুন';
+            renderTeachers();
+            if (!fromHistory) navPush('teacher-profiles', 'teacher-list', { teacherType: window.__teacherListType });
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        function backToTeacherChooser() {
+            const st = (typeof navState === 'function') ? navState() : null;
+            if (st && st.layer === 'teacher-list') { history.back(); return; }
+            showTeacherChooser();
+        }
+        function goTeacherAdd() {
+            const type = window.__teacherListType || 'শিক্ষক';
+            switchTab('hr-directory');
+            openTeacherAdd(type);
+        }
+        function openTeacherAdd(type, fromHistory) {
+            window.__teacherAddType = (type === 'স্টাফ') ? 'স্টাফ' : 'শিক্ষক';
+            if (typeof loadModule === 'function') loadModule('hr-directory');
+            if (!fromHistory) navPush('hr-directory', 'teacher-add', { teacherType: window.__teacherAddType });
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        function backToTeacherAddChooser() {
+            const st = (typeof navState === 'function') ? navState() : null;
+            if (st && st.layer === 'teacher-add') { history.back(); return; }
+            window.__teacherAddType = null;
+            if (typeof loadModule === 'function') loadModule('hr-directory');
+        }
+        // "শিক্ষক ও স্টাফ যোগ করুন": প্রথমে দুই কার্ড, তারপর সেই ধরনের ফর্ম
+        function renderTeacherAdd(box) {
+            const type = window.__teacherAddType;
+            if (!type) {
+                box.innerHTML =
+                    '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm teacher-chooser">' +
+                    '<h2 class="adm-chooser-title">শিক্ষক ও স্টাফ যোগ করুন</h2>' +
+                    '<p class="adm-chooser-sub">কাকে যোগ করবেন, সেই কার্ডে চাপ দিন</p>' +
+                    '<div class="adm-div-grid">' +
+                    '<button type="button" class="adm-div-card adm-nav" onclick="openTeacherAdd(\'শিক্ষক\')">' +
+                    '<span class="adm-div-icon"><i class="fas fa-chalkboard-user"></i></span>' +
+                    '<span class="adm-div-name">শিক্ষক যোগ করুন</span>' +
+                    '<span class="adm-div-open">ফর্ম খুলুন <i class="fas fa-arrow-right"></i></span></button>' +
+                    '<button type="button" class="adm-div-card adm-nav" onclick="openTeacherAdd(\'স্টাফ\')">' +
+                    '<span class="adm-div-icon"><i class="fas fa-user-gear"></i></span>' +
+                    '<span class="adm-div-name">স্টাফ যোগ করুন</span>' +
+                    '<span class="adm-div-open">ফর্ম খুলুন <i class="fas fa-arrow-right"></i></span></button>' +
+                    '</div></div>';
+                if (typeof applyViewOnly === 'function') applyViewOnly();
+                return;
+            }
+            const m = MODULES['hr-directory'];
+            let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
+                '<button type="button" class="teacher-back-btn adm-nav" onclick="backToTeacherAddChooser()"><i class="fas fa-arrow-left"></i> শিক্ষক / স্টাফ বেছে নিন</button>' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(type) + ' যোগ করুন</h3>';
+            html += '<form id="modform-hr-directory" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'hr-directory\')">';
+            m.fields.forEach(function (f, i) {
+                const req = f[2] ? ' required' : '';
+                if (f[1] === 'select') {
+                    html += '<select name="f' + i + '"' + req + ' class="border rounded-lg px-3 py-2 focus:outline-emerald-600"><option value="">' + esc(f[0]) + '</option>' + f[3].map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>';
+                } else if (f[1] === 'textarea') {
+                    html += '<textarea name="f' + i + '"' + req + ' rows="2" placeholder="' + esc(f[0]) + '" class="border rounded-lg px-3 py-2 focus:outline-emerald-600 md:col-span-3"></textarea>';
+                } else {
+                    html += '<input name="f' + i + '" type="' + f[1] + '"' + req + ' placeholder="' + esc(f[0]) + '" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">';
+                }
+            });
+            html += '<button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 shadow transition md:col-span-3">সংরক্ষণ করুন</button></form></div>';
+            box.innerHTML = html;
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+
         async function loadTeachers() {
             const listEl = document.getElementById('teacherList');
             if (!listEl) return;
@@ -3910,12 +4049,15 @@
         function renderTeachers() {
             const listEl = document.getElementById('teacherList');
             if (!listEl) return;
+            updateTeacherChooserCounts();
+            const listType = window.__teacherListType || null;
+            const baseTeachers = listType ? allTeachers.filter(function (t) { return teacherType(t.data) === listType; }) : allTeachers;
             const countEl = document.getElementById('teacherTotalCount');
-            if (countEl) countEl.textContent = 'মোট ' + toBn(allTeachers.length) + ' জন শিক্ষক';
+            if (countEl) countEl.textContent = 'মোট ' + toBn(baseTeachers.length) + ' জন ' + (listType || 'শিক্ষক ও স্টাফ');
             const searchEl = document.getElementById('teacherSearch');
             const q = (searchEl ? searchEl.value : '').trim();
             const qDigits = cleanPhoneNumber(q);
-            const shown = allTeachers.filter(function (t) {
+            const shown = baseTeachers.filter(function (t) {
                 if (!q) return true;
                 const d = t.data;
                 return teacherName(d).includes(q) || teacherRole(d).includes(q) ||
@@ -3927,7 +4069,7 @@
             if (!shown.length) {
                 const empty = document.createElement('div');
                 empty.className = 'student-list-empty';
-                empty.textContent = allTeachers.length ? 'খুঁজে পাওয়া যায়নি।' : 'এখনো কোনো শিক্ষকের তথ্য সেভ হয়নি। "+ শিক্ষক যোগ করুন" বোতামে গিয়ে ফর্ম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
+                empty.textContent = baseTeachers.length ? 'খুঁজে পাওয়া যায়নি।' : 'এখনো কোনো ' + (listType === 'স্টাফ' ? 'স্টাফের' : 'শিক্ষকের') + ' তথ্য সেভ হয়নি। "+ ' + (listType || 'শিক্ষক') + ' যোগ করুন" বোতামে গিয়ে ফর্ম পূরণ করে সংরক্ষণ করলে এখানে দেখা যাবে।';
                 listEl.appendChild(empty);
                 if (typeof applyViewOnly === 'function') applyViewOnly();
                 return;
@@ -4052,14 +4194,14 @@
             if (typeof applyViewOnly === 'function') applyViewOnly();
         }
 
-        const TEACHER_FIELD_LABELS = { name: 'নাম', role: 'পদবি', subject: 'বিষয়', phone: 'মোবাইল নম্বর', mobile: 'মোবাইল নম্বর', address: 'ঠিকানা', joinDate: 'যোগদানের তারিখ', joiningDate: 'যোগদানের তারিখ' };
+        const TEACHER_FIELD_LABELS = { name: 'নাম', role: 'পদবি', subject: 'বিষয়', phone: 'মোবাইল নম্বর', mobile: 'মোবাইল নম্বর', address: 'ঠিকানা', joinDate: 'যোগদানের তারিখ', joiningDate: 'যোগদানের তারিখ', type: 'ধরন', personType: 'ধরন' };
         function teacherDetailKeys(d) {
-            const order = ['নাম', 'name', 'শিক্ষকের নাম', 'পদবি', 'পদ', 'role', 'বিষয়', 'subject', 'মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile', 'ঠিকানা', 'address', 'যোগদানের তারিখ', 'joinDate', 'joiningDate', 'যোগদান'];
+            const order = ['নাম', 'name', 'শিক্ষকের নাম', 'ধরন', 'type', 'personType', 'পদবি', 'পদ', 'role', 'বিষয়', 'subject', 'মোবাইল নম্বর', 'মোবাইল', 'phone', 'mobile', 'ঠিকানা', 'address', 'যোগদানের তারিখ', 'joinDate', 'joiningDate', 'যোগদান'];
             const all = Object.keys(d || {}).filter(function (k) { return k !== 'createdAt' && typeof d[k] !== 'object'; });
             const keys = order.filter(function (k) { return all.indexOf(k) !== -1; });
             all.forEach(function (k) { if (keys.indexOf(k) === -1) keys.push(k); });
             // এডিটের সময় ফর্মের মূল ঘরগুলো না থাকলে খালি ঘর হিসেবে আসবে, যাতে বসানো যায়
-            ['নাম', 'পদবি', 'বিষয়', 'মোবাইল নম্বর', 'ঠিকানা'].forEach(function (k) {
+            ['নাম', 'ধরন', 'পদবি', 'বিষয়', 'মোবাইল নম্বর', 'ঠিকানা'].forEach(function (k) {
                 const hasAlias = keys.some(function (x) { return (TEACHER_FIELD_LABELS[x] || x) === k; });
                 if (!hasAlias) keys.push(k);
             });
@@ -4105,7 +4247,7 @@
             secEl.className = 'student-detail-sec';
             const secTitle = document.createElement('div');
             secTitle.className = 'student-detail-sec-title';
-            secTitle.textContent = 'শিক্ষকের তথ্য';
+            secTitle.textContent = teacherType(t.data) === 'স্টাফ' ? 'স্টাফের তথ্য' : 'শিক্ষকের তথ্য';
             secEl.appendChild(secTitle);
             const grid = document.createElement('div');
             grid.className = 'student-detail-grid';
@@ -4115,7 +4257,18 @@
                 const label = document.createElement('label');
                 label.textContent = TEACHER_FIELD_LABELS[key] || key;
                 wrap.appendChild(label);
-                if (editMode) {
+                if (editMode && (TEACHER_FIELD_LABELS[key] || key) === 'ধরন') {
+                    const sel = document.createElement('select');
+                    sel.className = 'teacher-detail-field';
+                    sel.dataset.key = 'ধরন';
+                    ['শিক্ষক', 'স্টাফ'].forEach(function (o) {
+                        const opt = document.createElement('option');
+                        opt.value = o; opt.textContent = o;
+                        if (teacherType(t.data) === o) opt.selected = true;
+                        sel.appendChild(opt);
+                    });
+                    wrap.appendChild(sel);
+                } else if (editMode) {
                     const input = document.createElement('input');
                     input.type = 'text';
                     input.className = 'teacher-detail-field';
@@ -4126,6 +4279,7 @@
                     const val = document.createElement('div');
                     val.className = 'student-detail-value';
                     let raw = t.data[key];
+                    if ((TEACHER_FIELD_LABELS[key] || key) === 'ধরন') raw = teacherType(t.data);
                     val.textContent = raw === true ? 'হ্যাঁ' : (raw === false ? 'না' : (raw || '—'));
                     if ((TEACHER_FIELD_LABELS[key] || key) === 'যোগদানের তারিখ' && raw && typeof formatStudentDate === 'function') {
                         const fmt = formatStudentDate(raw);
@@ -4633,6 +4787,7 @@
             if (m.special === 'idcard') return renderIdCard(box);
             if (m.special === 'reports') return renderReports(box);
             if (m.special === 'results') return renderResults(box);
+            if (key === 'hr-directory' && typeof renderTeacherAdd === 'function') return renderTeacherAdd(box);
             let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(m.title) + '</h3>';
             html += '<form id="modform-' + key + '" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'' + key + '\')">';
             m.fields.forEach(function (f, i) {
@@ -4693,6 +4848,7 @@
                 const el = e.target.elements['f' + i];
                 if (el) data[f[0]] = f[1] === 'number' ? Number(el.value || 0) : el.value;
             });
+            if (key === 'hr-directory' && window.__teacherAddType) data['ধরন'] = window.__teacherAddType;
             try {
                 if (e.target.dataset.editId) { delete data.createdAt; await db.collection(m.col).doc(e.target.dataset.editId).update(data); delete e.target.dataset.editId; }
                 else await db.collection(m.col).add(data);

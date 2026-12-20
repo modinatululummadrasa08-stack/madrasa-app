@@ -625,6 +625,48 @@
         /* সংরক্ষণের বার্তা: পর্দায় কিছুক্ষণ ভেসে থাকবে, যাতে চোখে পড়ে */
         .saved-toast { position:fixed; left:50%; bottom:calc(1.1rem + env(safe-area-inset-bottom, 0px)); transform:translate(-50%, 1rem); z-index:99999; max-width:min(92vw, 34rem); box-sizing:border-box; padding:.85rem 1.15rem; border-radius:1rem; background:var(--th-accent-dark); color:#fff; border:1.5px solid rgba(255,255,255,.45); box-shadow:0 16px 42px rgba(0,0,0,.42); font-family:inherit; font-size:1rem; font-weight:800; line-height:1.5; text-align:center; white-space:pre-line; opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease; }
         .saved-toast.show { opacity:1; transform:translate(-50%, 0); }
+        /* ===== হিসাব অংশ ===== */
+        .acc-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.7rem; margin:.8rem 0; }
+        .acc-card { background:rgba(var(--th-accent-rgb),.12); border:1px solid rgba(var(--th-light-rgb),.30); border-radius:1rem; padding:.8rem 1rem; }
+        .acc-card-label { font-size:.85rem; color:var(--th-muted); margin:0 0 .25rem; }
+        .acc-card-num { font-size:1.25rem; font-weight:800; color:var(--th-text-strong); margin:0; white-space:nowrap; }
+        .acc-ok { color:var(--th-green-text) !important; }
+        .acc-danger { color:var(--th-danger-text) !important; }
+        .acc-bar { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin:.6rem 0; }
+        .acc-bar-label { font-weight:700; color:var(--th-text-strong); }
+        .acc-input { border:1px solid rgba(var(--th-light-rgb),.35); border-radius:.7rem; padding:.55rem .8rem; background:var(--th-input); color:var(--th-text); font-family:inherit; font-size:.95rem; min-width:0; }
+        .acc-search { width:100%; box-sizing:border-box; margin:.4rem 0 .6rem; }
+        .acc-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:.6rem; margin:.6rem 0; }
+        .acc-btn { background:var(--th-accent); color:#fff; font-weight:800; border:none; border-radius:.8rem; padding:.65rem 1.1rem; cursor:pointer; font-family:inherit; font-size:.95rem; }
+        .acc-btn:hover { background:var(--th-accent-dark); }
+        .acc-btn:disabled { opacity:.6; cursor:default; }
+        .acc-mini { background:rgba(var(--th-accent-rgb),.20); color:var(--th-soft); border:1px solid rgba(var(--th-light-rgb),.40); border-radius:.6rem; padding:.35rem .7rem; font-weight:700; cursor:pointer; font-family:inherit; font-size:.85rem; white-space:nowrap; }
+        .acc-mini-main { background:var(--th-accent); color:#fff; }
+        .acc-del { background:transparent; color:var(--th-danger-text); border:none; font-weight:700; cursor:pointer; font-family:inherit; font-size:.85rem; white-space:nowrap; padding:.35rem .3rem; }
+        .acc-h4 { font-size:1.02rem; font-weight:800; color:var(--th-text-strong); margin:1.2rem 0 .5rem; }
+        .acc-hint { color:var(--th-muted); font-size:.9rem; margin:.4rem 0; line-height:1.6; }
+        .acc-line { color:var(--th-text2); font-size:.92rem; margin:.3rem 0; line-height:1.7; }
+        .acc-list { display:flex; flex-direction:column; gap:.45rem; }
+        .acc-row { display:flex; align-items:center; justify-content:space-between; gap:.7rem; border:1px solid rgba(var(--th-light-rgb),.22); border-radius:.85rem; padding:.6rem .85rem; background:var(--th-surface2); color:var(--th-text); font-size:.92rem; line-height:1.6; text-align:left; width:100%; box-sizing:border-box; font-family:inherit; }
+        .acc-row-btn { cursor:pointer; }
+        .acc-row-btn:hover { background:rgba(var(--th-accent-rgb),.18); }
+        .acc-row-main { min-width:0; }
+        .acc-row-side { flex-shrink:0; text-align:right; white-space:nowrap; }
+        .acc-src { color:var(--th-muted); font-size:.82rem; }
+        .acc-panel { border:1.5px solid rgba(var(--th-light-rgb),.45); background:rgba(var(--th-accent-rgb),.10); border-radius:1rem; padding:.9rem 1rem; margin:.7rem 0; }
+        .acc-panel-title { font-weight:800; color:var(--th-text-strong); margin:0 0 .4rem; font-size:1rem; }
+        .acc-badge { border-radius:999px; padding:.12rem .6rem; font-size:.8rem; font-weight:800; border:1px solid; white-space:nowrap; }
+        .acc-badge-ok { background:rgba(5,150,105,.20); color:var(--th-green-text); border-color:rgba(52,211,153,.55); }
+        .acc-badge-wait { background:rgba(217,119,6,.18); color:#f59e0b; border-color:rgba(245,158,11,.55); }
+        .acc-badge-bad { background:rgba(220,38,38,.16); color:var(--th-danger-text); border-color:rgba(248,113,113,.55); }
+        .acc-salary-box { display:flex; align-items:center; gap:.4rem; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+        .acc-salary { width:8.5rem; }
+        @media (max-width:767px) {
+            .acc-row { flex-wrap:wrap; }
+            .acc-row-side { white-space:normal; }
+            .acc-card-num { font-size:1.08rem; }
+            .acc-salary { width:7.2rem; }
+        }
         .adm-back { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .5rem 1.1rem; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; font-family: inherit; }
         .adm-back:hover { background: rgba(255,255,255,.24); }
         .adm-req { color: var(--th-danger-text); font-weight: 800; }
@@ -919,11 +961,11 @@
                         <i id="arrow-hisab" class="fas fa-chevron-down text-xs transition-transform"></i>
                     </button>
                     <div id="hisab-dropdown" class="hidden pl-8 pr-2 py-1 space-y-1 text-xs">
-                        <button onclick="switchTab('acc-collect')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">বেতন আদায়</button>
+                        <button onclick="switchTab('acc-collect')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">ভাতা/খোরাকি আদায়</button>
                         <button onclick="switchTab('acc-online-payment')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">অনলাইন পেমেন্ট</button>
                         <button onclick="switchTab('acc-income-expense')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">আয়-ব্যয়</button>
                         <button onclick="switchTab('acc-donation')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">দান ও তহবিল</button>
-                        <button onclick="switchTab('hr-payroll')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">স্টাফের বেতন</button>
+                        <button onclick="switchTab('hr-payroll')" class="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition">শিক্ষক ও স্টাফের বেতন</button>
                     </div>
                 </div>
 
@@ -1139,7 +1181,7 @@
                             <div class="stat-card relative overflow-hidden p-5 text-white cursor-pointer hover:scale-[1.02] transition" onclick="switchTab('acc-collect')" style="background:linear-gradient(135deg,#92400e,#d97706)">
                                 <div class="flex items-start justify-between relative">
                                     <div>
-                                        <p class="stat-label">মোট ফি জমা</p>
+                                        <p class="stat-label">মোট খোরাকি জমা</p>
                                         <h3 id="totalFees" class="stat-num">…</h3>
                                     </div>
                                     <span class="stat-icon"><i class="fas fa-hand-holding-usd"></i></span>
@@ -1163,7 +1205,7 @@
                                 <div class="grid grid-cols-2 gap-3">
                                     <button onclick="switchTab('student-admission')" class="quick-btn"><i class="fas fa-user-plus"></i>নতুন ভর্তি</button>
                                     <button onclick="switchTab('student-profiles')" class="quick-btn"><i class="fas fa-list"></i>ছাত্রের তালিকা</button>
-                                    <button onclick="switchTab('acc-collect')" class="quick-btn"><i class="fas fa-hand-holding-usd"></i>ফি জমা নিন</button>
+                                    <button onclick="switchTab('acc-collect')" class="quick-btn"><i class="fas fa-hand-holding-usd"></i>খোরাকি জমা নিন</button>
                                     <button onclick="switchTab('module-notice')" class="quick-btn"><i class="fas fa-bullhorn"></i>নোটিশ জারি</button>
                                 </div>
                             </div>
@@ -1699,7 +1741,7 @@
 
                 <div id="tab-acc-collect" class="space-y-4 tab-content hidden">
                         <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                            <h3 class="text-lg font-bold text-gray-800 mb-4">ফি কালেকশন কাউন্টার</h3>
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">ভাতা/খোরাকি আদায়</h3>
                             <form id="feeForm" class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
                                 <input id="feeStudent" required placeholder="ছাত্রের নাম" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">
                                 <input id="feeClass" placeholder="শ্রেণি" class="border rounded-lg px-3 py-2 focus:outline-emerald-600">
@@ -1988,7 +2030,7 @@
                     'exam-marks': 'মার্কস ইনপুট',
                     'exam-results': 'রেজাল্ট কার্ড ও মেরিট লিস্ট',
                     'hr-directory': 'শিক্ষক ও স্টাফ যোগ করুন',
-                    'hr-payroll': 'বেতন ও পেরোল',
+                    'hr-payroll': 'শিক্ষক ও স্টাফের বেতন',
                     'hr-leave': 'ছুটির আবেদন',
                     'hostel-rooms': 'রুম ও সিট বুকিং',
                     'module-library': 'লাইব্রেরি ম্যানেজমেন্ট',
@@ -2542,7 +2584,7 @@
                 const txt = (el.textContent || '').trim();
                 const onclick = el.getAttribute('onclick') || '';
                 const keep =
-                    el.classList.contains('adm-nav') ||
+                    el.classList.contains('adm-nav') || el.classList.contains('acc-view-keep') ||
                     el.closest('#sidebar') || el.closest('header') || el.closest('#themePicker') || el.closest('#bellWrap') || el.closest('#tab-comm-chat') ||
                     (el.closest('#studentList') && !el.classList.contains('student-card-action')) ||
                     (el.closest('#teacherList') && !el.classList.contains('student-card-action')) ||
@@ -3288,16 +3330,29 @@
             try {
                 const today = todayISO();
                 const results = await Promise.allSettled([
-                    db.collection('fees').orderBy('createdAt', 'desc').limit(500).get(),
+                    db.collection('fees').orderBy('createdAt', 'desc').limit(2000).get(),
                     db.collection('modules_acc_dues').limit(500).get(),
                     db.collection('attendance').where('তারিখ', '==', today).limit(500).get()
                 ]);
                 const feeBy = {}, dueBy = {}, attBy = {};
+                const feeDocs = [];
                 if (results[0].status === 'fulfilled') {
                     results[0].value.forEach(function (doc) {
                         const d = doc.data() || {};
+                        feeDocs.push(d);
                         const key = normName(d.student || d['ছাত্রের নাম'] || d['নাম']);
                         if (key && !feeBy[key]) feeBy[key] = { amount: Number(d.amount) || 0, month: d.month || d['মাস'] || '' };
+                        if (d.studentId && !feeBy['id:' + d.studentId]) feeBy['id:' + d.studentId] = { amount: Number(d.amount) || 0, month: d.month || d['মাস'] || '' };
+                    });
+                }
+                // এই মাসের খোরাকি বকেয়া কার্ডে: পাওনা - এই মাসের জমা (ইমদাদি/অনাবাসিক বাদ)
+                if (typeof accStudentKhoraki === 'function' && typeof accPaidFor === 'function' && allStudents.length) {
+                    const curMonth = accCurrentMonthKey();
+                    allStudents.forEach(function (st) {
+                        const kh = accStudentKhoraki(st.fields);
+                        if (kh.type !== 'amount') return;
+                        const rest = kh.amount - accPaidFor(feeDocs, st.id, studentName(st.fields), curMonth);
+                        if (rest > 0) dueBy['id:' + st.id] = rest;
                     });
                 }
                 if (results[1].status === 'fulfilled') {
@@ -3755,16 +3810,20 @@
             }
         }
 
-        function studentFeeBadge(f) {
+        function studentFeeBadge(f, studentId) {
             const key = normName(studentName(f));
-            if (studentDueByName[key] > 0) {
-                return { cls: 'badge-due', icon: 'fa-triangle-exclamation', text: 'বকেয়া ' + toBn(studentDueByName[key].toLocaleString('en-US')) + ' টাকা' };
+            const due = (studentId && studentDueByName['id:' + studentId] != null) ? studentDueByName['id:' + studentId] : studentDueByName[key];
+            if (due > 0) {
+                return { cls: 'badge-due', icon: 'fa-triangle-exclamation', text: 'খোরাকি বকেয়া ' + toBn(due.toLocaleString('en-IN')) + ' টাকা' };
             }
-            const fee = studentFeeByName[key];
+            const fee = (studentId && studentFeeByName['id:' + studentId]) || studentFeeByName[key];
             if (fee) {
-                return { cls: 'badge-paid', icon: 'fa-circle-check', text: 'বেতন পরিশোধিত' + (fee.month ? ' (' + fee.month + ')' : '') };
+                return { cls: 'badge-paid', icon: 'fa-circle-check', text: 'খোরাকি জমা হয়েছে' + (fee.month ? ' (' + fee.month + ')' : '') };
             }
-            return { cls: 'badge-neutral', icon: 'fa-wallet', text: 'বেতনের তথ্য নেই' };
+            if (typeof accStudentKhoraki === 'function' && accStudentKhoraki(f).type === 'imdadi') {
+                return { cls: 'badge-neutral', icon: 'fa-wallet', text: 'খোরাকী: ইমদাদি' };
+            }
+            return { cls: 'badge-neutral', icon: 'fa-wallet', text: 'খোরাকির তথ্য নেই' };
         }
         function studentAttBadge(f) {
             const st = studentAttToday[normName(studentName(f))];
@@ -3876,7 +3935,7 @@
                 const mobile = studentMobile(f);
                 const division = studentDivision(s);
                 const admDate = studentAdmissionDate(s);
-                const feeBadge = studentFeeBadge(f);
+                const feeBadge = studentFeeBadge(f, s.id);
                 const attBadge = studentAttBadge(f);
                 let status = 'status-neutral';
                 if (feeBadge.cls === 'badge-due') status = 'status-due';
@@ -4947,6 +5006,7 @@
         }
 
         async function loadFees() {
+            if (typeof renderAccCollect === 'function') return renderAccCollect();
             const el = document.getElementById('feeList');
             if (!el) return;
             try {
@@ -5248,6 +5308,763 @@
             }
         });
     
+        // ===== হিসাব অংশ: ভাতা/খোরাকি আদায়, অনলাইন পেমেন্ট, আয়-ব্যয়, দান ও তহবিল, শিক্ষক ও স্টাফের বেতন =====
+        // সব এক খাতায় জোড়া: আয়-ব্যয় আলাদা করে লেখা হয় না, উৎস থেকে হিসাব হয় —
+        // খোরাকি (fees) + দান (modules_donation) আয়; বেতন (modules_hr_payroll) + তহবিল খরচ ব্যয়;
+        // অনুমোদিত অনলাইন পেমেন্ট fees-এ ওঠে বলে একবারই গোনা হয়; হাতে লেখা আয়/খরচ modules_income_expense-এ।
+        const ACC_MONTHS_BN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+        const ACC_FUNDS = ['যাকাত','লিল্লাহ','নির্মাণ','এতিম তহবিল','অন্যান্য'];
+        const accData = { fees: [], online: [], manual: [], donations: [], payroll: [], loaded: false };
+        const accState = { month: '', collectStudentId: '', onlineStudentId: '', duesJamat: '', payPersonId: '', collectSearch: '', onlineSearch: '', salarySearch: '' };
+        function accCurrentMonthKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+        function accMonth() { if (!accState.month) accState.month = accCurrentMonthKey(); return accState.month; }
+        function accMonthLabel(key) {
+            const m = String(key || '').match(/^(\d{4})-(\d{2})$/);
+            if (!m) return String(key || '');
+            return ACC_MONTHS_BN[Number(m[2]) - 1] + ' ' + toBn(m[1]);
+        }
+        function accMonthOptions(selected) {
+            const y = new Date().getFullYear(); let html = '';
+            for (let yr = y - 2; yr <= y + 1; yr++) {
+                for (let mo = 1; mo <= 12; mo++) {
+                    const key = yr + '-' + String(mo).padStart(2, '0');
+                    html += '<option value="' + key + '"' + (key === selected ? ' selected' : '') + '>' + ACC_MONTHS_BN[mo - 1] + ' ' + toBn(yr) + '</option>';
+                }
+            }
+            return html;
+        }
+        function accMoney(n) { return toBn(Math.round(Number(n) || 0).toLocaleString('en-IN')) + ' টাকা'; }
+        function accDateOf(d) {
+            const raw = d.date || d['তারিখ'] || d.createdAt || '';
+            if (raw && typeof raw.toDate === 'function') return raw.toDate();
+            if (raw && typeof raw.seconds === 'number') return new Date(raw.seconds * 1000);
+            if (raw) { const dt = new Date(raw); if (!isNaN(dt.getTime())) return dt; }
+            return null;
+        }
+        function accDateText(d) {
+            const dt = accDateOf(d);
+            if (!dt) return '';
+            return toBn(dt.getDate()) + ' ' + ACC_MONTHS_BN[dt.getMonth()] + ' ' + toBn(dt.getFullYear());
+        }
+        function accEntryMonthKey(d) {
+            if (d.monthKey) return d.monthKey;
+            const dt = accDateOf(d);
+            if (dt) return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+            return '';
+        }
+        // পুরনো ফি এন্ট্রিতে মাস ইংরেজি/বাংলা নামে থাকতে পারে (যেমন December)
+        function accFeeMonthKey(fee) {
+            if (fee.monthKey) return fee.monthKey;
+            const name = String(fee.month || fee['মাস'] || '').trim().toLowerCase();
+            const en = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+            let idx = en.indexOf(name);
+            if (idx < 0) idx = ACC_MONTHS_BN.findIndex(function (m) { return m === String(fee.month || fee['মাস'] || '').trim(); });
+            const dt = accDateOf(fee);
+            if (idx >= 0 && dt) return dt.getFullYear() + '-' + String(idx + 1).padStart(2, '0');
+            return accEntryMonthKey(fee);
+        }
+        // ছাত্রের খোরাকি: পরিমাণ থাকলে পাওনা, ইমদাদি/যাকাত ফান্ড হলে টাকা নেওয়া হয় না,
+        // অনাবাসিক হলে পাওনা নেই, পরিমাণ বসানো না থাকলে unknown (অনুমান করা হয় না)
+        function accStudentKhoraki(f) {
+            f = f || {};
+            const raw = String(f['খোরাকী'] || '').trim();
+            const food = String(f['আহারের ব্যবস্থা'] || '').trim();
+            const both = raw + ' ' + food;
+            if (/অনাবাসিক/.test(both)) return { type: 'nonres', amount: 0 };
+            if (/ইমদাদি|যাকাত/.test(both)) return { type: 'imdadi', amount: 0 };
+            const en = raw.replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
+            const m = en.replace(/,/g, '').match(/\d+(?:\.\d+)?/);
+            if (m) { const n = Math.round(parseFloat(m[0])); if (n > 0) return { type: 'amount', amount: n }; }
+            return { type: 'unknown', amount: 0 };
+        }
+        function accPaidFor(fees, studentId, studentNameText, monthKey) {
+            let sum = 0;
+            (fees || []).forEach(function (fee) {
+                if (accFeeMonthKey(fee) !== monthKey) return;
+                const byId = studentId && fee.studentId && fee.studentId === studentId;
+                const byName = !fee.studentId && studentNameText && normName(fee.student || fee['ছাত্রের নাম']) === normName(studentNameText);
+                if (byId || byName) sum += Number(fee.amount) || 0;
+            });
+            return sum;
+        }
+        function accFundOf(d) {
+            const raw = String(d.fund || d['তহবিল / খাত'] || d['তহবিল'] || '').trim();
+            if (/যাকাত/.test(raw)) return 'যাকাত';
+            if (/লিল্লাহ/.test(raw)) return 'লিল্লাহ';
+            if (/নির্মাণ/.test(raw)) return 'নির্মাণ';
+            if (/এতিম/.test(raw)) return 'এতিম তহবিল';
+            return ACC_FUNDS.indexOf(raw) !== -1 ? raw : 'অন্যান্য';
+        }
+        function accFundSummary(donations) {
+            const out = {};
+            ACC_FUNDS.forEach(function (f) { out[f] = { fund: f, income: 0, expense: 0, balance: 0 }; });
+            (donations || []).forEach(function (d) {
+                const s = out[accFundOf(d)];
+                const amt = Number(d.amount != null ? d.amount : d['টাকার পরিমাণ']) || 0;
+                if (d.entryType === 'খরচ' || d['ধরন'] === 'খরচ') s.expense += amt; else s.income += amt;
+            });
+            ACC_FUNDS.forEach(function (f) { out[f].balance = out[f].income - out[f].expense; });
+            return out;
+        }
+        function accPayrollAmount(p) { return Number(p.amount != null ? p.amount : (p['বেতন'] != null ? p['বেতন'] : p['বেতনের পরিমাণ'])) || 0; }
+        function accPaidSalary(payroll, personId, personNameText, monthKey) {
+            let sum = 0;
+            (payroll || []).forEach(function (p) {
+                const mk = p.monthKey || accEntryMonthKey(p);
+                if (mk !== monthKey) return;
+                const byId = personId && p.personId && p.personId === personId;
+                const byName = !p.personId && personNameText && normName(p.personName || p['নাম'] || p['স্টাফের নাম']) === normName(personNameText);
+                if (byId || byName) sum += accPayrollAmount(p);
+            });
+            return sum;
+        }
+        // আয়-ব্যয়ের পুরো খাতা উৎস থেকে: দ্বিগুণ গোনা নেই
+        function accLedger(data) {
+            const rows = [];
+            (data.fees || []).forEach(function (fee) {
+                rows.push({ id: fee.id, source: 'খোরাকি আদায়', type: 'আয়', amount: Number(fee.amount) || 0,
+                    head: 'ভাতা/খোরাকি' + (fee.source === 'online' ? ' (অনলাইন)' : ''),
+                    detail: (fee.student || '') + (fee.className ? ' | ' + fee.className : '') + ' | ' + accMonthLabel(accFeeMonthKey(fee)) + (fee.receiptNo ? ' | রসিদ ' + toBn(fee.receiptNo) : ''),
+                    date: accDateOf(fee), monthKey: accEntryMonthKey(fee) });
+            });
+            (data.donations || []).forEach(function (d) {
+                const isExp = d.entryType === 'খরচ' || d['ধরন'] === 'খরচ';
+                rows.push({ id: d.id, source: 'দান ও তহবিল', type: isExp ? 'ব্যয়' : 'আয়',
+                    amount: Number(d.amount != null ? d.amount : d['টাকার পরিমাণ']) || 0,
+                    head: (isExp ? 'তহবিল খরচ: ' : 'দান: ') + accFundOf(d),
+                    detail: (d.donor || d['দাতার নাম'] || d.note || d['মন্তব্য'] || ''),
+                    date: accDateOf(d), monthKey: accEntryMonthKey(d) });
+            });
+            (data.payroll || []).forEach(function (p) {
+                rows.push({ id: p.id, source: 'শিক্ষক ও স্টাফের বেতন', type: 'ব্যয়', amount: accPayrollAmount(p),
+                    head: (p.personType || 'শিক্ষক') + 'ের বেতন',
+                    detail: (p.personName || p['নাম'] || p['স্টাফের নাম'] || '') + ' | ' + accMonthLabel(p.monthKey || accEntryMonthKey(p)),
+                    date: accDateOf(p), monthKey: accEntryMonthKey(p) });
+            });
+            (data.manual || []).forEach(function (d) {
+                rows.push({ id: d.id, source: 'হাতে লেখা', type: d['ধরন'] === 'ব্যয়' ? 'ব্যয়' : 'আয়',
+                    amount: Number(d['টাকার পরিমাণ'] != null ? d['টাকার পরিমাণ'] : d.amount) || 0,
+                    head: d['খাত'] || 'অন্যান্য', detail: d['বিবরণ'] || '',
+                    date: accDateOf(d), monthKey: accEntryMonthKey(d), manual: true });
+            });
+            rows.sort(function (a, b) { return (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0); });
+            return rows;
+        }
+        async function accLoad(force) {
+            if (accData.loaded && !force) return accData;
+            const jobs = [
+                db.collection('fees').limit(3000).get(),
+                db.collection('modules_online_payment').limit(1000).get(),
+                db.collection('modules_income_expense').limit(1000).get(),
+                db.collection('modules_donation').limit(1000).get(),
+                db.collection('modules_hr_payroll').limit(1000).get()
+            ];
+            if (!allStudents.length && typeof loadStudents === 'function') jobs.push(loadStudents());
+            if (!allTeachers.length && typeof loadTeachers === 'function') jobs.push(loadTeachers());
+            const res = await Promise.allSettled(jobs);
+            const pick = function (i) {
+                const out = [];
+                if (res[i] && res[i].status === 'fulfilled' && res[i].value && res[i].value.forEach) {
+                    res[i].value.forEach(function (doc) { const d = doc.data() || {}; d.id = doc.id; out.push(d); });
+                }
+                return out;
+            };
+            accData.fees = pick(0); accData.online = pick(1); accData.manual = pick(2);
+            accData.donations = pick(3); accData.payroll = pick(4);
+            accData.loaded = true;
+            return accData;
+        }
+        function accAfterWrite() {
+            if (typeof checkNotifications === 'function') checkNotifications();
+            if (typeof loadStudentCardExtras === 'function') loadStudentCardExtras();
+            if (typeof updateDashboardStats === 'function') updateDashboardStats();
+        }
+        function accSummaryCards(cards) {
+            return '<div class="acc-cards">' + cards.map(function (c) {
+                return '<div class="acc-card"><p class="acc-card-label">' + esc(c[0]) + '</p><p class="acc-card-num' + (c[2] ? ' ' + c[2] : '') + '">' + esc(c[1]) + '</p></div>';
+            }).join('') + '</div>';
+        }
+        function accMonthBar(onchangeFn) {
+            return '<div class="acc-bar"><label class="acc-bar-label">মাস</label>' +
+                '<select class="acc-input acc-view-keep" onchange="' + onchangeFn + '(this.value)">' + accMonthOptions(accMonth()) + '</select></div>';
+        }
+        function accSetMonth(v) { accState.month = v; accRenderCurrent(); }
+        function accRenderCurrent() {
+            const t = currentTab;
+            if (t === 'acc-collect') renderAccCollect();
+            else if (t === 'acc-online-payment') renderAccOnline();
+            else if (t === 'acc-income-expense') renderAccLedgerPage();
+            else if (t === 'acc-donation') renderAccDonation();
+            else if (t === 'hr-payroll') renderAccPayroll();
+        }
+        function accStudentLine(s) {
+            const f = s.fields || {};
+            const parts = [studentDivision(s), studentClass(f)].filter(Boolean).join(' / ');
+            const roll = studentRoll(f) || s.roll || '';
+            return studentName(f) + (parts ? ' | ' + parts : '') + (roll ? ' | রোল ' + toBn(roll) : '');
+        }
+        function accPickerResults(kind, q) {
+            q = String(q || '').trim();
+            if (!q) return '<p class="acc-hint">নাম লিখে খুঁজুন, তারপর ছাত্রের নামে চাপ দিন।</p>';
+            const shown = sortStudentsSerial(allStudents.filter(function (s) {
+                return studentName(s.fields).includes(q) || studentClass(s.fields).includes(q) ||
+                    String(studentRoll(s.fields) || s.roll || '').includes(q) || String(studentMobile(s.fields)).includes(q);
+            })).slice(0, 30);
+            if (!shown.length) return '<p class="acc-hint">কোনো ছাত্র পাওয়া যায়নি।</p>';
+            return shown.map(function (s) {
+                const kh = accStudentKhoraki(s.fields);
+                const khText = kh.type === 'amount' ? 'খোরাকি ' + accMoney(kh.amount)
+                    : kh.type === 'imdadi' ? 'খোরাকী: ইমদাদি' : kh.type === 'nonres' ? 'অনাবাসিক' : 'খোরাকির পরিমাণ বসানো নেই';
+                return '<button type="button" class="acc-row acc-row-btn" onclick="accPickStudent(\'' + kind + '\',\'' + s.id + '\')">' +
+                    '<span class="acc-row-main">' + esc(accStudentLine(s)) + '</span><span class="acc-row-side">' + esc(khText) + '</span></button>';
+            }).join('');
+        }
+        function accSearchInput(kind, value) {
+            if (kind === 'collect') accState.collectSearch = value; else accState.onlineSearch = value;
+            const el = document.getElementById('accPicker-' + kind);
+            if (el) el.innerHTML = accPickerResults(kind, value);
+        }
+        function accPickStudent(kind, id) {
+            if (kind === 'collect') accState.collectStudentId = id; else accState.onlineStudentId = id;
+            accRenderCurrent();
+        }
+        function accFindStudent(id) { return allStudents.find(function (s) { return s.id === id; }) || null; }
+        function accNextReceiptNo() {
+            let max = 0;
+            accData.fees.forEach(function (f) { const n = parseInt(f.receiptNo, 10); if (!isNaN(n) && n > max) max = n; });
+            return max + 1;
+        }
+
+        // ---------- ১. ভাতা/খোরাকি আদায় ----------
+        async function renderAccCollect() {
+            const box = document.getElementById('tab-acc-collect');
+            if (!box) return;
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">ভাতা/খোরাকি আদায়</h3><p class="acc-hint">লোড হচ্ছে...</p></div>';
+            try { await accLoad(false); } catch (e) { console.error(e); }
+            const month = accMonth();
+            let totalDue = 0, totalPaid = 0, unknownCount = 0;
+            const dues = [];
+            sortStudentsSerial(allStudents).forEach(function (s) {
+                const kh = accStudentKhoraki(s.fields);
+                if (kh.type === 'imdadi' || kh.type === 'nonres') return;
+                const paid = accPaidFor(accData.fees, s.id, studentName(s.fields), month);
+                if (kh.type === 'unknown') { unknownCount++; if (paid > 0) totalPaid += paid; return; }
+                totalDue += kh.amount; totalPaid += Math.min(paid, kh.amount);
+                if (kh.amount - paid > 0) dues.push({ s: s, due: kh.amount, paid: paid, rest: kh.amount - paid });
+            });
+            const sel = accFindStudent(accState.collectStudentId);
+            let selHtml = '';
+            if (sel) {
+                const kh = accStudentKhoraki(sel.fields);
+                const paid = accPaidFor(accData.fees, sel.id, studentName(sel.fields), month);
+                selHtml = '<div class="acc-panel"><p class="acc-panel-title">' + esc(accStudentLine(sel)) + '</p>';
+                if (kh.type === 'imdadi') {
+                    selHtml += '<p class="acc-hint">এই ছাত্র ইমদাদি (যাকাত ফান্ড)। তার কাছ থেকে খোরাকি নেওয়া হয় না।</p>';
+                } else if (kh.type === 'nonres') {
+                    selHtml += '<p class="acc-hint">এই ছাত্র অনাবাসিক। তার খোরাকি পাওনা নেই।</p>';
+                } else {
+                    const rest = kh.type === 'amount' ? Math.max(kh.amount - paid, 0) : 0;
+                    selHtml += '<p class="acc-line">পাওনা: <b>' + (kh.type === 'amount' ? accMoney(kh.amount) : 'পরিমাণ বসানো নেই') + '</b> | জমা: <b>' + accMoney(paid) + '</b> | বকেয়া: <b>' + (kh.type === 'amount' ? accMoney(rest) : '—') + '</b></p>' +
+                        '<div class="acc-form">' +
+                        '<input id="accCollectAmount" type="number" min="1" class="acc-input" placeholder="টাকার পরিমাণ" value="' + (rest || '') + '">' +
+                        '<input id="accCollectDate" type="date" class="acc-input" value="' + todayISO() + '">' +
+                        '<select id="accCollectMethod" class="acc-input"><option>নগদ</option><option>বিকাশ</option><option>নগদ (মোবাইল)</option><option>রকেট</option><option>ব্যাংক</option></select>' +
+                        '<input id="accCollectNote" type="text" class="acc-input" placeholder="মন্তব্য (যদি থাকে)">' +
+                        '<button type="button" class="acc-btn" onclick="accSaveCollect(this)">খোরাকি জমা সংরক্ষণ করুন</button></div>';
+                }
+                selHtml += '</div>';
+            }
+            const monthFees = accData.fees.filter(function (f) { return accFeeMonthKey(f) === month; })
+                .sort(function (a, b) { const da = accDateOf(a), db2 = accDateOf(b); return (db2 ? db2.getTime() : 0) - (da ? da.getTime() : 0); });
+            const feesHtml = monthFees.length ? monthFees.slice(0, 100).map(function (f) {
+                return '<div class="acc-row"><span class="acc-row-main">' + esc(f.student || '') + (f.className ? ' | ' + esc(f.className) : '') +
+                    (f.receiptNo ? ' | রসিদ ' + toBn(f.receiptNo) : '') + (f.method ? ' | ' + esc(f.method) : '') + (accDateText(f) ? ' | ' + accDateText(f) : '') + '</span>' +
+                    '<span class="acc-row-side"><b>' + accMoney(f.amount) + '</b>' +
+                    (isAdmin() ? ' <button type="button" class="acc-del" onclick="accDeleteFee(\'' + f.id + '\')">মুছুন</button>' : '') + '</span></div>';
+            }).join('') : '<p class="acc-hint">এই মাসে এখনো কোনো খোরাকি জমা হয়নি।</p>';
+            const duesShown = dues.filter(function (d) { return !accState.duesJamat || studentMatchesJamat(d.s, accState.duesJamat); });
+            const duesTotal = duesShown.reduce(function (a, d) { return a + d.rest; }, 0);
+            const duesHtml = duesShown.length ? duesShown.map(function (d) {
+                return '<div class="acc-row"><span class="acc-row-main">' + esc(accStudentLine(d.s)) + '</span>' +
+                    '<span class="acc-row-side">পাওনা ' + accMoney(d.due) + ' | জমা ' + accMoney(d.paid) + ' | <b class="acc-danger">বকেয়া ' + accMoney(d.rest) + '</b></span></div>';
+            }).join('') : '<p class="acc-hint">এই মাসে কারো বকেয়া নেই।</p>';
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">ভাতা/খোরাকি আদায়</h3>' +
+                accMonthBar('accSetMonth') +
+                accSummaryCards([['মোট পাওনা (' + accMonthLabel(month) + ')', accMoney(totalDue)], ['মোট জমা', accMoney(totalPaid)], ['মোট বকেয়া', accMoney(Math.max(totalDue - totalPaid, 0)), 'acc-danger']]) +
+                (unknownCount ? '<p class="acc-hint">' + toBn(unknownCount) + ' জন ছাত্রের খোরাকির পরিমাণ বসানো নেই, তারা এই হিসাবের বাইরে আছে।</p>' : '') +
+                '<h4 class="acc-h4">খোরাকি জমা নিন</h4>' +
+                '<input type="text" class="acc-input acc-search" placeholder="ছাত্রের নাম, জামাত বা রোল দিয়ে খুঁজুন" value="' + esc(accState.collectSearch) + '" oninput="accSearchInput(\'collect\', this.value)">' +
+                '<div id="accPicker-collect" class="acc-list">' + accPickerResults('collect', accState.collectSearch) + '</div>' +
+                selHtml +
+                '<h4 class="acc-h4">এই মাসের জমা</h4><div class="acc-list">' + feesHtml + '</div>' +
+                '<h4 class="acc-h4">বকেয়ার তালিকা</h4>' +
+                '<div class="acc-bar"><label class="acc-bar-label">জামাত</label><select class="acc-input acc-view-keep" onchange="accState.duesJamat=this.value;renderAccCollect()">' +
+                '<option value="">সব জামাত</option>' + STUDENT_JAMATS.map(function (j) { return '<option' + (accState.duesJamat === j ? ' selected' : '') + '>' + j + '</option>'; }).join('') +
+                '</select><span class="acc-hint">মোট বকেয়া: <b class="acc-danger">' + accMoney(duesTotal) + '</b> (' + toBn(duesShown.length) + ' জন)</span></div>' +
+                '<div class="acc-list">' + duesHtml + '</div></div>';
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        async function accSaveCollect(btn) {
+            if (!adminOnlyGuard()) return;
+            const sel = accFindStudent(accState.collectStudentId);
+            if (!sel) { alert('আগে ছাত্র বেছে নিন।'); return; }
+            const amount = Number(document.getElementById('accCollectAmount').value) || 0;
+            if (amount <= 0) { alert('টাকার পরিমাণ লিখুন।'); return; }
+            const month = accMonth();
+            const receiptNo = accNextReceiptNo();
+            setBtnBusy(btn, true);
+            try {
+                const ack = await writeAck(db.collection('fees').add({
+                    student: studentName(sel.fields), studentId: sel.id,
+                    className: studentClass(sel.fields), division: studentDivision(sel),
+                    roll: studentRoll(sel.fields) || sel.roll || '',
+                    month: accMonthLabel(month), monthKey: month, amount: amount,
+                    receiptNo: receiptNo, method: document.getElementById('accCollectMethod').value,
+                    note: document.getElementById('accCollectNote').value.trim(),
+                    date: document.getElementById('accCollectDate').value || todayISO(),
+                    source: 'cash', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }));
+                showSavedToast(savedAlertText(ack, 'খোরাকি জমা সংরক্ষণ করা হয়েছে। রসিদ নম্বর ' + toBn(receiptNo) + '।'));
+                await accLoad(true); accAfterWrite(); renderAccCollect();
+            } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(btn, false); }
+        }
+        async function accDeleteFee(id) {
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
+            if (!confirm('এই জমাটি মুছে ফেলবেন? বকেয়া আর আয়-ব্যয়ের হিসাবও সেই অনুযায়ী বদলে যাবে।')) return;
+            try {
+                const ack = await writeAck(db.collection('fees').doc(id).delete());
+                showSavedToast(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
+                await accLoad(true); accAfterWrite(); accRenderCurrent();
+            } catch (err) { alert('মোছা যায়নি। আবার চেষ্টা করুন।\n' + err.message); }
+        }
+
+        // ---------- ২. অনলাইন পেমেন্ট ----------
+        async function renderAccOnline() {
+            const box = document.getElementById('mod-acc-online-payment');
+            if (!box) return;
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">অনলাইন পেমেন্ট</h3><p class="acc-hint">লোড হচ্ছে...</p></div>';
+            try { await accLoad(false); } catch (e) { console.error(e); }
+            const sel = accFindStudent(accState.onlineStudentId);
+            const rows = accData.online.slice().sort(function (a, b) {
+                const da = accDateOf(a), db2 = accDateOf(b); return (db2 ? db2.getTime() : 0) - (da ? da.getTime() : 0);
+            });
+            const statusOf = function (d) { return d.status || d['অবস্থা'] || 'অপেক্ষমাণ'; };
+            const rowHtml = function (d) {
+                const st = statusOf(d);
+                return '<div class="acc-row"><span class="acc-row-main">' + esc(d.student || d['ছাত্রের নাম'] || '') +
+                    (d.className || d['শ্রেণি / জামাত'] ? ' | ' + esc(d.className || d['শ্রেণি / জামাত']) : '') +
+                    ' | ' + esc(accMonthLabel(d.monthKey || accEntryMonthKey(d))) +
+                    ' | ' + esc(d.method || d['মাধ্যম'] || '') +
+                    ((d.txnId || d['ট্রানজেকশন নম্বর']) ? ' | TrxID: ' + esc(d.txnId || d['ট্রানজেকশন নম্বর']) : '') +
+                    (accDateText(d) ? ' | ' + accDateText(d) : '') + '</span>' +
+                    '<span class="acc-row-side"><b>' + accMoney(d.amount != null ? d.amount : d['টাকার পরিমাণ']) + '</b> ' +
+                    '<span class="acc-badge ' + (st === 'অনুমোদিত' ? 'acc-badge-ok' : st === 'বাতিল' ? 'acc-badge-bad' : 'acc-badge-wait') + '">' + esc(st) + '</span>' +
+                    (isAdmin() && st === 'অপেক্ষমাণ' ? ' <button type="button" class="acc-mini" onclick="accApproveOnline(\'' + d.id + '\', this)">অনুমোদন</button> <button type="button" class="acc-del" onclick="accCancelOnline(\'' + d.id + '\')">বাতিল</button>' : '') +
+                    '</span></div>';
+            };
+            const pending = rows.filter(function (d) { return statusOf(d) === 'অপেক্ষমাণ'; });
+            const done = rows.filter(function (d) { return statusOf(d) !== 'অপেক্ষমাণ'; });
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">অনলাইন পেমেন্ট</h3>' +
+                '<p class="acc-hint">বিকাশ, নগদ, রকেট বা ব্যাংকে টাকা এলে এখানে তুলুন। মিলিয়ে অনুমোদন দিলে টাকাটা ভাতা/খোরাকি আদায়ে যোগ হবে আর আয়-ব্যয়ে আয় উঠবে।</p>' +
+                '<h4 class="acc-h4">নতুন অনলাইন পেমেন্ট</h4>' +
+                '<input type="text" class="acc-input acc-search" placeholder="ছাত্রের নাম, জামাত বা রোল দিয়ে খুঁজুন" value="' + esc(accState.onlineSearch) + '" oninput="accSearchInput(\'online\', this.value)">' +
+                '<div id="accPicker-online" class="acc-list">' + accPickerResults('online', accState.onlineSearch) + '</div>' +
+                (sel ? '<div class="acc-panel"><p class="acc-panel-title">' + esc(accStudentLine(sel)) + '</p>' +
+                    '<div class="acc-form">' +
+                    '<select id="accOnlineMonth" class="acc-input">' + accMonthOptions(accMonth()) + '</select>' +
+                    '<input id="accOnlineAmount" type="number" min="1" class="acc-input" placeholder="টাকার পরিমাণ">' +
+                    '<select id="accOnlineMethod" class="acc-input"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>ব্যাংক</option></select>' +
+                    '<input id="accOnlineTxn" type="text" class="acc-input" placeholder="ট্রানজেকশন নম্বর (TrxID)">' +
+                    '<input id="accOnlineDate" type="date" class="acc-input" value="' + todayISO() + '">' +
+                    '<button type="button" class="acc-btn" onclick="accSaveOnline(this)">অপেক্ষমাণ হিসেবে সংরক্ষণ করুন</button></div></div>'
+                    : '<p class="acc-hint">আগে উপরে ছাত্র বেছে নিন।</p>') +
+                '<h4 class="acc-h4">অপেক্ষমাণ (' + toBn(pending.length) + ')</h4><div class="acc-list">' +
+                (pending.length ? pending.map(rowHtml).join('') : '<p class="acc-hint">অপেক্ষমাণ কোনো পেমেন্ট নেই।</p>') + '</div>' +
+                '<h4 class="acc-h4">আগের পেমেন্ট</h4><div class="acc-list">' +
+                (done.length ? done.slice(0, 100).map(rowHtml).join('') : '<p class="acc-hint">এখনো কোনো পেমেন্ট অনুমোদন বা বাতিল হয়নি।</p>') + '</div></div>';
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        function accNormTxn(t) { return String(t || '').trim().toUpperCase().replace(/\s+/g, ''); }
+        async function accSaveOnline(btn) {
+            if (!adminOnlyGuard()) return;
+            const sel = accFindStudent(accState.onlineStudentId);
+            if (!sel) { alert('আগে ছাত্র বেছে নিন।'); return; }
+            const amount = Number(document.getElementById('accOnlineAmount').value) || 0;
+            const txn = document.getElementById('accOnlineTxn').value.trim();
+            if (amount <= 0) { alert('টাকার পরিমাণ লিখুন।'); return; }
+            if (!txn) { alert('ট্রানজেকশন নম্বর (TrxID) লিখুন।'); return; }
+            const dup = accData.online.some(function (d) { return (d.status || 'অপেক্ষমাণ') !== 'বাতিল' && accNormTxn(d.txnId || d['ট্রানজেকশন নম্বর']) === accNormTxn(txn); }) ||
+                accData.fees.some(function (f) { return accNormTxn(f.txnId) === accNormTxn(txn); });
+            if (dup) { alert('এই ট্রানজেকশন নম্বরটা আগেই ওঠানো আছে। একই নম্বর দুইবার ওঠানো যাবে না।'); return; }
+            const month = document.getElementById('accOnlineMonth').value;
+            setBtnBusy(btn, true);
+            try {
+                const ack = await writeAck(db.collection('modules_online_payment').add({
+                    student: studentName(sel.fields), studentId: sel.id,
+                    className: studentClass(sel.fields), division: studentDivision(sel),
+                    roll: studentRoll(sel.fields) || sel.roll || '',
+                    month: accMonthLabel(month), monthKey: month, amount: amount,
+                    method: document.getElementById('accOnlineMethod').value, txnId: txn,
+                    date: document.getElementById('accOnlineDate').value || todayISO(),
+                    status: 'অপেক্ষমাণ', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }));
+                showSavedToast(savedAlertText(ack, 'তথ্য সংরক্ষণ করা হয়েছে। পেমেন্টটা অপেক্ষমাণ আছে, মিলিয়ে অনুমোদন দিন।'));
+                await accLoad(true); renderAccOnline();
+            } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(btn, false); }
+        }
+        async function accApproveOnline(id, btn) {
+            if (!adminOnlyGuard()) return;
+            const d = accData.online.find(function (x) { return x.id === id; });
+            if (!d) return;
+            if ((d.status || 'অপেক্ষমাণ') !== 'অপেক্ষমাণ') { alert('এই পেমেন্টটা আগেই ' + (d.status || '') + ' হয়েছে।'); return; }
+            const txn = accNormTxn(d.txnId || d['ট্রানজেকশন নম্বর']);
+            if (txn && accData.fees.some(function (f) { return accNormTxn(f.txnId) === txn; })) {
+                alert('এই ট্রানজেকশন নম্বরের টাকা আগেই খোরাকি আদায়ে উঠে গেছে, আবার ওঠানো যাবে না।'); return;
+            }
+            if (!confirm('টাকাটা মিলিয়ে দেখেছেন তো? অনুমোদন দিলে খোরাকি আদায়ে যোগ হবে।')) return;
+            const month = d.monthKey || accEntryMonthKey(d) || accMonth();
+            const receiptNo = accNextReceiptNo();
+            setBtnBusy(btn, true);
+            try {
+                // নির্দিষ্ট doc id: আবার অনুমোদন চাপলেও একই জমা দুইবার উঠবে না
+                const feeRef = db.collection('fees').doc('online_' + id);
+                const ack = await writeAck(feeRef.set({
+                    student: d.student || d['ছাত্রের নাম'] || '', studentId: d.studentId || '',
+                    className: d.className || d['শ্রেণি / জামাত'] || '', division: d.division || '', roll: d.roll || '',
+                    month: accMonthLabel(month), monthKey: month,
+                    amount: Number(d.amount != null ? d.amount : d['টাকার পরিমাণ']) || 0,
+                    receiptNo: receiptNo, method: d.method || d['মাধ্যম'] || '', txnId: d.txnId || d['ট্রানজেকশন নম্বর'] || '',
+                    date: d.date || d['তারিখ'] || todayISO(), source: 'online', onlineId: id,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true }));
+                await writeAck(updateFieldsSafe(db.collection('modules_online_payment').doc(id), { status: 'অনুমোদিত', receiptNo: receiptNo }));
+                showSavedToast(savedAlertText(ack, 'অনুমোদন হয়েছে। টাকাটা খোরাকি আদায়ে যোগ হয়েছে, রসিদ নম্বর ' + toBn(receiptNo) + '।'));
+                await accLoad(true); accAfterWrite(); renderAccOnline();
+            } catch (err) { console.error(err); alert('অনুমোদন হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(btn, false); }
+        }
+        async function accCancelOnline(id) {
+            if (!adminOnlyGuard()) return;
+            if (!confirm('এই পেমেন্টটা বাতিল করবেন?')) return;
+            try {
+                const ack = await writeAck(updateFieldsSafe(db.collection('modules_online_payment').doc(id), { status: 'বাতিল' }));
+                showSavedToast(savedAlertText(ack, 'পেমেন্ট বাতিল করা হয়েছে।'));
+                await accLoad(true); renderAccOnline();
+            } catch (err) { alert('বাতিল হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+        }
+
+        // ---------- ৩. আয়-ব্যয় ----------
+        async function renderAccLedgerPage() {
+            const box = document.getElementById('mod-acc-income-expense');
+            if (!box) return;
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">আয়-ব্যয়</h3><p class="acc-hint">লোড হচ্ছে...</p></div>';
+            try { await accLoad(false); } catch (e) { console.error(e); }
+            const month = accMonth();
+            const ledger = accLedger(accData);
+            let mIn = 0, mOut = 0, balance = 0;
+            ledger.forEach(function (r) {
+                const signed = r.type === 'আয়' ? r.amount : -r.amount;
+                if (r.monthKey && r.monthKey <= month) balance += signed;
+                if (r.monthKey === month) { if (r.type === 'আয়') mIn += r.amount; else mOut += r.amount; }
+            });
+            const monthRows = ledger.filter(function (r) { return r.monthKey === month; });
+            const rowsHtml = monthRows.length ? monthRows.map(function (r) {
+                return '<div class="acc-row"><span class="acc-row-main">' + (r.date ? toBn(r.date.getDate()) + ' ' + ACC_MONTHS_BN[r.date.getMonth()] + ' | ' : '') +
+                    esc(r.head) + (r.detail ? ' | ' + esc(r.detail) : '') + ' <span class="acc-src">(' + esc(r.source) + ')</span></span>' +
+                    '<span class="acc-row-side"><b class="' + (r.type === 'আয়' ? 'acc-ok' : 'acc-danger') + '">' + (r.type === 'আয়' ? '+' : '−') + accMoney(r.amount) + '</b>' +
+                    (isAdmin() && r.manual ? ' <button type="button" class="acc-del" onclick="accDeleteManual(\'' + r.id + '\')">মুছুন</button>' : '') + '</span></div>';
+            }).join('') : '<p class="acc-hint">এই মাসে কোনো আয়-ব্যয় নেই।</p>';
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">আয়-ব্যয়</h3>' +
+                '<p class="acc-hint">খোরাকি আদায়, অনুমোদিত অনলাইন পেমেন্ট, দান আর শিক্ষক/স্টাফের বেতন এখানে নিজে থেকে ওঠে। অন্য আয় বা খরচ নিচে হাতে লিখুন।</p>' +
+                accMonthBar('accSetMonth') +
+                accSummaryCards([['মোট আয় (' + accMonthLabel(month) + ')', accMoney(mIn), 'acc-ok'], ['মোট ব্যয়', accMoney(mOut), 'acc-danger'], ['হাতে আছে (সব মিলিয়ে)', accMoney(balance)]]) +
+                '<h4 class="acc-h4">অন্য আয় / খরচ লিখুন</h4>' +
+                '<div class="acc-form">' +
+                '<select id="accManualType" class="acc-input"><option>ব্যয়</option><option>আয়</option></select>' +
+                '<input id="accManualHead" type="text" class="acc-input" placeholder="খাত (যেমন: বাজার, বিদ্যুৎ বিল)">' +
+                '<input id="accManualAmount" type="number" min="1" class="acc-input" placeholder="টাকার পরিমাণ">' +
+                '<input id="accManualDate" type="date" class="acc-input" value="' + todayISO() + '">' +
+                '<input id="accManualNote" type="text" class="acc-input" placeholder="বিবরণ (যদি থাকে)">' +
+                '<button type="button" class="acc-btn" onclick="accSaveManual(this)">সংরক্ষণ করুন</button></div>' +
+                '<h4 class="acc-h4">' + esc(accMonthLabel(month)) + ' মাসের হিসাব ' +
+                '<button type="button" class="acc-mini" onclick="accPrintLedger()">প্রিন্ট করুন</button></h4>' +
+                '<div class="acc-list">' + rowsHtml + '</div></div>';
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        async function accSaveManual(btn) {
+            if (!adminOnlyGuard()) return;
+            const head = document.getElementById('accManualHead').value.trim();
+            const amount = Number(document.getElementById('accManualAmount').value) || 0;
+            if (!head) { alert('খাত লিখুন।'); return; }
+            if (amount <= 0) { alert('টাকার পরিমাণ লিখুন।'); return; }
+            setBtnBusy(btn, true);
+            try {
+                const ack = await writeAck(db.collection('modules_income_expense').add({
+                    'ধরন': document.getElementById('accManualType').value, 'খাত': head,
+                    'টাকার পরিমাণ': amount, 'তারিখ': document.getElementById('accManualDate').value || todayISO(),
+                    'বিবরণ': document.getElementById('accManualNote').value.trim(), kind: 'manual',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }));
+                showSavedToast(savedAlertText(ack));
+                await accLoad(true); renderAccLedgerPage();
+            } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(btn, false); }
+        }
+        async function accDeleteManual(id) {
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
+            if (!confirm('এই এন্ট্রিটি মুছে ফেলবেন?')) return;
+            try {
+                const ack = await writeAck(db.collection('modules_income_expense').doc(id).delete());
+                showSavedToast(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
+                await accLoad(true); renderAccLedgerPage();
+            } catch (err) { alert('মোছা যায়নি। আবার চেষ্টা করুন।\n' + err.message); }
+        }
+        function accPrintLedger() {
+            const month = accMonth();
+            const rows = accLedger(accData).filter(function (r) { return r.monthKey === month; }).slice().reverse();
+            let mIn = 0, mOut = 0;
+            const trs = rows.map(function (r) {
+                if (r.type === 'আয়') mIn += r.amount; else mOut += r.amount;
+                return '<tr><td>' + (r.date ? toBn(r.date.getDate()) + ' ' + ACC_MONTHS_BN[r.date.getMonth()] + ' ' + toBn(r.date.getFullYear()) : '') + '</td>' +
+                    '<td>' + esc(r.head) + (r.detail ? ' — ' + esc(r.detail) : '') + '</td>' +
+                    '<td style="text-align:right">' + (r.type === 'আয়' ? accMoney(r.amount) : '') + '</td>' +
+                    '<td style="text-align:right">' + (r.type === 'ব্যয়' ? accMoney(r.amount) : '') + '</td></tr>';
+            }).join('');
+            const w = window.open('', '_blank');
+            if (!w) { alert('প্রিন্টের পেজ খোলা যায়নি। ব্রাউজারে পপ-আপ অনুমতি দিয়ে আবার চেষ্টা করুন।'); return; }
+            w.document.write('<html><head><title>আয়-ব্যয় ' + esc(accMonthLabel(month)) + '</title>' +
+                '<style>body{font-family:sans-serif;padding:24px;color:#111}h2,h3{text-align:center;margin:2px}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #999;padding:6px 8px;font-size:14px}th{background:#eee}</style></head><body>' +
+                '<h2>মদিনাতুল উলুম মাদ্রাসা বাঁশখালী</h2><p style="text-align:center;margin:2px">হাজীগাঁও, পুকুরিয়া, বাঁশখালী, চট্টগ্রাম</p>' +
+                '<h3>আয়-ব্যয় — ' + esc(accMonthLabel(month)) + '</h3>' +
+                '<table><tr><th>তারিখ</th><th>বিবরণ</th><th>আয়</th><th>ব্যয়</th></tr>' + trs +
+                '<tr><th colspan="2" style="text-align:right">মোট</th><th style="text-align:right">' + accMoney(mIn) + '</th><th style="text-align:right">' + accMoney(mOut) + '</th></tr></table>' +
+                '<p>মাসের অবশিষ্ট: <b>' + accMoney(mIn - mOut) + '</b></p></body></html>');
+            w.document.close(); w.focus(); w.print();
+        }
+
+        // ---------- ৪. দান ও তহবিল ----------
+        async function renderAccDonation() {
+            const box = document.getElementById('mod-acc-donation');
+            if (!box) return;
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">দান ও তহবিল</h3><p class="acc-hint">লোড হচ্ছে...</p></div>';
+            try { await accLoad(false); } catch (e) { console.error(e); }
+            const summary = accFundSummary(accData.donations);
+            const cards = ACC_FUNDS.map(function (f) {
+                const s = summary[f];
+                return '<div class="acc-card"><p class="acc-card-label">' + esc(f) + ' তহবিল</p>' +
+                    '<p class="acc-line">জমা: <b class="acc-ok">' + accMoney(s.income) + '</b></p>' +
+                    '<p class="acc-line">খরচ: <b class="acc-danger">' + accMoney(s.expense) + '</b></p>' +
+                    '<p class="acc-line">বাকি: <b>' + accMoney(s.balance) + '</b></p></div>';
+            }).join('');
+            const rows = accData.donations.slice().sort(function (a, b) {
+                const da = accDateOf(a), db2 = accDateOf(b); return (db2 ? db2.getTime() : 0) - (da ? da.getTime() : 0);
+            });
+            const rowsHtml = rows.length ? rows.slice(0, 100).map(function (d) {
+                const isExp = d.entryType === 'খরচ' || d['ধরন'] === 'খরচ';
+                return '<div class="acc-row"><span class="acc-row-main">' + esc(d.donor || d['দাতার নাম'] || '') +
+                    ' | ' + esc(accFundOf(d)) + ' তহবিল' + (accDateText(d) ? ' | ' + accDateText(d) : '') +
+                    ((d.note || d['মন্তব্য']) ? ' | ' + esc(d.note || d['মন্তব্য']) : '') + '</span>' +
+                    '<span class="acc-row-side"><span class="acc-badge ' + (isExp ? 'acc-badge-bad' : 'acc-badge-ok') + '">' + (isExp ? 'খরচ' : 'দান') + '</span> ' +
+                    '<b>' + accMoney(d.amount != null ? d.amount : d['টাকার পরিমাণ']) + '</b>' +
+                    (isAdmin() ? ' <button type="button" class="acc-del" onclick="accDeleteDonation(\'' + d.id + '\')">মুছুন</button>' : '') + '</span></div>';
+            }).join('') : '<p class="acc-hint">এখনো কোনো দান ওঠেনি।</p>';
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">দান ও তহবিল</h3>' +
+                '<p class="acc-hint">প্রতিটা তহবিল আলাদা হিসাব থাকে, যাকাতের টাকা অন্য খাতে মেশে না।</p>' +
+                '<div class="acc-cards">' + cards + '</div>' +
+                '<h4 class="acc-h4">দান / তহবিল থেকে খরচ লিখুন</h4>' +
+                '<div class="acc-form">' +
+                '<select id="accDonType" class="acc-input"><option>দান</option><option>খরচ</option></select>' +
+                '<input id="accDonName" type="text" class="acc-input" placeholder="দাতার নাম / খরচের কারণ">' +
+                '<input id="accDonAmount" type="number" min="1" class="acc-input" placeholder="টাকার পরিমাণ">' +
+                '<select id="accDonFund" class="acc-input">' + ACC_FUNDS.map(function (f) { return '<option>' + f + '</option>'; }).join('') + '</select>' +
+                '<input id="accDonDate" type="date" class="acc-input" value="' + todayISO() + '">' +
+                '<input id="accDonNote" type="text" class="acc-input" placeholder="মন্তব্য (যদি থাকে)">' +
+                '<button type="button" class="acc-btn" onclick="accSaveDonation(this)">সংরক্ষণ করুন</button></div>' +
+                '<h4 class="acc-h4">সব দান ও খরচ</h4><div class="acc-list">' + rowsHtml + '</div></div>';
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        async function accSaveDonation(btn) {
+            if (!adminOnlyGuard()) return;
+            const name = document.getElementById('accDonName').value.trim();
+            const amount = Number(document.getElementById('accDonAmount').value) || 0;
+            const type = document.getElementById('accDonType').value;
+            const fund = document.getElementById('accDonFund').value;
+            if (!name) { alert(type === 'খরচ' ? 'খরচের কারণ লিখুন।' : 'দাতার নাম লিখুন।'); return; }
+            if (amount <= 0) { alert('টাকার পরিমাণ লিখুন।'); return; }
+            if (type === 'খরচ') {
+                const bal = accFundSummary(accData.donations)[fund].balance;
+                if (amount > bal && !confirm(fund + ' তহবিলে বাকি আছে ' + accMoney(bal) + ', তার চেয়ে বেশি খরচ লিখছেন। তবু সংরক্ষণ করবেন?')) return;
+            }
+            setBtnBusy(btn, true);
+            try {
+                const ack = await writeAck(db.collection('modules_donation').add({
+                    donor: name, amount: amount, fund: fund, entryType: type,
+                    date: document.getElementById('accDonDate').value || todayISO(),
+                    note: document.getElementById('accDonNote').value.trim(),
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }));
+                showSavedToast(savedAlertText(ack));
+                await accLoad(true); renderAccDonation();
+            } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(btn, false); }
+        }
+        async function accDeleteDonation(id) {
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
+            if (!confirm('এই এন্ট্রিটি মুছে ফেলবেন? তহবিলের হিসাবও সেই অনুযায়ী বদলে যাবে।')) return;
+            try {
+                const ack = await writeAck(db.collection('modules_donation').doc(id).delete());
+                showSavedToast(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
+                await accLoad(true); renderAccDonation();
+            } catch (err) { alert('মোছা যায়নি। আবার চেষ্টা করুন।\n' + err.message); }
+        }
+
+        // ---------- ৫. শিক্ষক ও স্টাফের বেতন ----------
+        function accPersonSalary(t) { return Number(t.data['মাসিক বেতন']) || 0; }
+        async function renderAccPayroll() {
+            const box = document.getElementById('mod-hr-payroll');
+            if (!box) return;
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">শিক্ষক ও স্টাফের বেতন</h3><p class="acc-hint">লোড হচ্ছে...</p></div>';
+            try { await accLoad(false); } catch (e) { console.error(e); }
+            const month = accMonth();
+            const people = allTeachers.slice().sort(function (a, b) {
+                const ta = teacherType(a.data), tb = teacherType(b.data);
+                if (ta !== tb) return ta === 'শিক্ষক' ? -1 : 1;
+                return teacherSerialNum(a.data) - teacherSerialNum(b.data);
+            });
+            let totalSalary = 0, totalPaid = 0, noSalary = 0;
+            people.forEach(function (t) {
+                const sal = accPersonSalary(t);
+                if (!sal) noSalary++;
+                totalSalary += sal;
+                totalPaid += Math.min(accPaidSalary(accData.payroll, t.id, teacherName(t.data), month), sal || Infinity);
+            });
+            const sel = people.find(function (t) { return t.id === accState.payPersonId; }) || null;
+            let selHtml = '';
+            if (sel) {
+                const sal = accPersonSalary(sel);
+                const paid = accPaidSalary(accData.payroll, sel.id, teacherName(sel.data), month);
+                const rest = Math.max(sal - paid, 0);
+                selHtml = '<div class="acc-panel"><p class="acc-panel-title">' + esc(teacherName(sel.data)) + ' | ' + esc(teacherType(sel.data)) +
+                    (teacherSerial(sel.data) ? ' | ক্রমিক ' + toBn(teacherSerial(sel.data)) : '') + '</p>' +
+                    '<p class="acc-line">মাসিক বেতন: <b>' + (sal ? accMoney(sal) : 'বসানো নেই') + '</b> | এই মাসে দেওয়া: <b>' + accMoney(paid) + '</b> | বাকি: <b>' + accMoney(rest) + '</b></p>' +
+                    '<div class="acc-form">' +
+                    '<input id="accPayAmount" type="number" min="1" class="acc-input" placeholder="টাকার পরিমাণ" value="' + (rest || '') + '">' +
+                    '<input id="accPayDate" type="date" class="acc-input" value="' + todayISO() + '">' +
+                    '<input id="accPayNote" type="text" class="acc-input" placeholder="মন্তব্য (অগ্রিম হলে লিখুন)">' +
+                    '<button type="button" class="acc-btn" onclick="accSavePayroll(this)">বেতন সংরক্ষণ করুন</button></div>' +
+                    '<p class="acc-hint">আংশিক দিলে বাকিটা বকেয়া থাকবে। বাকির চেয়ে বেশি দিলে বাড়তিটা অগ্রিম হিসেবে উঠবে।</p></div>';
+            }
+            const q = accState.salarySearch.trim();
+            const shown = people.filter(function (t) { return !q || teacherName(t.data).includes(q) || teacherSerial(t.data).includes(q); });
+            const peopleHtml = shown.length ? shown.map(function (t) {
+                const sal = accPersonSalary(t);
+                const paid = accPaidSalary(accData.payroll, t.id, teacherName(t.data), month);
+                const rest = Math.max(sal - paid, 0);
+                return '<div class="acc-row acc-person"><span class="acc-row-main">' +
+                    (teacherSerial(t.data) ? toBn(teacherSerial(t.data)) + '. ' : '') + esc(teacherName(t.data)) +
+                    ' | ' + esc(teacherType(t.data)) + (teacherRole(t.data) ? ' | ' + esc(teacherRole(t.data)) : '') +
+                    '<br><span class="acc-src">এই মাসে দেওয়া ' + accMoney(paid) + (sal ? ' | বাকি ' + accMoney(rest) : ' | বেতনের পরিমাণ বসানো নেই') + '</span></span>' +
+                    '<span class="acc-salary-box"><input id="accSal-' + t.id + '" type="number" min="0" class="acc-input acc-salary" placeholder="মাসিক বেতন" value="' + (sal || '') + '">' +
+                    '<button type="button" class="acc-mini" onclick="accSaveSalary(\'' + t.id + '\', this)">বসান</button>' +
+                    '<button type="button" class="acc-mini acc-mini-main" onclick="accPickPerson(\'' + t.id + '\')">বেতন দিন</button></span></div>';
+            }).join('') : '<p class="acc-hint">কেউ পাওয়া যায়নি।</p>';
+            const monthPays = accData.payroll.filter(function (p) { return (p.monthKey || accEntryMonthKey(p)) === month; })
+                .sort(function (a, b) { const da = accDateOf(a), db2 = accDateOf(b); return (db2 ? db2.getTime() : 0) - (da ? da.getTime() : 0); });
+            const paysHtml = monthPays.length ? monthPays.map(function (p) {
+                return '<div class="acc-row"><span class="acc-row-main">' + esc(p.personName || p['নাম'] || p['স্টাফের নাম'] || '') +
+                    (p.personType ? ' | ' + esc(p.personType) : '') + (p.kind === 'অগ্রিম' ? ' | অগ্রিমসহ' : '') +
+                    (accDateText(p) ? ' | ' + accDateText(p) : '') + (p.note ? ' | ' + esc(p.note) : '') + '</span>' +
+                    '<span class="acc-row-side"><b>' + accMoney(accPayrollAmount(p)) + '</b>' +
+                    (isAdmin() ? ' <button type="button" class="acc-del" onclick="accDeletePayroll(\'' + p.id + '\')">মুছুন</button>' : '') + '</span></div>';
+            }).join('') : '<p class="acc-hint">এই মাসে এখনো কাউকে বেতন দেওয়া হয়নি।</p>';
+            box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">শিক্ষক ও স্টাফের বেতন</h3>' +
+                accMonthBar('accSetMonth') +
+                accSummaryCards([['মোট মাসিক বেতন', accMoney(totalSalary)], ['এই মাসে দেওয়া', accMoney(totalPaid)], ['বাকি', accMoney(Math.max(totalSalary - totalPaid, 0)), 'acc-danger']]) +
+                (noSalary ? '<p class="acc-hint">' + toBn(noSalary) + ' জনের মাসিক বেতনের পরিমাণ এখনো বসানো নেই। নিচের তালিকায় পরিমাণ লিখে "বসান" চাপলেই বসে যাবে।</p>' : '') +
+                selHtml +
+                '<h4 class="acc-h4">শিক্ষক ও স্টাফের তালিকা</h4>' +
+                '<input type="text" class="acc-input acc-search" placeholder="নাম বা ক্রমিক দিয়ে খুঁজুন" value="' + esc(accState.salarySearch) + '" oninput="accState.salarySearch=this.value;accSalarySearchRender()">' +
+                '<div id="accPeopleList" class="acc-list">' + peopleHtml + '</div>' +
+                '<h4 class="acc-h4">এই মাসের বেতন দেওয়া</h4><div class="acc-list">' + paysHtml + '</div></div>';
+            if (typeof applyViewOnly === 'function') applyViewOnly();
+        }
+        let accSalarySearchTimer = null;
+        function accSalarySearchRender() {
+            if (accSalarySearchTimer) clearTimeout(accSalarySearchTimer);
+            accSalarySearchTimer = setTimeout(function () {
+                const active = document.activeElement;
+                const val = active ? active.value : '';
+                renderAccPayroll().then(function () {
+                    const el = document.querySelector('#mod-hr-payroll .acc-search');
+                    if (el) { el.focus(); el.setSelectionRange(val.length, val.length); }
+                });
+            }, 350);
+        }
+        function accPickPerson(id) {
+            accState.payPersonId = id;
+            renderAccPayroll().then(function () {
+                const panel = document.querySelector('#mod-hr-payroll .acc-panel');
+                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        }
+        async function accSaveSalary(id, btn) {
+            if (!adminOnlyGuard()) return;
+            const input = document.getElementById('accSal-' + id);
+            const amount = Number(input.value) || 0;
+            setBtnBusy(btn, true, 'বসানো হচ্ছে...');
+            try {
+                const ack = await writeAck(updateFieldsSafe(db.collection('teachers').doc(id), { 'মাসিক বেতন': amount }));
+                const t = allTeachers.find(function (x) { return x.id === id; });
+                if (t) t.data['মাসিক বেতন'] = amount;
+                showSavedToast(savedAlertText(ack, amount ? 'মাসিক বেতন ' + accMoney(amount) + ' বসানো হয়েছে।' : 'মাসিক বেতনের পরিমাণ তুলে দেওয়া হয়েছে।'));
+                renderAccPayroll();
+            } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(btn, false); }
+        }
+        async function accSavePayroll(btn) {
+            if (!adminOnlyGuard()) return;
+            const sel = allTeachers.find(function (t) { return t.id === accState.payPersonId; });
+            if (!sel) { alert('আগে তালিকা থেকে নাম বেছে নিন।'); return; }
+            const amount = Number(document.getElementById('accPayAmount').value) || 0;
+            if (amount <= 0) { alert('টাকার পরিমাণ লিখুন।'); return; }
+            const month = accMonth();
+            const sal = accPersonSalary(sel);
+            const paidBefore = accPaidSalary(accData.payroll, sel.id, teacherName(sel.data), month);
+            const kind = (sal && paidBefore + amount > sal) ? 'অগ্রিম' : 'বেতন';
+            setBtnBusy(btn, true);
+            try {
+                const ack = await writeAck(db.collection('modules_hr_payroll').add({
+                    personId: sel.id, personName: teacherName(sel.data), personType: teacherType(sel.data),
+                    serial: teacherSerial(sel.data), month: accMonthLabel(month), monthKey: month,
+                    amount: amount, kind: kind,
+                    date: document.getElementById('accPayDate').value || todayISO(),
+                    note: document.getElementById('accPayNote').value.trim(),
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }));
+                showSavedToast(savedAlertText(ack, 'বেতন সংরক্ষণ করা হয়েছে। আয়-ব্যয়ে খরচ উঠে গেছে।'));
+                await accLoad(true); renderAccPayroll();
+            } catch (err) { console.error(err); alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message); }
+            finally { setBtnBusy(btn, false); }
+        }
+        async function accDeletePayroll(id) {
+            if (!isAdmin()) { alert('মুছার অনুমতি শুধু অ্যাডমিনের।'); return; }
+            if (!confirm('এই বেতনের এন্ট্রিটি মুছে ফেলবেন? আয়-ব্যয়ের হিসাবও সেই অনুযায়ী বদলে যাবে।')) return;
+            try {
+                const ack = await writeAck(db.collection('modules_hr_payroll').doc(id).delete());
+                showSavedToast(savedAlertText(ack, 'মুছে ফেলা হয়েছে।'));
+                await accLoad(true); renderAccPayroll();
+            } catch (err) { alert('মোছা যায়নি। আবার চেষ্টা করুন।\n' + err.message); }
+        }
+        const ACC_TABS = { 'acc-online-payment': renderAccOnline, 'acc-income-expense': renderAccLedgerPage, 'acc-donation': renderAccDonation, 'hr-payroll': renderAccPayroll };
+
+
         // ===== সব মডিউল সচল: সাধারণ (generic) ব্যবস্থা =====
         const MODULES = {
             'student-idcard': { title: 'আইডি কার্ড ও প্রশংসাপত্র', special: 'idcard' },
@@ -5263,7 +6080,7 @@
             'exam-marks': { title: 'মার্কস ইনপুট', col: 'modules_exam_marks', fields: [['ছাত্রের নাম','text',1],['শ্রেণি','text'],['পরীক্ষা','text',1],['বিষয়','text',1],['প্রাপ্ত নম্বর','number',1],['পূর্ণমান','number']] },
             'exam-results': { title: 'রেজাল্ট কার্ড ও মেরিট লিস্ট', special: 'results' },
             'hr-directory': { title: 'শিক্ষক ও স্টাফ যোগ করুন', hideList: true, col: 'teachers', fields: [['ক্রমিক নং','text'],['শিক্ষকের নাম','text',1],['পদবি','text'],['পিতার নাম','text'],['মোবাইল নং','text'],['গ্রাম/পাড়া','text'],['ডাকঘর','text'],['উপজেলা/থানা','text'],['জেলা','text']] },
-            'hr-payroll': { title: 'বেতন ও পেরোল', col: 'modules_hr_payroll', fields: [['নাম','text',1],['মাস','text',1],['বেতন','number',1],['বোনাস','number'],['কর্তন','number'],['অবস্থা','select',0,['পরিশোধিত','বাকি']]] },
+            'hr-payroll': { title: 'শিক্ষক ও স্টাফের বেতন', col: 'modules_hr_payroll', fields: [['নাম','text',1],['মাস','text',1],['বেতন','number',1],['বোনাস','number'],['কর্তন','number'],['অবস্থা','select',0,['পরিশোধিত','বাকি']]] },
             'hr-leave': { title: 'ছুটির আবেদন', col: 'modules_hr_leave', fields: [['নাম','text',1],['ছুটির কারণ','textarea',1],['শুরুর তারিখ','date',1],['শেষের তারিখ','date',1],['অবস্থা','select',0,['অপেক্ষমাণ','অনুমোদিত','বাতিল']]] },
             'hostel-rooms': { title: 'রুম ও সিট বুকিং', col: 'modules_hostel_rooms', fields: [['রুম নম্বর','text',1],['সিট নম্বর','text'],['ছাত্রের নাম','text',1],['শ্রেণি','text'],['মাসিক ভাড়া','number']] },
             'module-library': { title: 'লাইব্রেরি ম্যানেজমেন্ট', col: 'modules_library', fields: [['বইয়ের নাম','text',1],['লেখক','text'],['কপি সংখ্যা','number'],['যাকে দেওয়া হয়েছে','text'],['ফেরতের তারিখ','date']] },
@@ -5306,6 +6123,7 @@
             if (m.special === 'reports') return renderReports(box);
             if (m.special === 'results') return renderResults(box);
             if (key === 'hr-directory' && typeof renderTeacherAdd === 'function') return renderTeacherAdd(box);
+            if (typeof ACC_TABS !== 'undefined' && ACC_TABS[key]) return ACC_TABS[key]();
             let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(m.title) + '</h3>';
             html += '<form id="modform-' + key + '" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'' + key + '\')">';
             m.fields.forEach(function (f, i) {
@@ -5485,8 +6303,8 @@
                 ['অনুষ্ঠান','fa-star'], ['বাড়ির কাজ','fa-book'], ['সিলেবাস','fa-list-check'], ['হিফজ','fa-book-quran'],
                 ['জামাত','fa-layer-group'], ['MCQ','fa-circle-question'], ['প্রশ্ন ব্যাংক','fa-database'],
                 ['প্রশ্নপত্র','fa-file'], ['পরীক্ষা','fa-pen'], ['কার্ড','fa-id-card'],
-                ['বেতন আদায়','fa-money-bill'], ['অনলাইন পেমেন্ট','fa-credit-card'], ['আয়-ব্যয়','fa-scale-balanced'],
-                ['দান','fa-hand-holding-heart'], ['স্টাফের বেতন','fa-money-check'], ['হোস্টেল','fa-bed'],
+                ['ভাতা/খোরাকি আদায়','fa-money-bill'], ['অনলাইন পেমেন্ট','fa-credit-card'], ['আয়-ব্যয়','fa-scale-balanced'],
+                ['দান','fa-hand-holding-heart'], ['শিক্ষক ও স্টাফের বেতন','fa-money-check'], ['হোস্টেল','fa-bed'],
                 ['পরিবহন','fa-bus'], ['লাইব্রেরি','fa-book-open'], ['ডে-কেয়ার','fa-child'],
                 ['গেট পাস','fa-door-open'], ['মালামাল','fa-boxes-stacked'], ['SMS পাঠান','fa-comment-sms'],
                 ['নোটিস','fa-bullhorn'], ['ওয়েবসাইট','fa-globe'], ['আমার কাজ','fa-list-check'],

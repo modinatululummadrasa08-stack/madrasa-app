@@ -5542,16 +5542,22 @@
             box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">ভাতা/খোরাকি আদায়</h3><p class="acc-hint">লোড হচ্ছে...</p></div>';
             try { await accLoad(false); } catch (e) { console.error(e); }
             const month = accMonth();
-            let totalDue = 0, totalPaid = 0, unknownCount = 0;
+            let totalDue = 0, unknownCount = 0;
             const dues = [];
             sortStudentsSerial(allStudents).forEach(function (s) {
                 const kh = accStudentKhoraki(s.fields);
                 if (kh.type === 'imdadi' || kh.type === 'nonres') return;
                 const paid = accPaidFor(accData.fees, s.id, studentName(s.fields), month);
-                if (kh.type === 'unknown') { unknownCount++; if (paid > 0) totalPaid += paid; return; }
-                totalDue += kh.amount; totalPaid += Math.min(paid, kh.amount);
+                if (kh.type === 'unknown') { unknownCount++; return; }
+                totalDue += kh.amount;
                 if (kh.amount - paid > 0) dues.push({ s: s, due: kh.amount, paid: paid, rest: kh.amount - paid });
             });
+            // মোট জমা = ওই মাসের সব জমা এন্ট্রির যোগফল (নিচের "এই মাসের জমা"
+            // তালিকায় যা দেখায় হুবহু তাই; পুরনো এন্ট্রি কোনো ছাত্রের সঙ্গে না
+            // মিললেও গোনা হবে, যাতে উপরের হিসাব আর তালিকা মেলে)
+            const totalPaid = accData.fees.reduce(function (sum, f) {
+                return accFeeMonthKey(f) === month ? sum + (Number(f.amount) || 0) : sum;
+            }, 0);
             const sel = accFindStudent(accState.collectStudentId);
             let selHtml = '';
             if (sel) {
@@ -5926,6 +5932,144 @@
 
         // ---------- ৫. শিক্ষক ও স্টাফের বেতন ----------
         function accPersonSalary(t) { return Number(t.data['মাসিক বেতন']) || 0; }
+        // বেতনের লিস্ট বসানো (Import, শুধু অ্যাডমিন): JSON ফাইলে ক্রমিক নং, সঠিক
+        // নাম ও মাসিক বেতন থাকে। ক্রমিক মিলিয়ে ওই শিক্ষকের নাম সঠিক নামে বদলে
+        // যাবে আর বেতন বসবে। নাম-বেতন কোডে নয়, শুধু ফাইল থেকে ডাটাবেসে যায়।
+        // একই ফাইল আবার চালালে একই মানই বসবে, ডবল হবে না।
+        let accSalaryImportState = null; // { pending:[], skipped:[], invalid, total, running, status }
+        function accSalaryImportBoxHtml() {
+            if (!isAdmin()) return '';
+            const st = accSalaryImportState;
+            const status = st && st.status ? st.status : '';
+            const showBtns = !!(st && st.pending && st.pending.length);
+            return '<div class="student-import-box">' +
+                '<div class="student-import-title">বেতনের লিস্ট বসান (Import)</div>' +
+                '<p class="acc-hint">ফাইলে ক্রমিক নং, সঠিক নাম আর মাসিক বেতন থাকবে। ক্রমিক মিলিয়ে নাম সঠিক নামে বদলে যাবে আর বেতন বসবে। যাদের ক্রমিক মিলবে না তারা বাদ যাবে।</p>' +
+                '<input type="file" id="accSalaryImportFile" class="student-import-file" accept=".json,application/json" onchange="accSalaryImportFileChosen(this)"' + (st && st.running ? ' disabled' : '') + '>' +
+                '<div id="accSalaryImportStatus" class="student-import-status">' + esc(status) + '</div>' +
+                (showBtns ? '<div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap">' +
+                    '<button type="button" class="student-import-confirm" onclick="confirmAccSalaryImport(this)"' + (st.running ? ' disabled' : '') + '>হ্যাঁ, ' + toBn(st.pending.length) + ' জনের নাম ও বেতন বসিয়ে দিন</button>' +
+                    '<button type="button" class="student-import-cancel" onclick="cancelAccSalaryImport()"' + (st.running ? ' disabled' : '') + '>বাতিল</button></div>' : '') +
+                '</div>';
+        }
+        function accSalaryImportSetStatus(text) {
+            if (!accSalaryImportState) accSalaryImportState = { pending: [], skipped: [], invalid: 0, total: 0, running: false, status: '' };
+            accSalaryImportState.status = text || '';
+            const el = document.getElementById('accSalaryImportStatus');
+            if (el) el.textContent = accSalaryImportState.status;
+        }
+        function accSalaryImportCleanItem(item) {
+            const src = (item && typeof item === 'object' && item.fields && typeof item.fields === 'object') ? item.fields : item;
+            if (!src || typeof src !== 'object') return null;
+            const serialRaw = src.serial != null ? src.serial : (src['ক্রমিক নং'] != null ? src['ক্রমিক নং'] : src['ক্রমিক']);
+            const serial = parseInt(String(serialRaw == null ? '' : serialRaw).replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); }), 10);
+            const name = String(src.name || src['নাম'] || src['শিক্ষকের নাম'] || src['স্টাফের নাম'] || '').trim();
+            const salaryRaw = src.salary != null ? src.salary : (src['মাসিক বেতন'] != null ? src['মাসিক বেতন'] : src['বেতন']);
+            if (salaryRaw === undefined || salaryRaw === null || String(salaryRaw).trim() === '') return null;
+            const salary = Number(String(salaryRaw).replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); }).replace(/,/g, ''));
+            if (!serial || serial < 1 || !name || isNaN(salary) || salary < 0) return null;
+            return { serial: serial, name: name, salary: Math.round(salary) };
+        }
+        async function accSalaryImportFileChosen(input) {
+            if (!isAdmin()) { alert('বেতনের লিস্ট বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            accSalaryImportState = { pending: [], skipped: [], invalid: 0, total: 0, running: false, status: 'ফাইল পড়া হচ্ছে, একটু অপেক্ষা করুন...' };
+            renderAccPayroll();
+            try {
+                if (!allTeachers.length && typeof loadTeachers === 'function') await loadTeachers();
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                const list = Array.isArray(parsed) ? parsed
+                    : (parsed && Array.isArray(parsed.salaries) ? parsed.salaries
+                    : (parsed && Array.isArray(parsed.teachers) ? parsed.teachers
+                    : (parsed && Array.isArray(parsed.list) ? parsed.list : null)));
+                if (!list) throw new Error('ফাইলের ভিতরে বেতনের তালিকা পাওয়া যায়নি।');
+                const pending = [], skipped = [], seen = {};
+                let invalid = 0, nameChanges = 0;
+                list.forEach(function (item) {
+                    const clean = accSalaryImportCleanItem(item);
+                    if (!clean) { invalid++; return; }
+                    if (seen[clean.serial]) { skipped.push('ক্রমিক ' + toBn(clean.serial) + ' ফাইলে দুইবার আছে'); return; }
+                    seen[clean.serial] = true;
+                    const matches = allTeachers.filter(function (t) { return teacherSerialNum(t.data) === clean.serial; });
+                    if (!matches.length) { skipped.push('ক্রমিক ' + toBn(clean.serial) + ' (' + clean.name + ') অ্যাপে পাওয়া যায়নি'); return; }
+                    if (matches.length > 1) { skipped.push('ক্রমিক ' + toBn(clean.serial) + ' অ্যাপে একাধিক জনের আছে'); return; }
+                    const t = matches[0];
+                    if (teacherName(t.data) !== clean.name) nameChanges++;
+                    pending.push({ id: t.id, serial: clean.serial, name: clean.name, salary: clean.salary, type: teacherType(t.data), oldName: teacherName(t.data) });
+                });
+                let msg = 'ফাইলে মোট ' + toBn(list.length) + ' জন আছে।\n' +
+                    'ক্রমিক মিলেছে ' + toBn(pending.length) + ' জনের, তাদের সঠিক নাম ও মাসিক বেতন বসবে।';
+                if (nameChanges) msg += '\nএর মধ্যে ' + toBn(nameChanges) + ' জনের নাম বদলে সঠিক নাম হবে।';
+                if (skipped.length) msg += '\nবাদ যাবে ' + toBn(skipped.length) + ' জন:\n' + skipped.join('\n');
+                if (invalid) msg += '\nক্রমিক/নাম/বেতন ঠিক না থাকায় বাদ যাবে ' + toBn(invalid) + ' জন।';
+                msg += pending.length ? '\n\nবসাতে চাইলে নিচের বোতামে চাপ দিন।' : '\n\nবসানোর মতো কেউ নেই।';
+                accSalaryImportState = { pending: pending, skipped: skipped, invalid: invalid, total: list.length, running: false, status: msg };
+            } catch (err) {
+                console.error(err);
+                accSalaryImportState = { pending: [], skipped: [], invalid: 0, total: 0, running: false,
+                    status: 'দুঃখিত, ফাইলটা পড়া যায়নি। ঠিক JSON ফাইল কিনা দেখে আবার চেষ্টা করুন।\n' + (err && err.message ? err.message : '') };
+            } finally {
+                if (input) input.value = '';
+                renderAccPayroll();
+            }
+        }
+        function cancelAccSalaryImport() {
+            if (accSalaryImportState && accSalaryImportState.running) return;
+            accSalaryImportState = null;
+            renderAccPayroll();
+        }
+        async function confirmAccSalaryImport(btn) {
+            if (!isAdmin()) { alert('বেতনের লিস্ট বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const st = accSalaryImportState;
+            if (!st || st.running || !st.pending.length) return;
+            st.running = true;
+            accSalaryImportSetStatus('বসানো হচ্ছে... পেজ বন্ধ করবেন না।');
+            if (btn) btn.disabled = true;
+            try {
+                let lastErr = null;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        const batch = db.batch();
+                        st.pending.forEach(function (p) {
+                            const t = allTeachers.find(function (x) { return x.id === p.id; });
+                            const data = (t && t.data) || {};
+                            const fields = {};
+                            fields[p.type + 'ের নাম'] = p.name;
+                            // পুরনো নামের ঘর থাকলে সেখানেও সঠিক নাম, যাতে সব জায়গায় একই নাম দেখায়
+                            ['শিক্ষকের নাম', 'স্টাফের নাম', 'নাম', 'name'].forEach(function (k) {
+                                if (data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '') fields[k] = p.name;
+                            });
+                            fields['মাসিক বেতন'] = p.salary;
+                            const args = [db.collection('teachers').doc(p.id)];
+                            Object.keys(fields).forEach(function (k) { args.push(new firebase.firestore.FieldPath(k), fields[k]); });
+                            batch.update.apply(batch, args);
+                        });
+                        await batch.commit();
+                        lastErr = null;
+                        break;
+                    } catch (err) {
+                        lastErr = err;
+                        if (attempt < 2) await new Promise(function (r) { setTimeout(r, 1200 * (attempt + 1)); });
+                    }
+                }
+                if (lastErr) throw lastErr;
+                const doneCount = st.pending.length;
+                const skippedCount = st.skipped.length + st.invalid;
+                accSalaryImportState = { pending: [], skipped: [], invalid: 0, total: st.total, running: false,
+                    status: 'হয়ে গেছে, আলহামদুলিল্লাহ।\n' + toBn(doneCount) + ' জনের সঠিক নাম ও মাসিক বেতন বসেছে।' +
+                        (skippedCount ? '\nবাদ গেছে ' + toBn(skippedCount) + ' জন।' : '') };
+                showSavedToast('তথ্য সংরক্ষণ করা হয়েছে।');
+                if (typeof loadTeachers === 'function') await loadTeachers();
+                renderAccPayroll();
+            } catch (err) {
+                console.error(err);
+                st.running = false;
+                accSalaryImportSetStatus('দুঃখিত, বসানো যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন। আবার চালালে ডবল হবে না।\n' + (err && err.message ? err.message : ''));
+                renderAccPayroll();
+            }
+        }
         async function renderAccPayroll() {
             const box = document.getElementById('mod-hr-payroll');
             if (!box) return;
@@ -5988,6 +6132,7 @@
                 accMonthBar('accSetMonth') +
                 accSummaryCards([['মোট মাসিক বেতন', accMoney(totalSalary)], ['এই মাসে দেওয়া', accMoney(totalPaid)], ['বাকি', accMoney(Math.max(totalSalary - totalPaid, 0)), 'acc-danger']]) +
                 (noSalary ? '<p class="acc-hint">' + toBn(noSalary) + ' জনের মাসিক বেতনের পরিমাণ এখনো বসানো নেই। নিচের তালিকায় পরিমাণ লিখে "বসান" চাপলেই বসে যাবে।</p>' : '') +
+                accSalaryImportBoxHtml() +
                 selHtml +
                 '<h4 class="acc-h4">শিক্ষক ও স্টাফের তালিকা</h4>' +
                 '<input type="text" class="acc-input acc-search" placeholder="নাম বা ক্রমিক দিয়ে খুঁজুন" value="' + esc(accState.salarySearch) + '" oninput="accState.salarySearch=this.value;accSalarySearchRender()">' +

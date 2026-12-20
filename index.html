@@ -965,6 +965,9 @@
             <!-- টপ হেডার (Top Navbar) -->
             <header class="flex items-center justify-between gap-3 min-h-16 px-4 md:px-6 py-3 bg-white border-b border-gray-200 z-10 shrink-0" style="padding-top: calc(0.75rem + env(safe-area-inset-top));">
                 <div class="flex items-center gap-3 flex-1 min-w-0">
+                    <button id="navBackBtn" onclick="madrasaGoBack()" title="পেছনে" aria-label="পেছনে" class="hidden h-11 w-11 shrink-0 items-center justify-center text-gray-600 focus:outline-none">
+                        <i class="fas fa-arrow-left text-xl"></i>
+                    </button>
                     <button onclick="toggleSidebar()" class="h-11 w-11 shrink-0 flex items-center justify-center text-gray-600 focus:outline-none md:hidden">
                         <i class="fas fa-bars text-xl"></i>
                     </button>
@@ -1715,12 +1718,93 @@
 
     <!-- জাভাস্ক্রিপ্ট লজিক -->
     <script>
-        // মোবাইল সাইডবার টগল
-        function toggleSidebar() {
+        // ---------- madrasaNavV1: ধাপে ধাপে পেছনে যাওয়ার ইতিহাস ----------
+        // প্রতিটা পেজ বদল আর খোলা বক্স (সাইডবার/এডিট/চ্যাট) আলাদা ধাপ।
+        // ব্যাক চাপলে এক ধাপ করে পেছনে যাবে, সরাসরি হোমে নয়।
+        let navDepth = 0;
+        let navFallbackStack = [];
+        function navState() {
+            try { return (history.state && history.state.madrasaNav) ? history.state : null; } catch (e) { return null; }
+        }
+        function navSyncBackBtn() {
+            const btn = document.getElementById('navBackBtn');
+            if (!btn) return;
+            const show = navDepth > 0;
+            btn.classList.toggle('hidden', !show);
+            btn.classList.toggle('flex', show);
+        }
+        function navPush(tab, layer, extra) {
+            navDepth++;
+            const s = Object.assign({ madrasaNav: 1, tab: tab, layer: layer || null, depth: navDepth }, extra || {});
+            try { history.pushState(s, '', '?tab=' + tab); }
+            catch (e) { navFallbackStack.push(s); }
+            navSyncBackBtn();
+            return s;
+        }
+        function madrasaGoBack() {
+            if (navFallbackStack.length) {
+                navFallbackStack.pop();
+                const prev = navFallbackStack[navFallbackStack.length - 1] || { madrasaNav: 1, tab: 'dashboard', layer: null, depth: 0 };
+                applyNavState(prev);
+                return;
+            }
+            if (navDepth > 0) history.back();
+        }
+        function applyNavState(s) {
+            if (!s || !s.madrasaNav) s = { madrasaNav: 1, tab: 'dashboard', layer: null, depth: 0 };
+            navDepth = s.depth || 0;
+            if (s.tab !== currentTab) switchTab(s.tab, true);
+            if (s.layer === 'sidebar') {
+                if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
+                if (window.chatToListUI) window.chatToListUI();
+                openSidebarUI();
+            } else if (s.layer === 'detail') {
+                closeSidebar();
+                if (s.detailId && typeof showStudentDetail === 'function') showStudentDetail(s.detailId, true);
+            } else if (s.layer === 'chat') {
+                closeSidebar();
+                if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
+                if (window.chatRestoreView) window.chatRestoreView(s);
+            } else {
+                closeSidebar();
+                if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
+                if (window.chatToListUI) window.chatToListUI();
+            }
+            navSyncBackBtn();
+        }
+        function navInit() {
+            let tab = 'dashboard';
+            try {
+                const q = new URLSearchParams(location.search).get('tab');
+                if (q && document.getElementById('tab-' + q)) tab = q;
+            } catch (e) {}
+            navDepth = 0;
+            navFallbackStack = [];
+            try { history.replaceState({ madrasaNav: 1, tab: tab, layer: null, depth: 0 }, '', '?tab=' + tab); } catch (e) {}
+            if (tab !== currentTab) switchTab(tab, true);
+            navSyncBackBtn();
+        }
+        // মোবাইল সাইডবার
+        function sidebarIsOpen() {
+            const sidebar = document.getElementById('sidebar');
+            return !!(sidebar && window.innerWidth < 768 && !sidebar.classList.contains('-translate-x-full'));
+        }
+        function openSidebarUI() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
-            sidebar.classList.toggle('-translate-x-full');
-            overlay.classList.toggle('hidden');
+            if (sidebar) sidebar.classList.remove('-translate-x-full');
+            if (overlay) overlay.classList.remove('hidden');
+        }
+        function toggleSidebar() {
+            if (sidebarIsOpen()) {
+                // ব্যাকের ধাপ হিসেবে বন্ধ হবে, যাতে ইতিহাসের সিরিয়াল ঠিক থাকে
+                const s = navState();
+                if (s && s.layer === 'sidebar') { history.back(); return; }
+                closeSidebar();
+            } else {
+                openSidebarUI();
+                if (window.innerWidth < 768) navPush(currentTab, 'sidebar');
+            }
         }
         // পেজ বদলালে সাইডবার শুধু বন্ধ হবে, বন্ধ থাকলে খুলবে না
         function closeSidebar() {
@@ -1742,8 +1826,8 @@
         // ট্যাব সুইচিং ফাংশন
         let currentTab = 'dashboard';
         function switchTab(tabName, fromHistory) {
-            if (!fromHistory && tabName !== currentTab) {
-                history.pushState({ tab: tabName }, '', '?tab=' + tabName);
+            if (!fromHistory && (tabName !== currentTab || (navState() && navState().layer))) {
+                navPush(tabName, null);
             }
             currentTab = tabName;
             if (!window.__tabEls) window.__tabEls = document.querySelectorAll('.tab-content');
@@ -3455,12 +3539,16 @@
             return sections.filter(function (sec) { return sec.keys.length; });
         }
         let studentDetailPrevOverflow = '';
-        function closeStudentDetail() {
+        function closeStudentDetail(fromHistory) {
+            if (!fromHistory) {
+                const s = navState();
+                if (s && s.layer === 'detail') { history.back(); return; }
+            }
             const box = document.getElementById('studentDetail');
             if (box) { box.classList.add('hidden'); box.classList.remove('student-detail-overlay'); }
             document.body.style.overflow = studentDetailPrevOverflow;
         }
-        function showStudentDetail(id) {
+        function showStudentDetail(id, fromHistory) {
             const s = allStudents.find(function (x) { return x.id === id; });
             const box = document.getElementById('studentDetail');
             if (!s || !box) return;
@@ -3565,9 +3653,10 @@
             sheet.appendChild(actions);
             box.appendChild(sheet);
             box.onclick = function (ev) { if (ev.target === box) closeStudentDetail(); };
-            studentDetailPrevOverflow = document.body.style.overflow || '';
+            if (document.body.style.overflow !== 'hidden') studentDetailPrevOverflow = document.body.style.overflow || '';
             document.body.style.overflow = 'hidden';
             body.scrollTop = 0;
+            if (!fromHistory) navPush(currentTab, 'detail', { detailId: id });
         }
 
         async function saveStudentDetail(id) {
@@ -3909,10 +3998,9 @@
 
 
         window.addEventListener('popstate', function (e) {
-            var tab = (e.state && e.state.tab) || 'dashboard';
-            switchTab(tab, true);
+            applyNavState(e.state);
         });
-        history.replaceState({ tab: 'dashboard' }, '', '?tab=dashboard');
+        navInit();
 
 
         (function () {
@@ -4433,7 +4521,11 @@
                 }, function (err) { console.error(err); });
         }
         function initChat() { initChatListeners(); if (typeof chatSyncMutedToSw === 'function') chatSyncMutedToSw(); renderChat(); }
-        function chatSetView(view) { chatState.view = view; renderChat(); }
+        function chatSetView(view, fromHistory) {
+            chatState.view = view;
+            if (!fromHistory && view !== 'list') navPush('comm-chat', 'chat', { chatView: view });
+            renderChat();
+        }
         function chatComingSoon(what) { alert(what + ' শীঘ্রই আসছে, ইনশাআল্লাহ। অপশনটা রাখা আছে, পরে চালু করা হবে।'); }
         function chatFitViewport() {
             const shell = document.querySelector('#tab-comm-chat .chat-shell');
@@ -4968,11 +5060,23 @@
                 (backView ? '<button class="chat-icon-btn" onclick="chatBackToList()" aria-label="পেছনে"><i class="fas fa-arrow-left"></i></button>' : '') +
                 '<span class="chat-title">' + title + '</span></div>';
         }
-        function chatBackToList() {
+        function chatBackToList(fromHistory) {
+            if (!fromHistory) {
+                const s = navState();
+                if (s && s.layer === 'chat') { history.back(); return; }
+            }
             if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} chatState.unsubMsgs = null; }
             chatState.openId = ''; chatState.messages = []; chatState.view = 'list';
             renderChat();
         }
+        // ব্যাক/ফরওয়ার্ডে চ্যাটের ধাপ ফিরিয়ে আনা (madrasaNavV1)
+        window.chatToListUI = function () {
+            if (chatState.view !== 'list' || chatState.openId) chatBackToList(true);
+        };
+        window.chatRestoreView = function (s) {
+            if (s.chatView === 'thread' && s.chatId) openChat(s.chatId, true);
+            else chatSetView(s.chatView || 'list', true);
+        };
         function renderChatList(root) {
             const q = (chatState.search || '').trim().toLowerCase();
             const k = chatKey(chatState.me);
@@ -5091,8 +5195,9 @@
                 openChat(ref.id);
             } catch (err) { console.error(err); alert('গ্রুপ বানানো যায়নি। (' + (err.code || err.message) + ')'); }
         }
-        function openChat(id) {
+        function openChat(id, fromHistory) {
             chatState.openId = id; chatState.view = 'chat'; chatState.messages = [];
+            if (!fromHistory) navPush('comm-chat', 'chat', { chatView: 'thread', chatId: id });
             if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} }
             renderChat();
             chatState.unsubMsgs = db.collection('chats').doc(id).collection('messages')

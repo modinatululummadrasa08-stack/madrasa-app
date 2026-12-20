@@ -1914,7 +1914,7 @@
                     'exam-setup': 'পরীক্ষা ব্যবস্থাপনা',
                     'exam-marks': 'মার্কস ইনপুট',
                     'exam-results': 'রেজাল্ট কার্ড ও মেরিট লিস্ট',
-                    'hr-directory': 'শিক্ষক ও স্টাফ তালিকা',
+                    'hr-directory': 'শিক্ষক ও স্টাফ যোগ করুন',
                     'hr-payroll': 'বেতন ও পেরোল',
                     'hr-leave': 'ছুটির আবেদন',
                     'hostel-rooms': 'রুম ও সিট বুকিং',
@@ -4590,7 +4590,7 @@
             'exam-setup': { title: 'পরীক্ষা ব্যবস্থাপনা', col: 'modules_exam_setup', fields: [['পরীক্ষার নাম','text',1],['শ্রেণি','text'],['শুরুর তারিখ','date'],['শেষের তারিখ','date'],['পূর্ণমান','number']] },
             'exam-marks': { title: 'মার্কস ইনপুট', col: 'modules_exam_marks', fields: [['ছাত্রের নাম','text',1],['শ্রেণি','text'],['পরীক্ষা','text',1],['বিষয়','text',1],['প্রাপ্ত নম্বর','number',1],['পূর্ণমান','number']] },
             'exam-results': { title: 'রেজাল্ট কার্ড ও মেরিট লিস্ট', special: 'results' },
-            'hr-directory': { title: 'শিক্ষক ও স্টাফ তালিকা', col: 'teachers', fields: [['নাম','text',1],['পদবি','text'],['বিষয়','text'],['মোবাইল নম্বর','text'],['ঠিকানা','textarea']] },
+            'hr-directory': { title: 'শিক্ষক ও স্টাফ যোগ করুন', hideList: true, col: 'teachers', fields: [['নাম','text',1],['পদবি','text'],['বিষয়','text'],['মোবাইল নম্বর','text'],['ঠিকানা','textarea']] },
             'hr-payroll': { title: 'বেতন ও পেরোল', col: 'modules_hr_payroll', fields: [['নাম','text',1],['মাস','text',1],['বেতন','number',1],['বোনাস','number'],['কর্তন','number'],['অবস্থা','select',0,['পরিশোধিত','বাকি']]] },
             'hr-leave': { title: 'ছুটির আবেদন', col: 'modules_hr_leave', fields: [['নাম','text',1],['ছুটির কারণ','textarea',1],['শুরুর তারিখ','date',1],['শেষের তারিখ','date',1],['অবস্থা','select',0,['অপেক্ষমাণ','অনুমোদিত','বাতিল']]] },
             'hostel-rooms': { title: 'রুম ও সিট বুকিং', col: 'modules_hostel_rooms', fields: [['রুম নম্বর','text',1],['সিট নম্বর','text'],['ছাত্রের নাম','text',1],['শ্রেণি','text'],['মাসিক ভাড়া','number']] },
@@ -4646,8 +4646,10 @@
                 }
             });
             html += '<button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 shadow transition md:col-span-3">সংরক্ষণ করুন</button></form>';
-            html += '<div id="modlist-' + key + '" class="space-y-2 text-sm text-gray-600">লোড হচ্ছে...</div></div>';
+            if (!m.hideList) html += '<div id="modlist-' + key + '" class="space-y-2 text-sm text-gray-600">লোড হচ্ছে...</div>';
+            html += '</div>';
             box.innerHTML = html;
+            if (m.hideList) return;
             try {
                 const snap = await db.collection(m.col).orderBy('createdAt', 'desc').limit(200).get();
                 modCache[key] = [];

@@ -445,6 +445,11 @@
         }
 
         /* শিক্ষার্থীর কার্ড (সব শিক্ষার্থী তালিকা) — v2 প্রিমিয়াম ডিজাইন, সব রং থিম অনুযায়ী */
+        /* পুরো স্ক্রিন জুড়ে, বোর্ড/বাক্স/চারদিকের বর্ডার ছাড়া (জামিলের নির্দেশ) */
+        #tab-student-profiles { margin:-1rem; }
+        @media (min-width:768px) { #tab-student-profiles { margin:-1.5rem; } }
+        .student-panel { padding:1.1rem 1rem 1.4rem; }
+        @media (min-width:768px) { .student-panel { padding:1.6rem 1.8rem 2rem; } }
         .student-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.8rem; flex-wrap:wrap; }
         .student-panel-title { font-size:1.45rem; font-weight:800; color:var(--th-text-strong); line-height:1.35; }
         .student-panel-count { font-size:.92rem; color:var(--th-muted); margin-top:.15rem; }
@@ -452,9 +457,13 @@
         .student-add-btn:hover { filter:brightness(1.08); }
         .student-search-wrap { position:relative; margin-top:1rem; }
         .student-search-wrap i { position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--th-light); pointer-events:none; }
-        #studentSearch { width:100%; border-radius:999px !important; padding:.75rem 1rem .75rem 2.7rem !important; font-size:.98rem; }
-        .student-chips { display:flex; gap:.55rem; flex-wrap:wrap; margin:.85rem 0 1.1rem; }
-        .student-chip { padding:.45rem 1.05rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.55); background:transparent; color:var(--th-soft); font-size:.92rem; font-weight:600; cursor:pointer; line-height:1.4; }
+        #studentSearch { width:100%; border:1px solid rgba(var(--th-light-rgb),.60) !important; border-radius:999px !important; padding:.75rem 1rem .75rem 2.7rem !important; font-size:.98rem; outline:none; }
+        #studentSearch:focus { border-color:var(--th-light) !important; }
+        /* জামাতের বোতাম এক লাইনে, টেনে (horizontal scroll) বাকিগুলো দেখা যাবে */
+        .student-chips { display:flex; gap:.55rem; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin:.85rem -1rem 1.1rem; padding:.15rem 1rem .35rem; }
+        .student-chips::-webkit-scrollbar { display:none; }
+        @media (min-width:768px) { .student-chips { margin-left:-1.8rem; margin-right:-1.8rem; padding-left:1.8rem; padding-right:1.8rem; } }
+        .student-chip { flex:0 0 auto; white-space:nowrap; padding:.45rem 1.05rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.55); background:transparent; color:var(--th-soft); font-size:.92rem; font-weight:600; cursor:pointer; line-height:1.4; }
         .student-chip:hover { background:rgba(var(--th-accent-rgb),.18); }
         .student-chip.chip-active { background:var(--th-light); border-color:var(--th-light); color:var(--th-bg); font-weight:800; }
         :root[data-theme="light"] .student-chip.chip-active { color:#fff; }
@@ -1122,8 +1131,8 @@
                 </div>
                 
                 <!-- অন্যান্য প্যানেলসমূহ -->
-                <div id="tab-student-profiles" class="space-y-4 tab-content hidden">
-                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                <div id="tab-student-profiles" class="tab-content hidden">
+                    <div class="student-panel">
                         <div class="student-panel-head">
                             <div>
                                 <div class="student-panel-title">সব শিক্ষার্থী</div>
@@ -2621,21 +2630,39 @@
             return { cls: 'badge-neutral', icon: 'fa-clipboard-list', text: 'আজ হাজিরা দেওয়া হয়নি' };
         }
 
+        // জামিলের দেওয়া জামাতের তালিকা, হুবহু এই সিরিয়ালে ও নামে
+        const STUDENT_JAMATS = ['শিশু','১ম','২য়','৩য়','হিফজ','নাজেরা','সালে ইবতেদায়ী','মুতাফাররকা','নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'];
+        // বানান ভিন্নতা সহনশীল মিলের জন্য স্বাভাবিক রূপ (নাম বদল নয়, শুধু মিল খোঁজা)
+        function normJamat(v) {
+            let t = String(v || '').trim().replace(/[\s\-_/]+/g, '');
+            t = t.replace(/ণ/g, 'ন').replace(/য়/g, 'য').replace(/ূ/g, 'ু').replace(/ী/g, 'ি');
+            t = t.replace(/বিভাগ$/, '');
+            const alias = {
+                'পনজুম':'পন্জুম', 'পঞ্জুম':'পন্জুম', 'পণ্জুম':'পন্জুম',
+                'মুতাফাররাকা':'মুতাফাররকা', 'মুতাফাররিকা':'মুতাফাররকা',
+                'হাস্তম':'হাস্তুম', 'হাপ্তম':'হাপ্তুম', 'শশম':'শশুম',
+                'চাহারম':'চাহারুম', 'নাহম':'নাহুম',
+                'ইবতেদাযি':'সালেইবতেদাযি',
+                'নাজিরা':'নাজেরা', 'হিফয':'হিফজ', 'হেফজ':'হিফজ',
+                'প্রথম':'১ম', 'দ্বিতিয':'২য', 'তৃতিয':'৩য', '1ম':'১ম', '2য':'২য', '3য':'৩য'
+            };
+            return alias[t] || t;
+        }
+        function studentMatchesJamat(s, jamat) {
+            if (!jamat) return true;
+            const target = normJamat(jamat);
+            return normJamat(studentClass(s.fields)) === target || normJamat(studentDivision(s)) === target;
+        }
         function renderStudentChips() {
             const wrap = document.getElementById('studentClassChips');
             if (!wrap) return;
-            const classes = [];
-            allStudents.forEach(function (s) {
-                const c = String(studentClass(s.fields) || '').trim();
-                if (c && classes.indexOf(c) === -1) classes.push(c);
-            });
-            if (studentClassFilter && classes.indexOf(studentClassFilter) === -1) studentClassFilter = '';
+            if (studentClassFilter && STUDENT_JAMATS.indexOf(studentClassFilter) === -1) studentClassFilter = '';
             wrap.innerHTML = '';
-            [''].concat(classes).forEach(function (c) {
+            [''].concat(STUDENT_JAMATS).forEach(function (c) {
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = 'student-chip' + (studentClassFilter === c ? ' chip-active' : '');
-                chip.textContent = c || 'সব জামাত';
+                chip.textContent = c || 'সব বিভাগ/জামাত';
                 chip.onclick = function () { studentClassFilter = c; renderStudents(); };
                 wrap.appendChild(chip);
             });
@@ -2649,7 +2676,7 @@
             renderStudentChips();
             const q = (document.getElementById('studentSearch').value || '').trim();
             const shown = allStudents.filter(function (s) {
-                if (studentClassFilter && String(studentClass(s.fields) || '').trim() !== studentClassFilter) return false;
+                if (!studentMatchesJamat(s, studentClassFilter)) return false;
                 return !q || studentName(s.fields).includes(q) || studentClass(s.fields).includes(q) ||
                     String(studentMobile(s.fields)).includes(q) || String(studentRoll(s.fields)).includes(q);
             });

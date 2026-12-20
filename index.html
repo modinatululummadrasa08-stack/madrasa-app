@@ -2935,7 +2935,7 @@
             const listEl = document.getElementById('studentList');
             if (!listEl) return;
             try {
-                const snap = await db.collection('students').orderBy('createdAt', 'desc').limit(500).get();
+                const snap = await db.collection('students').orderBy('createdAt', 'desc').limit(2000).get();
                 allStudents = [];
                 snap.forEach(function (doc) {
                     const data = doc.data();

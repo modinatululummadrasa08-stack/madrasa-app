@@ -1722,6 +1722,13 @@
             sidebar.classList.toggle('-translate-x-full');
             overlay.classList.toggle('hidden');
         }
+        // পেজ বদলালে সাইডবার শুধু বন্ধ হবে, বন্ধ থাকলে খুলবে না
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar) sidebar.classList.add('-translate-x-full');
+            if (overlay) overlay.classList.add('hidden');
+        }
 
         // ড্রপডাউন টগল ফাংশন
         function toggleDropdown(dropdownId, arrowId) {
@@ -1808,7 +1815,7 @@
             if (tabName === 'student-admission' && typeof showAdmissionChooser === 'function') showAdmissionChooser();
             if (typeof applyViewOnly === 'function') applyViewOnly();
             if (window.innerWidth < 768) {
-                toggleSidebar();
+                closeSidebar();
             }
         }
 

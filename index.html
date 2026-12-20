@@ -1268,9 +1268,9 @@
                             <h2 class="adm-chooser-title">বিভাগ বেছে নিন</h2>
                             <p class="adm-chooser-sub">কোন বিভাগে ভর্তি করবেন, সেই বিভাগে চাপ দিন</p>
                             <div class="adm-div-grid">
-                                <button type="button" class="adm-div-card adm-nav" onclick="openAdmissionForm('হিফজ/নাজেরা')">
+                                <button type="button" class="adm-div-card adm-nav" onclick="openAdmissionForm('হিফজ')">
                                     <span class="adm-div-icon"><i class="fas fa-book-quran"></i></span>
-                                    <span class="adm-div-name">হিফজ/নাজেরা</span>
+                                    <span class="adm-div-name">হিফজ</span>
                                     <span class="adm-div-open">ভর্তি ফরম খুলুন <i class="fas fa-arrow-right"></i></span>
                                 </button>
                                 <button type="button" class="adm-div-card adm-nav" onclick="openAdmissionForm('নূরানী')">
@@ -2838,16 +2838,16 @@
         }
 
         // ভর্তি: আগে বিভাগ বাছাই, তারপর সেই বিভাগের ফরম
-        // হিফজ/নাজেরা ও নূরানী = আগের ফরম; কিতাব ও শুবাজাত = কাগজের ফরমের বাংলা রূপ
+        // হিফজ ও নূরানী = আগের ফরম; কিতাব ও শুবাজাত = কাগজের ফরমের বাংলা রূপ
         let admChosenDivision = '';
         const ADM_JAMATS = {
             'কিতাব': ['নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'],
             'শুবাজাত': ['সালে ইবতেদায়ী','মুতাফাররকা'],
-            'হিফজ/নাজেরা': ['হিফজ','নাজেরা'],
+            'হিফজ': ['হিফজ'],
             'নূরানী': ['শিশু','১ম','২য়','৩য়']
         };
         function fillAdmissionJamatOptions() {
-            [['admClassicJamat', ['হিফজ/নাজেরা','নূরানী']], ['admKitabJamat', ['কিতাব','শুবাজাত']]].forEach(function (pair) {
+            [['admClassicJamat', ['হিফজ','নূরানী']], ['admKitabJamat', ['কিতাব','শুবাজাত']]].forEach(function (pair) {
                 const sel = document.getElementById(pair[0]);
                 if (!sel) return;
                 const list = pair[1].indexOf(admChosenDivision) !== -1 ? (ADM_JAMATS[admChosenDivision] || []) : [];
@@ -2979,8 +2979,14 @@
         function studentName(f) {
             return f['নাম'] || f['ছাত্রের নাম'] || f['শিক্ষার্থীর নাম'] || f.name || f.studentName || f.fullName || 'নাম দেওয়া হয়নি';
         }
+        // পুরনো তথ্যে হিফজ/নাজেরা বা নাজেরা লেখা থাকলেও সব জায়গায় শুধু হিফজ দেখাবে (তথ্য মোছা হয় না)
+        function normalizeHifzLabel(v) {
+            const t = String(v || '').trim();
+            if (t === 'হিফজ/নাজেরা' || t === 'নাজেরা' || t === 'নাজিরা') return 'হিফজ';
+            return v || '';
+        }
         function studentClass(f) {
-            return f['ভর্তি ইচ্ছুক শ্রেণি'] || f['ভর্তি ইচ্ছুক জামাত/বিভাগ'] || f['শ্রেণির নাম'] || f['শ্রেণি / জামাত'] || f['জামাত'] || f.className || f.class || f.jamat || '';
+            return normalizeHifzLabel(f['ভর্তি ইচ্ছুক শ্রেণি'] || f['ভর্তি ইচ্ছুক জামাত/বিভাগ'] || f['শ্রেণির নাম'] || f['শ্রেণি / জামাত'] || f['জামাত'] || f.className || f.class || f.jamat || '');
         }
         function studentRoll(f) {
             return f['রোল'] || f['রোল নম্বর'] || f['রোল / রেজিস্ট্রেশন নম্বর'] || f.roll || f.rollNo || '';
@@ -2990,7 +2996,7 @@
         }
         function studentDivision(s) {
             const f = s.fields || {};
-            return f['বিভাগ'] || s.division || '';
+            return normalizeHifzLabel(f['বিভাগ'] || s.division || '');
         }
         function studentAdmissionDate(s) {
             const f = s.fields || {};
@@ -3161,10 +3167,14 @@
                     const key = studentImportKey(fields);
                     if (existing.keys[key] || seen[key]) { skipped++; return; }
                     seen[key] = true;
+                    const normFields = Object.assign({}, fields);
+                    ['বিভাগ','ভর্তি ইচ্ছুক শ্রেণি','ভর্তি ইচ্ছুক জামাত/বিভাগ','শ্রেণির নাম','শ্রেণি / জামাত','জামাত'].forEach(function (k) {
+                        if (normFields[k]) normFields[k] = normalizeHifzLabel(normFields[k]);
+                    });
                     pending.push({
                         key: key,
-                        fields: fields,
-                        division: (item && item.division) || fields['বিভাগ'] || '',
+                        fields: normFields,
+                        division: normalizeHifzLabel((item && item.division) || normFields['বিভাগ'] || ''),
                         roll: (item && item.roll) || fields['রোল'] || ''
                     });
                 });
@@ -3295,7 +3305,7 @@
         }
 
         // জামিলের দেওয়া জামাতের তালিকা, হুবহু এই সিরিয়ালে ও নামে
-        const STUDENT_JAMATS = ['শিশু','১ম','২য়','৩য়','হিফজ','নাজেরা','সালে ইবতেদায়ী','মুতাফাররকা','নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'];
+        const STUDENT_JAMATS = ['শিশু','১ম','২য়','৩য়','হিফজ','সালে ইবতেদায়ী','মুতাফাররকা','নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'];
         // বানান ভিন্নতা সহনশীল মিলের জন্য স্বাভাবিক রূপ (নাম বদল নয়, শুধু মিল খোঁজা)
         function normJamat(v) {
             let t = String(v || '').trim().replace(/[\s\-_/]+/g, '');
@@ -3307,7 +3317,7 @@
                 'হাস্তম':'হাস্তুম', 'হাপ্তম':'হাপ্তুম', 'শশম':'শশুম',
                 'চাহারম':'চাহারুম', 'নাহম':'নাহুম',
                 'ইবতেদাযি':'সালেইবতেদাযি',
-                'নাজিরা':'নাজেরা', 'হিফয':'হিফজ', 'হেফজ':'হিফজ',
+                'নাজিরা':'হিফজ', 'নাজেরা':'হিফজ', 'হিফজনাজেরা':'হিফজ', 'হিফয':'হিফজ', 'হেফজ':'হিফজ',
                 'প্রথম':'১ম', 'দ্বিতিয':'২য', 'তৃতিয':'৩য', '1ম':'১ম', '2য':'২য', '3য':'৩য'
             };
             return alias[t] || t;
@@ -3594,9 +3604,9 @@
                             const sel = document.createElement('select');
                             sel.className = 'detail-field';
                             sel.dataset.key = key;
-                            const div = s.fields['বিভাগ'] || s.division || '';
-                            let list = (typeof ADM_JAMATS !== 'undefined' && ADM_JAMATS[div]) ? ADM_JAMATS[div].slice() : ['শিশু','১ম','২য়','৩য়','হিফজ','নাজেরা','সালে ইবতেদায়ী','মুতাফাররকা','নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'];
-                            const cur = s.fields[key] || '';
+                            const div = normalizeHifzLabel(s.fields['বিভাগ'] || s.division || '');
+                            let list = (typeof ADM_JAMATS !== 'undefined' && ADM_JAMATS[div]) ? ADM_JAMATS[div].slice() : ['শিশু','১ম','২য়','৩য়','হিফজ','সালে ইবতেদায়ী','মুতাফাররকা','নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম'];
+                            const cur = normalizeHifzLabel(s.fields[key] || '');
                             if (cur && list.indexOf(cur) === -1) list.unshift(cur);
                             const ph = document.createElement('option');
                             ph.value = ''; ph.textContent = 'জামাত বেছে নিন';
@@ -3613,13 +3623,13 @@
                         input.type = 'text';
                         input.className = 'detail-field';
                         input.dataset.key = key;
-                        input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
+                        input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : normalizeHifzLabel(s.fields[key] || ''));
                         wrap.appendChild(input);
                         }
                     } else {
                         const val = document.createElement('div');
                         val.className = 'student-detail-value';
-                        val.textContent = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || '—'));
+                        val.textContent = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (normalizeHifzLabel(s.fields[key] || '') || '—'));
                         wrap.appendChild(val);
                     }
                     grid.appendChild(wrap);
@@ -4205,7 +4215,7 @@
             if (i === '') { view.innerHTML = ''; return; }
             const s = allStudents[Number(i)]; const f = s.fields;
             const rows = Object.keys(f).filter(function (k) { return f[k] !== '' && f[k] != null; }).slice(0, 8).map(function (k) {
-                return '<div class="flex justify-between border-b border-dashed py-1"><span class="text-gray-500">' + esc(k) + '</span><b>' + esc(f[k]) + '</b></div>';
+                return '<div class="flex justify-between border-b border-dashed py-1"><span class="text-gray-500">' + esc(k) + '</span><b>' + esc(normalizeHifzLabel(f[k])) + '</b></div>';
             }).join('');
             view.innerHTML = '<div class="max-w-sm mx-auto rounded-2xl overflow-hidden shadow border"><div class="text-white text-center py-4 px-4" style="background:linear-gradient(120deg,#004B6B,#065f46)"><p class="font-bold text-lg">মদিনাতুল উলূম মাদ্রাসা বাঁশখালী</p><p class="text-sm text-emerald-100">হাজীগাঁও, পুকুরিয়া, বাঁশখালী, চট্টগ্রাম</p></div><div class="p-5 text-sm"><p class="text-center text-xl font-bold text-gray-800 mb-1">' + esc(studentName(f)) + '</p><p class="text-center text-emerald-700 font-semibold mb-3">' + esc(studentClass(f)) + '</p>' + rows + '</div></div><div class="text-center mt-4"><button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 shadow transition">প্রিন্ট করুন</button></div>';
         }

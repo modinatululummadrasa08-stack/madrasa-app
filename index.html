@@ -2415,6 +2415,17 @@
             renderBell();
         })();
 
+        // ঘরের নামে অবলিক (/) বা ডট থাকলেও update যেন না আটকায়:
+        // সাধারণ update(obj) নামকে পথ হিসেবে পড়ে, তাই FieldPath দিয়ে হুবহু নামে পাঠানো হয়।
+        function updateFieldsSafe(ref, data) {
+            const args = [];
+            Object.keys(data || {}).forEach(function (k) {
+                args.push(new firebase.firestore.FieldPath(k), data[k]);
+            });
+            if (!args.length) return Promise.resolve();
+            return ref.update.apply(ref, args);
+        }
+
         // শুধু-দেখা (view-only): অ্যাডমিন ছাড়া কেউ যোগ/এডিট/মুছতে পারবে না
         function adminOnlyGuard() {
             if (isAdmin()) return true;
@@ -4099,9 +4110,9 @@
                     const payload = { fields: updated };
                     if (updated['বিভাগ']) payload.division = updated['বিভাগ'];
                     if (updated['রোল']) payload.roll = updated['রোল'];
-                    await db.collection('students').doc(id).update(payload);
+                    await updateFieldsSafe(db.collection('students').doc(id), payload);
                 } else {
-                    await db.collection('students').doc(id).update(updated);
+                    await updateFieldsSafe(db.collection('students').doc(id), updated);
                 }
                 alert('তথ্য সংরক্ষণ করা হয়েছে।');
                 closeStudentDetail();
@@ -4615,7 +4626,7 @@
                 else updated[key] = input.value;
             });
             try {
-                await db.collection('teachers').doc(id).update(updated);
+                await updateFieldsSafe(db.collection('teachers').doc(id), updated);
                 alert('তথ্য সংরক্ষণ করা হয়েছে।');
                 closeTeacherDetail();
                 loadTeachers();
@@ -5114,7 +5125,7 @@
             });
             if (key === 'hr-directory' && window.__teacherAddType) data['ধরন'] = window.__teacherAddType;
             try {
-                if (e.target.dataset.editId) { delete data.createdAt; await db.collection(m.col).doc(e.target.dataset.editId).update(data); delete e.target.dataset.editId; }
+                if (e.target.dataset.editId) { delete data.createdAt; await updateFieldsSafe(db.collection(m.col).doc(e.target.dataset.editId), data); delete e.target.dataset.editId; }
                 else await db.collection(m.col).add(data);
                 e.target.reset();
                 if (typeof checkNotifications === 'function') checkNotifications();

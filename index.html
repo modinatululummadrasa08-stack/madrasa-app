@@ -3512,9 +3512,9 @@
                 const subEl = document.createElement('div');
                 subEl.className = 'student-card-sub';
                 const subParts = [];
-                if (division && cls) subParts.push(division + '/' + cls);
-                else if (cls) subParts.push(cls);
-                else if (division) subParts.push(division);
+                if (division && cls) subParts.push('বিভাগ: ' + division + ', জামাত: ' + cls);
+                else if (cls) subParts.push('জামাত: ' + cls);
+                else if (division) subParts.push('বিভাগ: ' + division);
                 if (roll) subParts.push('রোল ' + toBn(roll));
                 if (subParts.length) {
                     subParts.forEach(function (part, idx) {

@@ -518,6 +518,8 @@
         .student-card-meta { display:flex; justify-content:space-between; align-items:center; gap:.45rem; flex-wrap:wrap; font-size:.86rem; color:var(--th-text2); }
         .student-card-meta .meta-label { color:var(--th-muted); }
         .student-card-meta a { color:var(--th-text2); text-decoration:none; font-weight:700; letter-spacing:.02em; }
+        .phone-link { color:inherit; font-weight:700; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+        .student-detail-value a.phone-link { color:var(--th-text); }
         .student-card-meta .meta-date { color:var(--th-muted); font-size:.8rem; }
         .student-card-meta .meta-khoraki { color:var(--th-muted); font-size:.8rem; font-weight:700; }
         .student-badges { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.55rem; }
@@ -3563,12 +3565,15 @@
                 mobileLabel.className = 'meta-label';
                 mobileLabel.textContent = 'মোবাইল: ';
                 mobileWrap.appendChild(mobileLabel);
-                if (mobile) {
+                if (mobile && phoneHref(mobile)) {
                     const tel = document.createElement('a');
-                    tel.href = 'tel:' + String(mobile).replace(/[^0-9+]/g, '');
+                    tel.className = 'phone-link';
+                    tel.href = phoneHref(mobile);
                     tel.textContent = toBn(mobile);
                     tel.onclick = function (ev) { ev.stopPropagation(); };
                     mobileWrap.appendChild(tel);
+                } else if (mobile) {
+                    mobileWrap.appendChild(document.createTextNode(toBn(mobile)));
                 } else {
                     mobileWrap.appendChild(document.createTextNode('—'));
                 }
@@ -3723,6 +3728,15 @@
                             const fmt2 = formatStudentDate(s.fields[key]);
                             if (fmt2) val.textContent = fmt2;
                         }
+                        if (isPhoneKey(key) && s.fields[key] && phoneHref(s.fields[key])) {
+                            const telLink = document.createElement('a');
+                            telLink.className = 'phone-link';
+                            telLink.href = phoneHref(s.fields[key]);
+                            telLink.textContent = toBn(s.fields[key]);
+                            telLink.onclick = function (ev) { ev.stopPropagation(); };
+                            val.textContent = '';
+                            val.appendChild(telLink);
+                        }
                         wrap.appendChild(val);
                     }
                     grid.appendChild(wrap);
@@ -3825,6 +3839,23 @@
 
         function toBn(n) {
             return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
+        }
+        // মোবাইল নম্বরে চাপ দিলে কল: বাংলা/আরবি সংখ্যা ইংরেজিতে বদলে, ফাঁকা/হাইফেন বাদ দিয়ে tel: লিংক
+        function cleanPhoneNumber(v) {
+            var s = String(v == null ? '' : v)
+                .replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); })
+                .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+                .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+                .replace(/[^0-9+]/g, '');
+            if (s.indexOf('+') > 0) s = s.replace(/\+/g, '');
+            return s;
+        }
+        function phoneHref(v) {
+            var n = cleanPhoneNumber(v);
+            return n.replace(/\D/g, '').length >= 6 ? 'tel:' + n : '';
+        }
+        function isPhoneKey(k) {
+            return ['মোবাইল','মোবাইল নম্বর','অভিভাবকের মোবাইল','অভিভাবকের মোবাইল নম্বর','mobile','phone','guardianMobile'].indexOf(k) !== -1;
         }
 
         async function updateDashboardStats() {
@@ -4249,12 +4280,18 @@
             const rows = modCache[key] || [];
             if (!rows.length) { el.innerHTML = '<p class="text-gray-400">' + (isAdmin() ? 'এখনো কোনো তথ্য নেই। উপরের ফর্মে যোগ করুন।' : 'এখনো কোনো তথ্য নেই।') + '</p>'; return; }
             el.innerHTML = rows.map(function (r) {
+                const valHtml = function (k, v) {
+                    if (typeof isPhoneKey === 'function' && isPhoneKey(k) && phoneHref(v)) {
+                        return '<a class="phone-link text-gray-700" href="' + esc(phoneHref(v)) + '" onclick="event.stopPropagation()">' + esc(toBn(v)) + '</a>';
+                    }
+                    return '<b class="text-gray-700">' + esc(v) + '</b>';
+                };
                 const parts = m.fields.map(function (f) {
                     const v = r.data[f[0]];
-                    return (v === undefined || v === '') ? '' : '<span class="text-gray-400">' + esc(f[0]) + ':</span> <b class="text-gray-700">' + esc(v) + '</b>';
+                    return (v === undefined || v === '') ? '' : '<span class="text-gray-400">' + esc(f[0]) + ':</span> ' + valHtml(f[0], v);
                 }).filter(Boolean).join(' &nbsp;|&nbsp; ');
                 const labels = {name:'নাম', role:'পদবি', phone:'মোবাইল', subject:'বিষয়', address:'ঠিকানা', className:'শ্রেণি', date:'তারিখ', status:'অবস্থা', amount:'টাকা', title:'শিরোনাম'};
-                const fallback = Object.keys(r.data).filter(function(k){return k!=='createdAt' && typeof r.data[k]!=='object' && r.data[k]!=='';}).map(function(k){return '<span class="text-gray-400">'+esc(labels[k]||k)+':</span> <b class="text-gray-700">'+esc(r.data[k])+'</b>';}).join(' &nbsp;|&nbsp; ');
+                const fallback = Object.keys(r.data).filter(function(k){return k!=='createdAt' && typeof r.data[k]!=='object' && r.data[k]!=='';}).map(function(k){return '<span class="text-gray-400">'+esc(labels[k]||k)+':</span> '+valHtml(k, r.data[k]);}).join(' &nbsp;|&nbsp; ');
                 return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3"><div>' + (parts || fallback || 'তথ্য') + '</div><span class="shrink-0 flex gap-1">' + (isAdmin() ? '<button onclick="editModule(\'' + key + '\',\'' + r.id + '\')" class="text-emerald-700 hover:bg-emerald-50 rounded-lg px-3 py-1.5 font-semibold">এডিট</button>' : '') + (isAdmin() ? '<button onclick="deleteModule(\'' + key + '\',\'' + r.id + '\')" class="text-red-600 hover:bg-red-50 rounded-lg px-3 py-1.5 font-semibold">মুছুন</button>' : '') + '</span></span></div>';
             }).join('');
         }

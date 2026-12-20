@@ -1879,10 +1879,14 @@
                 let seen = loadNotifSeen();
                 const firstRun = !seen;
                 if (firstRun) seen = { ids: {} };
-                for (const src of NOTIF_SOURCES) {
-                    let snap = null;
-                    try { snap = await db.collection(src.col).orderBy('createdAt', 'desc').limit(50).get(); }
-                    catch (e) { try { snap = await db.collection(src.col).limit(50).get(); } catch (e2) { snap = null; } }
+                // সব সংগ্রহ সমান্তরালে: একটা ধীর হলেও বাকিগুলো আটকে থাকবে না
+                const notifSnaps = await Promise.all(NOTIF_SOURCES.map(async function (src) {
+                    try { return await db.collection(src.col).orderBy('createdAt', 'desc').limit(50).get(); }
+                    catch (e) { try { return await db.collection(src.col).limit(50).get(); } catch (e2) { return null; } }
+                }));
+                for (let notifIdx = 0; notifIdx < NOTIF_SOURCES.length; notifIdx++) {
+                    const src = NOTIF_SOURCES[notifIdx];
+                    const snap = notifSnaps[notifIdx];
                     if (!snap) continue;
                     if (!seen.ids[src.type]) seen.ids[src.type] = [];
                     const known = {};
@@ -3017,12 +3021,30 @@
 
 
         // ফেসবুকের মতো টেনে রিফ্রেশ: পেজ reload নয়, জায়গায় থেকে ডাটা আবার লোড
+        // madrasaRefreshV2: কোনো অবস্থাতেই অনন্ত ঘূর্ণি নয় — সর্বোচ্চ ৯ সেকেন্ডে শেষ,
+        // তথ্য দেরিতে এলেও পেছনে এসে পেজে বসবে, আগের তথ্য মুছবে না।
+        var refreshInFlight = null;
+        function showRefreshToast(msg) {
+            var t = document.getElementById('refreshToast');
+            if (!t) {
+                t = document.createElement('div'); t.id = 'refreshToast';
+                t.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(16px);background:var(--th-card,#241046);color:var(--th-text,#fff);border:1px solid var(--th-soft,rgba(255,255,255,.18));padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:301;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:88vw;text-align:center;';
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            requestAnimationFrame(function () { t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(0)'; });
+            clearTimeout(t._hideTimer);
+            t._hideTimer = setTimeout(function () { t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(16px)'; }, 2600);
+        }
         function refreshCurrentData() {
+            if (refreshInFlight) return refreshInFlight;
             var sc = document.getElementById('mainScroll');
             var keepScroll = sc ? sc.scrollTop : 0;
             var jobs = [];
             try {
-                if (typeof loadStudents === 'function') jobs.push(loadStudents().then(function(){ if (typeof updateDashboardStats==='function') return updateDashboardStats(); }));
+                // সব সমান্তরালে, একটার জন্য আরেকটা অপেক্ষা করবে না
+                if (typeof loadStudents === 'function') jobs.push(loadStudents());
+                if (typeof updateDashboardStats === 'function') jobs.push(updateDashboardStats());
                 if (currentTab === 'acc-collect' && typeof loadFees === 'function') jobs.push(loadFees());
                 if (currentTab === 'module-notice' && typeof loadNotices === 'function') jobs.push(loadNotices());
                 if (currentTab === 'admin-login-log' && typeof loadLoginLogs === 'function') jobs.push(loadLoginLogs(true));
@@ -3030,9 +3052,18 @@
                 if (typeof checkNotifications === 'function') jobs.push(checkNotifications());
                 if (typeof applyViewOnly === 'function') applyViewOnly();
             } catch (e) { console.error(e); }
-            return Promise.allSettled(jobs).then(function(){
-                if (sc) sc.scrollTop = keepScroll;
+            var timedOut = false;
+            var timeout = new Promise(function (resolve) {
+                setTimeout(function () { timedOut = true; resolve(); }, 9000);
             });
+            refreshInFlight = Promise.race([Promise.allSettled(jobs), timeout]).then(function () {
+                if (sc) sc.scrollTop = keepScroll;
+                if (timedOut) {
+                    showRefreshToast(navigator.onLine === false ? 'ইন্টারনেট নেই — আগের তথ্যই দেখাচ্ছে' : 'নেট ধীর — আগের তথ্যই আছে, নতুন তথ্য এলে নিজে বসবে');
+                }
+                refreshInFlight = null;
+            });
+            return refreshInFlight;
         }
         (function () {
             var startY = 0, startX = 0, pulling = false, engaged = false, refreshing = false;

@@ -455,6 +455,21 @@
         .student-panel-count { font-size:.85rem; color:var(--th-muted); margin-top:.1rem; }
         .student-add-btn { background:linear-gradient(145deg, var(--th-light), var(--th-accent-dark)); color:#fff; font-weight:700; font-size:.88rem; padding:.45rem 1rem; border:none; border-radius:999px; cursor:pointer; box-shadow:0 6px 18px rgba(var(--th-accent-rgb),.45); }
         .student-add-btn:hover { filter:brightness(1.08); }
+        /* ছাত্র Import (শুধু অ্যাডমিন) */
+        .student-head-actions { display:flex; gap:.45rem; flex-wrap:wrap; align-items:center; }
+        .student-import-btn { background:transparent; color:var(--th-soft); font-weight:700; font-size:.88rem; padding:.45rem 1rem; border:1.5px solid rgba(var(--th-light-rgb),.65); border-radius:999px; cursor:pointer; }
+        .student-import-btn:hover { background:rgba(var(--th-accent-rgb),.20); }
+        .student-import-box { margin-top:.7rem; border:1.5px solid rgba(var(--th-light-rgb),.45); background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border-radius:1rem; padding:.85rem .9rem; color:var(--th-text); }
+        .student-import-title { font-weight:800; color:var(--th-text-strong); font-size:.98rem; }
+        .student-import-note { color:var(--th-muted); font-size:.86rem; margin-top:.2rem; line-height:1.5; }
+        .student-import-file { margin-top:.6rem; width:100%; box-sizing:border-box; border:1.5px dashed rgba(var(--th-light-rgb),.60); border-radius:.75rem; padding:.6rem .7rem; background:var(--th-input); color:var(--th-text); font-size:.9rem; }
+        .student-import-status { margin-top:.6rem; font-size:.9rem; line-height:1.6; color:var(--th-text2); white-space:pre-line; }
+        .student-import-progress { margin-top:.55rem; height:.65rem; border-radius:999px; background:rgba(var(--th-light-rgb),.18); overflow:hidden; }
+        .student-import-bar { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg, var(--th-light), var(--th-accent-dark)); transition:width .25s ease; }
+        .student-import-actions { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.65rem; }
+        .student-import-confirm { background:linear-gradient(145deg, var(--th-light), var(--th-accent-dark)); color:#fff; font-weight:800; font-size:.9rem; padding:.5rem 1.1rem; border:none; border-radius:999px; cursor:pointer; box-shadow:0 6px 18px rgba(var(--th-accent-rgb),.45); }
+        .student-import-cancel { background:transparent; color:var(--th-soft); font-weight:700; font-size:.9rem; padding:.5rem 1rem; border:1.5px solid rgba(var(--th-light-rgb),.55); border-radius:999px; cursor:pointer; }
+        .student-import-confirm:disabled, .student-import-cancel:disabled, .student-import-file:disabled { opacity:.5; cursor:not-allowed; }
         .student-search-wrap { position:relative; margin-top:.7rem; }
         .student-search-wrap i { position:absolute; left:.85rem; top:50%; transform:translateY(-50%); color:var(--th-light); pointer-events:none; }
         #studentSearch { width:100%; border:1px solid rgba(var(--th-light-rgb),.60) !important; border-radius:999px !important; padding:.55rem .9rem .55rem 2.35rem !important; font-size:.92rem; outline:none; }
@@ -1213,7 +1228,21 @@
                                 <div class="student-panel-title">সব শিক্ষার্থী</div>
                                 <div class="student-panel-count" id="studentTotalCount">মোট শিক্ষার্থীর সংখ্যা লোড হচ্ছে...</div>
                             </div>
-                            <button type="button" class="student-add-btn" onclick="switchTab('student-admission')">+ ভর্তি</button>
+                            <div class="student-head-actions">
+                                <button type="button" id="studentImportBtn" class="student-import-btn hidden" onclick="toggleStudentImport()">ছাত্রের তালিকা বসান (Import)</button>
+                                <button type="button" class="student-add-btn" onclick="switchTab('student-admission')">+ ভর্তি</button>
+                            </div>
+                        </div>
+                        <div id="studentImportBox" class="student-import-box hidden">
+                            <div class="student-import-title">ছাত্রের তালিকা বসান (Import)</div>
+                            <div class="student-import-note">JSON ফাইল বেছে নিন। আগে যাচাই করে দেখানো হবে কতজন বসবে আর কতজন আগের তালিকায় থাকায় বাদ যাবে। আপনি নিশ্চিত করলেই বসানো শুরু হবে।</div>
+                            <input type="file" id="studentImportFile" class="student-import-file" accept=".json,application/json" onchange="studentImportFileChosen(this)">
+                            <div id="studentImportStatus" class="student-import-status"></div>
+                            <div id="studentImportProgress" class="student-import-progress hidden"><div id="studentImportBar" class="student-import-bar"></div></div>
+                            <div class="student-import-actions">
+                                <button type="button" id="studentImportConfirm" class="student-import-confirm hidden" onclick="confirmStudentImport()">হ্যাঁ, বসিয়ে দিন</button>
+                                <button type="button" id="studentImportCancel" class="student-import-cancel hidden" onclick="cancelStudentImport()">বাতিল</button>
+                            </div>
                         </div>
                         <div class="student-search-wrap">
                             <i class="fas fa-magnifying-glass"></i>
@@ -2185,6 +2214,7 @@
             return false;
         }
         function applyViewOnly() {
+            if (typeof updateStudentImportVisibility === 'function') updateStudentImportVisibility();
             const viewOnly = !!auth.currentUser && !isAdmin();
             document.body.classList.toggle('view-only', viewOnly);
             const root = document.getElementById('appRoot');
@@ -2949,6 +2979,210 @@
             }
         }
 
+        // ---------- ছাত্র Import (শুধু অ্যাডমিন): JSON ফাইল থেকে batch-এ বসানো ----------
+        // ডবল রোধ: নাম+পিতার নাম মিল থাকলে বাদ, আর প্রতিটি ছাত্রের doc id নির্দিষ্ট
+        // (নাম+পিতার নাম থেকে তৈরি), তাই ব্যর্থ হয়ে আবার চেষ্টা করলেও ডবল হবে না।
+        let studentImportState = null; // { pending:[], total, skipped, invalid, before, inserted, running }
+        function updateStudentImportVisibility() {
+            const btn = document.getElementById('studentImportBtn');
+            const box = document.getElementById('studentImportBox');
+            if (!btn || !box) return;
+            if (!isAdmin()) { btn.classList.add('hidden'); box.classList.add('hidden'); return; }
+            btn.classList.remove('hidden');
+        }
+        function toggleStudentImport() {
+            if (!isAdmin()) { alert('ছাত্রের তালিকা বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const box = document.getElementById('studentImportBox');
+            if (box) box.classList.toggle('hidden');
+        }
+        function studentImportKey(fields) {
+            const name = normName(fields['নাম'] || fields['ছাত্রের নাম'] || fields.name || '');
+            const father = normName(fields['পিতার নাম'] || '').replace(/^জনাব\s+/, '');
+            return name + '|' + father;
+        }
+        function studentImportDocId(key) {
+            let h1 = 5381, h2 = 52711;
+            for (let i = 0; i < key.length; i++) {
+                const c = key.charCodeAt(i);
+                h1 = ((h1 * 33) ^ c) >>> 0;
+                h2 = ((h2 * 31) + c) >>> 0;
+            }
+            return 'imp_' + h1.toString(36) + '_' + h2.toString(36) + '_' + key.length.toString(36);
+        }
+        function studentImportSetStatus(text) {
+            const el = document.getElementById('studentImportStatus');
+            if (el) el.textContent = text || '';
+        }
+        function studentImportSetProgress(done, total) {
+            const wrap = document.getElementById('studentImportProgress');
+            const bar = document.getElementById('studentImportBar');
+            if (!wrap || !bar) return;
+            if (!total) { wrap.classList.add('hidden'); bar.style.width = '0%'; return; }
+            wrap.classList.remove('hidden');
+            bar.style.width = Math.round((done / total) * 100) + '%';
+        }
+        function studentImportSetButtons(showConfirm, confirmText, disabled) {
+            const confirmBtn = document.getElementById('studentImportConfirm');
+            const cancelBtn = document.getElementById('studentImportCancel');
+            const fileEl = document.getElementById('studentImportFile');
+            if (confirmBtn) {
+                confirmBtn.classList.toggle('hidden', !showConfirm);
+                if (confirmText) confirmBtn.textContent = confirmText;
+                confirmBtn.disabled = !!disabled;
+            }
+            if (cancelBtn) {
+                cancelBtn.classList.toggle('hidden', !showConfirm);
+                cancelBtn.disabled = !!disabled;
+            }
+            if (fileEl) fileEl.disabled = !!disabled;
+        }
+        async function studentImportExistingKeys() {
+            const snap = await db.collection('students').get();
+            const keys = {};
+            let count = 0;
+            snap.forEach(function (doc) {
+                count++;
+                const data = doc.data() || {};
+                keys[studentImportKey(data.fields || data)] = true;
+            });
+            return { keys: keys, count: count };
+        }
+        async function studentImportFileChosen(input) {
+            if (!isAdmin()) { alert('ছাত্রের তালিকা বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            studentImportState = null;
+            studentImportSetButtons(false, '', true);
+            studentImportSetProgress(0, 0);
+            studentImportSetStatus('ফাইল পড়া হচ্ছে, একটু অপেক্ষা করুন...');
+            try {
+                const text = await file.text();
+                let parsed = JSON.parse(text);
+                const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.students) ? parsed.students : null);
+                if (!list) throw new Error('ফাইলের ভিতরে ছাত্রের তালিকা পাওয়া যায়নি।');
+                const existing = await studentImportExistingKeys();
+                const seen = {};
+                const pending = [];
+                let skipped = 0, invalid = 0;
+                list.forEach(function (item) {
+                    const fields = (item && typeof item === 'object' && item.fields && typeof item.fields === 'object') ? item.fields : item;
+                    if (!fields || typeof fields !== 'object' || !String(fields['নাম'] || fields['ছাত্রের নাম'] || fields.name || '').trim()) { invalid++; return; }
+                    const key = studentImportKey(fields);
+                    if (existing.keys[key] || seen[key]) { skipped++; return; }
+                    seen[key] = true;
+                    pending.push({
+                        key: key,
+                        fields: fields,
+                        division: (item && item.division) || fields['বিভাগ'] || '',
+                        roll: (item && item.roll) || fields['রোল'] || ''
+                    });
+                });
+                studentImportState = { pending: pending, total: list.length, skipped: skipped, invalid: invalid, before: existing.count, inserted: 0, running: false };
+                let msg = 'ফাইলে মোট ' + toBn(list.length) + ' জন ছাত্র আছে।\n' +
+                    'অ্যাপে এখন আছে ' + toBn(existing.count) + ' জন।\n' +
+                    'নতুন বসবে ' + toBn(pending.length) + ' জন।';
+                if (skipped) msg += '\nআগের তালিকায় থাকায় বাদ যাবে ' + toBn(skipped) + ' জন।';
+                if (invalid) msg += '\nনাম না থাকায় বাদ যাবে ' + toBn(invalid) + ' জন।';
+                if (pending.length) {
+                    msg += '\n\nবসাতে চাইলে নিচের বোতামে চাপ দিন।';
+                    studentImportSetStatus(msg);
+                    studentImportSetButtons(true, 'হ্যাঁ, ' + toBn(pending.length) + ' জন বসিয়ে দিন', false);
+                } else {
+                    msg += '\n\nবসানোর মতো নতুন ছাত্র নেই।';
+                    studentImportSetStatus(msg);
+                    studentImportSetButtons(false, '', false);
+                }
+            } catch (err) {
+                console.error(err);
+                studentImportSetStatus('দুঃখিত, ফাইলটা পড়া যায়নি। ঠিক JSON ফাইল কিনা দেখে আবার চেষ্টা করুন।\n' + (err && err.message ? err.message : ''));
+                studentImportSetButtons(false, '', false);
+            } finally {
+                if (input) input.value = '';
+            }
+        }
+        function cancelStudentImport() {
+            if (studentImportState && studentImportState.running) return;
+            studentImportState = null;
+            studentImportSetStatus('');
+            studentImportSetProgress(0, 0);
+            studentImportSetButtons(false, '', false);
+        }
+        async function confirmStudentImport() {
+            if (!isAdmin()) { alert('ছাত্রের তালিকা বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const st = studentImportState;
+            if (!st || st.running || !st.pending.length) return;
+            st.running = true;
+            studentImportSetButtons(true, 'বসানো হচ্ছে...', true);
+            try {
+                // আবার যাচাই: এর মধ্যে কেউ বসে গিয়ে থাকলে বাদ (ডবল নয়)
+                const existing = await studentImportExistingKeys();
+                st.before = existing.count - st.inserted;
+                const beforeFilter = st.pending.length;
+                st.pending = st.pending.filter(function (p) { return !existing.keys[p.key]; });
+                st.skipped += beforeFilter - st.pending.length;
+                const totalToInsert = st.pending.length;
+                let done = 0;
+                studentImportSetProgress(0, totalToInsert);
+                const CHUNK = 200;
+                while (st.pending.length) {
+                    const chunk = st.pending.slice(0, CHUNK);
+                    let lastErr = null;
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        try {
+                            const batch = db.batch();
+                            chunk.forEach(function (p) {
+                                const fields = Object.assign({}, p.fields);
+                                if (p.division && !fields['বিভাগ']) fields['বিভাগ'] = p.division;
+                                if (p.roll && !fields['রোল']) fields['রোল'] = p.roll;
+                                const docData = {
+                                    fields: fields,
+                                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                                };
+                                if (p.division) docData.division = p.division;
+                                if (p.roll) docData.roll = p.roll;
+                                batch.set(db.collection('students').doc(studentImportDocId(p.key)), docData);
+                            });
+                            await batch.commit();
+                            lastErr = null;
+                            break;
+                        } catch (err) {
+                            lastErr = err;
+                            if (attempt < 2) await new Promise(function (r) { setTimeout(r, 1200 * (attempt + 1)); });
+                        }
+                    }
+                    if (lastErr) throw lastErr;
+                    st.pending = st.pending.slice(chunk.length);
+                    st.inserted += chunk.length;
+                    done += chunk.length;
+                    studentImportSetProgress(done, totalToInsert);
+                    studentImportSetStatus('বসানো হচ্ছে... ' + toBn(done) + ' / ' + toBn(totalToInsert) + ' জন হয়ে গেছে। পেজ বন্ধ করবেন না।');
+                }
+                const after = await studentImportExistingKeys();
+                studentImportSetStatus(
+                    'হয়ে গেছে, আলহামদুলিল্লাহ।\n' +
+                    'আগে ছিল ' + toBn(st.before) + ' জন।\n' +
+                    'নতুন বসেছে ' + toBn(st.inserted) + ' জন।\n' +
+                    'বাদ গেছে ' + toBn(st.skipped + st.invalid) + ' জন।\n' +
+                    'এখন মোট ' + toBn(after.count) + ' জন শিক্ষার্থী।'
+                );
+                studentImportState = null;
+                studentImportSetButtons(false, '', false);
+                await loadStudents();
+                if (typeof updateDashboardStats === 'function') updateDashboardStats();
+                if (typeof checkNotifications === 'function') checkNotifications();
+            } catch (err) {
+                console.error(err);
+                st.running = false;
+                studentImportSetStatus(
+                    'দুঃখিত, মাঝপথে থেমে গেছে। এখন পর্যন্ত বসেছে ' + toBn(st.inserted) + ' জন, বাকি আছে ' + toBn(st.pending.length) + ' জন।\n' +
+                    'ইন্টারনেট ঠিক আছে কিনা দেখে নিচের বোতামে আবার চেষ্টা করুন। যারা বসে গেছে তারা ডবল হবে না।\n' +
+                    (err && err.message ? err.message : '')
+                );
+                studentImportSetButtons(true, 'বাকি ' + toBn(st.pending.length) + ' জন আবার চেষ্টা করুন', false);
+                loadStudents();
+            }
+        }
+
         function studentFeeBadge(f) {
             const key = normName(studentName(f));
             if (studentDueByName[key] > 0) {
@@ -3009,6 +3243,7 @@
         }
 
         function renderStudents() {
+            if (typeof updateStudentImportVisibility === 'function') updateStudentImportVisibility();
             const listEl = document.getElementById('studentList');
             if (!listEl) return;
             const countEl = document.getElementById('studentTotalCount');

@@ -510,6 +510,31 @@
         :root[data-theme="light"] .badge-absent, :root[data-theme="light"] .badge-late { color:#b45309; }
         .badge-neutral { background:rgba(var(--th-light-rgb),.12); color:var(--th-muted); border-color:rgba(var(--th-light-rgb),.35); }
         .student-list-empty { grid-column:1/-1; text-align:center; color:var(--th-muted); padding:1.1rem .8rem; font-size:.9rem; }
+
+        /* ===== ছাত্র এডিট বক্স (পর্দার উপরে overlay) ===== */
+        #studentDetail.student-detail-overlay { position:fixed; inset:0; z-index:1200; margin:0; padding:0; border:none; border-radius:0; background:rgba(var(--th-deep-rgb),.72); display:flex; align-items:flex-end; justify-content:center; }
+        #studentDetail.hidden { display:none !important; }
+        .student-detail-sheet { width:100%; max-width:760px; max-height:100dvh; height:100dvh; display:flex; flex-direction:column; background:linear-gradient(160deg, var(--th-card2), var(--th-card)); color:var(--th-text); border:1px solid rgba(var(--th-light-rgb),.35); box-shadow:0 -12px 44px rgba(0,0,0,.45); overflow:hidden; }
+        @media (min-width:768px) { #studentDetail.student-detail-overlay { align-items:center; padding:1.2rem; } .student-detail-sheet { height:auto; max-height:92dvh; border-radius:1.1rem; } }
+        .student-detail-head { flex:0 0 auto; display:flex; align-items:center; gap:.6rem; padding:.8rem 1rem; border-bottom:1px solid rgba(var(--th-light-rgb),.28); background:rgba(var(--th-accent-rgb),.14); }
+        .student-detail-title { flex:1 1 auto; min-width:0; font-size:1.05rem; font-weight:800; color:var(--th-text-strong); line-height:1.35; word-break:break-word; }
+        .student-detail-x { flex:0 0 auto; width:2.2rem; height:2.2rem; border-radius:50%; border:1.5px solid rgba(var(--th-light-rgb),.55); background:transparent; color:var(--th-soft); font-size:1rem; font-weight:800; cursor:pointer; }
+        .student-detail-body { flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:.8rem 1rem 1rem; }
+        .student-detail-sec { margin-top:.9rem; }
+        .student-detail-sec:first-child { margin-top:0; }
+        .student-detail-sec-title { font-size:.92rem; font-weight:800; color:var(--th-soft); border-bottom:1px solid rgba(var(--th-light-rgb),.30); padding-bottom:.3rem; margin-bottom:.6rem; }
+        .student-detail-grid { display:grid; grid-template-columns:1fr; gap:.65rem .8rem; }
+        @media (min-width:640px) { .student-detail-grid { grid-template-columns:1fr 1fr; } }
+        .student-detail-field label { display:block; font-size:.8rem; font-weight:700; color:var(--th-muted); margin-bottom:.25rem; line-height:1.4; }
+        .student-detail-field input { width:100%; box-sizing:border-box; border:1.5px solid rgba(var(--th-light-rgb),.45); border-radius:.65rem; padding:.5rem .7rem; background:var(--th-input); color:var(--th-text); font-size:.95rem !important; line-height:1.45; }
+        .student-detail-field input:focus { outline:2px solid rgba(var(--th-light-rgb),.65); outline-offset:1px; border-color:var(--th-light); }
+        .student-detail-value { width:100%; box-sizing:border-box; border:1.5px solid rgba(var(--th-light-rgb),.30); border-radius:.65rem; padding:.5rem .7rem; background:rgba(var(--th-accent-rgb),.10); color:var(--th-text-strong); font-weight:600; font-size:.95rem; line-height:1.45; word-break:break-word; }
+        .student-detail-foot { flex:0 0 auto; position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:.55rem; padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom,0px)); border-top:1px solid rgba(var(--th-light-rgb),.28); background:var(--th-card); }
+        .student-detail-btn { flex:1 1 auto; min-height:2.6rem; padding:.5rem .9rem; border-radius:.7rem; font-weight:800; font-size:.9rem; cursor:pointer; line-height:1.4; }
+        .student-detail-save { background:var(--th-accent); border:1.5px solid var(--th-accent); color:#fff; }
+        .student-detail-save:hover { background:var(--th-accent-dark); }
+        .student-detail-del { background:rgba(220,38,38,.16); border:1.5px solid rgba(248,113,113,.6); color:var(--th-danger-text); }
+        .student-detail-close { background:transparent; border:1.5px solid rgba(var(--th-light-rgb),.55); color:var(--th-soft); }
         @media (max-width:480px) {
             .student-avatar { width:40px; height:40px; flex-basis:40px; font-size:1.05rem; }
             .student-card-name { font-size:.98rem; }
@@ -1146,7 +1171,7 @@
                         </div>
                         <div id="studentClassChips" class="student-chips"></div>
                         <div id="studentList" class="text-sm">তালিকা লোড হচ্ছে...</div>
-                        <div id="studentDetail" class="hidden mt-6 border border-emerald-200 bg-emerald-50 rounded-2xl p-5"></div>
+                        <div id="studentDetail" class="hidden"></div>
                     </div>
                 </div>
 
@@ -2816,58 +2841,118 @@
             if (typeof applyViewOnly === 'function') applyViewOnly();
         }
 
+        // এডিট বক্সের ঘর সাজানো সিরিয়ালে (key হুবহু আগের মতোই থাকে, শুধু দেখানোর ক্রম বদলায়)
+        const STUDENT_DETAIL_SECTIONS = [
+            { title: 'শিক্ষার্থীর তথ্য', keys: ['নাম','শিক্ষার্থীর নাম','name','studentName','fullName','জন্ম তারিখ','পিতার নাম','মাতার নাম','বিভাগ','বিভাগ (নিজে লেখা)','ভর্তি ইচ্ছুক শ্রেণি','শ্রেণির নাম','শ্রেণি / জামাত','জামাত','className','class','jamat','রোল','রোল নম্বর','রোল / রেজিস্ট্রেশন নম্বর','roll','rollNo','শিক্ষাবর্ষ','ফরম নং','নতুন','পুরাতন','ভর্তির তারিখ'] },
+            { title: 'অভিভাবকের তথ্য', keys: ['অভিভাবকের নাম','সম্পর্ক','মোবাইল নম্বর','অভিভাবকের মোবাইল','অভিভাবকের মোবাইল নম্বর','mobile','phone','guardianMobile'] },
+            { title: 'ঠিকানা', keys: ['স্থায়ী ঠিকানা - গ্রাম','স্থায়ী ঠিকানা - ডাকঘর','স্থায়ী ঠিকানা - উপজেলা','স্থায়ী ঠিকানা - জেলা','বর্তমান ঠিকানা - গ্রাম','বর্তমান ঠিকানা - ডাকঘর','বর্তমান ঠিকানা - উপজেলা','বর্তমান ঠিকানা - জেলা','ঠিকানা','গ্রাম','ডাকঘর','উপজেলা','জেলা'] },
+            { title: 'আগের পড়াশোনা ও অন্যান্য', keys: ['সাবেক প্রতিষ্ঠানের নাম (যদি থাকে)','ভর্তি পরীক্ষার ফলাফল','ভর্তি পরীক্ষা / মূল্যায়নের ফলাফল','ফলাফল','শিক্ষাপরিচালকের মতামত','মতামত লিখুন...','মতামত'] }
+        ];
+        function studentDetailOrderedKeys(fields) {
+            const all = Object.keys(fields).filter(function (k) { return k !== 'createdAt'; });
+            const used = {};
+            const sections = STUDENT_DETAIL_SECTIONS.map(function (sec) {
+                const keys = sec.keys.filter(function (k) { return all.indexOf(k) !== -1 && !used[k]; });
+                keys.forEach(function (k) { used[k] = true; });
+                return { title: sec.title, keys: keys };
+            });
+            const rest = all.filter(function (k) { return !used[k]; });
+            if (rest.length) sections[sections.length - 1].keys = sections[sections.length - 1].keys.concat(rest);
+            return sections.filter(function (sec) { return sec.keys.length; });
+        }
+        let studentDetailPrevOverflow = '';
+        function closeStudentDetail() {
+            const box = document.getElementById('studentDetail');
+            if (box) { box.classList.add('hidden'); box.classList.remove('student-detail-overlay'); }
+            document.body.style.overflow = studentDetailPrevOverflow;
+        }
         function showStudentDetail(id) {
             const s = allStudents.find(function (x) { return x.id === id; });
             const box = document.getElementById('studentDetail');
             if (!s || !box) return;
+            if (box.parentNode !== document.body) document.body.appendChild(box);
             box.innerHTML = '';
-            box.classList.remove('hidden');
-            const title = document.createElement('h4');
-            title.className = 'text-base font-bold text-gray-800 mb-4';
+            box.className = 'student-detail-overlay';
+            const sheet = document.createElement('div');
+            sheet.className = 'student-detail-sheet';
+            const head = document.createElement('div');
+            head.className = 'student-detail-head';
+            const title = document.createElement('div');
+            title.className = 'student-detail-title';
             title.textContent = studentName(s.fields) + ' — বিস্তারিত তথ্য';
-            box.appendChild(title);
-            Object.keys(s.fields).forEach(function (key) {
-                if (key === 'createdAt') return;
-                const wrap = document.createElement('div');
-                wrap.className = 'mb-3';
-                const label = document.createElement('label');
-                label.className = 'block text-xs font-semibold text-gray-600 mb-1';
-                label.textContent = key;
-                wrap.appendChild(label);
-                if (isAdmin()) {
-                    const input = document.createElement('input');
-                    input.type = 'text';
-                    input.className = 'w-full border rounded-lg px-3 py-2 bg-white focus:outline-emerald-600 detail-field';
-                    input.dataset.key = key;
-                    input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
-                    wrap.appendChild(input);
-                } else {
-                    const val = document.createElement('div');
-                    val.className = 'w-full px-1 py-1 font-semibold text-gray-800';
-                    val.textContent = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || '—'));
-                    wrap.appendChild(val);
-                }
-                box.appendChild(wrap);
+            const xBtn = document.createElement('button');
+            xBtn.type = 'button';
+            xBtn.className = 'student-detail-x';
+            xBtn.textContent = '✕';
+            xBtn.setAttribute('aria-label', 'বন্ধ করুন');
+            xBtn.onclick = function () { closeStudentDetail(); };
+            head.appendChild(title);
+            head.appendChild(xBtn);
+            sheet.appendChild(head);
+            const body = document.createElement('div');
+            body.className = 'student-detail-body';
+            studentDetailOrderedKeys(s.fields).forEach(function (sec) {
+                const secEl = document.createElement('div');
+                secEl.className = 'student-detail-sec';
+                const secTitle = document.createElement('div');
+                secTitle.className = 'student-detail-sec-title';
+                secTitle.textContent = sec.title;
+                secEl.appendChild(secTitle);
+                const grid = document.createElement('div');
+                grid.className = 'student-detail-grid';
+                sec.keys.forEach(function (key) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'student-detail-field';
+                    const label = document.createElement('label');
+                    label.textContent = key;
+                    wrap.appendChild(label);
+                    if (isAdmin()) {
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.className = 'detail-field';
+                        input.dataset.key = key;
+                        input.value = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || ''));
+                        wrap.appendChild(input);
+                    } else {
+                        const val = document.createElement('div');
+                        val.className = 'student-detail-value';
+                        val.textContent = s.fields[key] === true ? 'হ্যাঁ' : (s.fields[key] === false ? 'না' : (s.fields[key] || '—'));
+                        wrap.appendChild(val);
+                    }
+                    grid.appendChild(wrap);
+                });
+                secEl.appendChild(grid);
+                body.appendChild(secEl);
             });
+            sheet.appendChild(body);
             const actions = document.createElement('div');
-            actions.className = 'flex gap-3 mt-5';
-            const saveBtn = document.createElement('button');
-            saveBtn.className = 'bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 rounded-xl font-bold shadow transition';
-            saveBtn.textContent = 'পরিবর্তন সংরক্ষণ করুন';
-            saveBtn.onclick = function () { saveStudentDetail(id); };
-            const delBtn = document.createElement('button');
-            delBtn.className = 'bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl font-bold shadow transition';
-            delBtn.textContent = 'মুছে ফেলুন';
-            delBtn.onclick = function () { deleteStudent(id); };
+            actions.className = 'student-detail-foot';
+            if (isAdmin()) {
+                const saveBtn = document.createElement('button');
+                saveBtn.type = 'button';
+                saveBtn.className = 'student-detail-btn student-detail-save';
+                saveBtn.textContent = 'পরিবর্তন সংরক্ষণ করুন';
+                saveBtn.onclick = function () { saveStudentDetail(id); };
+                actions.appendChild(saveBtn);
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'student-detail-btn student-detail-del';
+                delBtn.textContent = 'মুছে ফেলুন';
+                delBtn.onclick = function () { deleteStudent(id); };
+                actions.appendChild(delBtn);
+            }
             const closeBtn = document.createElement('button');
-            closeBtn.className = 'bg-white border border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl font-bold transition';
+            closeBtn.type = 'button';
+            closeBtn.className = 'student-detail-btn student-detail-close';
             closeBtn.textContent = 'বন্ধ করুন';
-            closeBtn.onclick = function () { box.classList.add('hidden'); };
-            if (isAdmin()) actions.appendChild(saveBtn);
-            if (isAdmin()) actions.appendChild(delBtn);
+            closeBtn.onclick = function () { closeStudentDetail(); };
             actions.appendChild(closeBtn);
-            box.appendChild(actions);
-            box.scrollIntoView({ behavior: 'smooth' });
+            sheet.appendChild(actions);
+            box.appendChild(sheet);
+            box.onclick = function (ev) { if (ev.target === box) closeStudentDetail(); };
+            studentDetailPrevOverflow = document.body.style.overflow || '';
+            document.body.style.overflow = 'hidden';
+            body.scrollTop = 0;
         }
 
         async function saveStudentDetail(id) {
@@ -2875,8 +2960,13 @@
             const s = allStudents.find(function (x) { return x.id === id; });
             if (!s) return;
             const updated = {};
+            if (Object.prototype.hasOwnProperty.call(s.fields, 'createdAt')) updated.createdAt = s.fields.createdAt;
             document.querySelectorAll('#studentDetail .detail-field').forEach(function (input) {
-                updated[input.dataset.key] = input.value;
+                const key = input.dataset.key;
+                const orig = s.fields[key];
+                if (orig === true && input.value === 'হ্যাঁ') updated[key] = true;
+                else if (orig === false && input.value === 'না') updated[key] = false;
+                else updated[key] = input.value;
             });
             try {
                 if (s.hasFields) {
@@ -2885,7 +2975,7 @@
                     await db.collection('students').doc(id).update(updated);
                 }
                 alert('তথ্য সংরক্ষণ করা হয়েছে।');
-                document.getElementById('studentDetail').classList.add('hidden');
+                closeStudentDetail();
                 loadStudents();
             } catch (err) {
                 console.error(err);
@@ -2900,7 +2990,7 @@
             try {
                 await db.collection('students').doc(id).delete();
                 alert('মুছে ফেলা হয়েছে।');
-                document.getElementById('studentDetail').classList.add('hidden');
+                closeStudentDetail();
                 loadStudents().then(updateDashboardStats);
                 loadFees();
                 loadNotices();

@@ -4595,15 +4595,17 @@
                 divider.appendChild(document.createElement('span'));
                 card.appendChild(divider);
 
-                const infoItems = [];
-                if (mobile) infoItems.push(['মোবাইল নং:', mobile, true]);
-                if (village) infoItems.push(['গ্রাম/পাড়া:', village, false]);
-                if (post) infoItems.push(['ডাকঘর:', post, false]);
-                if (thana) infoItems.push(['উপজেলা/থানা:', thana, false]);
-                if (district) infoItems.push(['জেলা:', district, false]);
-                if (role) infoItems.push(['পদবি:', role, false]);
+                // ছয়টা ঘরই সবসময় দেখাবে; তথ্য না থাকলে ঘরে ডট ডট (...) থাকবে (জামিলের নির্দেশ)
+                const infoItems = [
+                    ['মোবাইল নং:', mobile || '...', !!mobile],
+                    ['গ্রাম/পাড়া:', village || '...', false],
+                    ['ডাকঘর:', post || '...', false],
+                    ['উপজেলা/থানা:', thana || '...', false],
+                    ['জেলা:', district || '...', false],
+                    ['পদবি:', role || '...', false]
+                ];
                 if (oldAddr) infoItems.push(['ঠিকানা:', oldAddr, false, true]);
-                if (infoItems.length) {
+                {
                     const grid = document.createElement('div');
                     grid.className = 'teacher-info-grid';
                     infoItems.forEach(function (item) {

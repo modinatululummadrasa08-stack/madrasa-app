@@ -488,7 +488,7 @@
         @media (min-width:768px) { #studentList { grid-template-columns:repeat(2,1fr); } }
         @media (min-width:1400px) { #studentList { grid-template-columns:repeat(3,1fr); } }
         #studentList > * { contain-intrinsic-size:auto 160px; }
-        .student-card { position:relative; overflow:hidden; background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.30); border-radius:1rem; padding:.75rem .8rem .7rem 1rem; cursor:pointer; box-shadow:0 10px 28px rgba(0,0,0,.28); transition:border-color .18s ease, transform .18s ease; text-align:left; }
+        .student-card { position:relative; overflow:hidden; background:linear-gradient(160deg, var(--th-card2), var(--th-card)); border:1px solid rgba(var(--th-light-rgb),.30); border-radius:1rem; padding:.75rem .8rem .7rem 1rem; box-shadow:0 10px 28px rgba(0,0,0,.28); transition:border-color .18s ease; text-align:left; }
         :root[data-theme="light"] .student-card { box-shadow:0 6px 20px rgba(76,29,149,.12); }
         .student-card:hover { border-color:rgba(var(--th-light-rgb),.65); transform:translateY(-2px); }
         .student-card::before { content:""; position:absolute; left:0; top:12%; bottom:12%; width:6px; border-radius:0 6px 6px 0; background:#9ca3af; }
@@ -506,7 +506,7 @@
         .student-detail-open-btn { display:inline-block; margin-top:.3rem; padding:.18rem .7rem; border-radius:999px; border:1.5px solid rgba(var(--th-light-rgb),.65); background:rgba(var(--th-accent-rgb),.16); color:var(--th-soft); font-size:.78rem; font-weight:700; line-height:1.45; cursor:pointer; transition:background .18s ease; }
         .student-detail-open-btn:hover { background:rgba(var(--th-accent-rgb),.38); }
         .student-card-sub { margin-top:.3rem; font-size:.88rem; color:var(--th-text2); line-height:1.4; word-break:break-word; }
-        .student-card-sub .sub-sep { color:var(--th-muted); margin:0 .35rem; }
+        .student-card-sub .sub-sep { color:var(--th-muted); margin:0 .7rem; }
         .student-card-actions { display:flex; gap:.35rem; flex:0 0 auto; }
         .student-card-action { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; font-size:.78rem; font-weight:700; padding:.3rem .55rem; min-height:2rem; border-radius:.55rem; cursor:pointer; transition:background .18s ease, opacity .18s ease; line-height:1.4; }
         .student-edit-btn { background:rgba(var(--th-accent-rgb),.20); color:var(--th-soft); border:1.5px solid rgba(var(--th-light-rgb),.55); }
@@ -3512,7 +3512,7 @@
                 const subEl = document.createElement('div');
                 subEl.className = 'student-card-sub';
                 const subParts = [];
-                if (division && cls) subParts.push('বিভাগ: ' + division + ' | জামাত: ' + cls);
+                if (division && cls) { subParts.push('বিভাগ: ' + division); subParts.push('জামাত: ' + cls); }
                 else if (cls) subParts.push('জামাত: ' + cls);
                 else if (division) subParts.push('বিভাগ: ' + division);
                 if (roll) subParts.push('রোল ' + toBn(roll));

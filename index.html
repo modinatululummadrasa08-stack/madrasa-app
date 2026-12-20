@@ -1325,7 +1325,19 @@
                                     <div class="student-panel-count" id="teacherTotalCount">মোট শিক্ষকের সংখ্যা লোড হচ্ছে...</div>
                                 </div>
                                 <div class="student-head-actions">
+                                    <button type="button" id="teacherImportBtn" class="student-import-btn hidden" onclick="toggleTeacherImport()" title="শিক্ষকের তালিকা বসান">Import</button>
                                     <button type="button" class="student-add-btn" id="teacherAddBtn" onclick="goTeacherAdd()">+ শিক্ষক যোগ করুন</button>
+                                </div>
+                            </div>
+                            <div id="teacherImportBox" class="student-import-box hidden">
+                                <div class="student-import-title">শিক্ষকের তালিকা বসান (Import)</div>
+                                <div class="student-import-note">JSON ফাইল বেছে নিন। আগে যাচাই করে দেখানো হবে কতজন বসবে আর কতজন আগের তালিকায় থাকায় বাদ যাবে। আপনি নিশ্চিত করলেই বসানো শুরু হবে।</div>
+                                <input type="file" id="teacherImportFile" class="student-import-file" accept=".json,application/json" onchange="teacherImportFileChosen(this)">
+                                <div id="teacherImportStatus" class="student-import-status"></div>
+                                <div id="teacherImportProgress" class="student-import-progress hidden"><div id="teacherImportBar" class="student-import-bar"></div></div>
+                                <div class="student-import-actions">
+                                    <button type="button" id="teacherImportConfirm" class="student-import-confirm hidden" onclick="confirmTeacherImport()">হ্যাঁ, বসিয়ে দিন</button>
+                                    <button type="button" id="teacherImportCancel" class="student-import-cancel hidden" onclick="cancelTeacherImport()">বাতিল</button>
                                 </div>
                             </div>
                             <div class="student-search-wrap">
@@ -2411,6 +2423,7 @@
         }
         function applyViewOnly() {
             if (typeof updateStudentImportVisibility === 'function') updateStudentImportVisibility();
+            if (typeof updateTeacherImportVisibility === 'function') updateTeacherImportVisibility();
             const viewOnly = !!auth.currentUser && !isAdmin();
             document.body.classList.toggle('view-only', viewOnly);
             const root = document.getElementById('appRoot');
@@ -3437,6 +3450,211 @@
             }
         }
 
+        // ---------- শিক্ষক Import (শুধু অ্যাডমিন): JSON ফাইল থেকে batch-এ বসানো ----------
+        // ডবল রোধ: ধরন+নাম+পিতার নাম মিল থাকলে বাদ, আর doc id নির্দিষ্ট
+        // (ওই মিল থেকে তৈরি), তাই ব্যর্থ হয়ে আবার চেষ্টা করলেও ডবল হবে না।
+        // নাম-ঠিকানা কোডে নয়, শুধু বেছে নেওয়া ফাইল থেকে ডাটাবেসে যায়।
+        let teacherImportState = null;
+        function updateTeacherImportVisibility() {
+            const btn = document.getElementById('teacherImportBtn');
+            const box = document.getElementById('teacherImportBox');
+            if (!btn || !box) return;
+            if (!isAdmin()) { btn.classList.add('hidden'); box.classList.add('hidden'); return; }
+            btn.classList.remove('hidden');
+        }
+        function toggleTeacherImport() {
+            if (!isAdmin()) { alert('শিক্ষকের তালিকা বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const box = document.getElementById('teacherImportBox');
+            if (box) box.classList.toggle('hidden');
+        }
+        function teacherImportKey(fields) {
+            const type = fields['ধরন'] === 'স্টাফ' ? 'স্টাফ' : 'শিক্ষক';
+            const name = normName(fields['শিক্ষকের নাম'] || fields['স্টাফের নাম'] || fields['নাম'] || fields.name || '');
+            const father = normName(fields['পিতার নাম'] || '').replace(/^জনাব\s+/, '');
+            return type + '|' + name + '|' + father;
+        }
+        function teacherImportDocId(key) {
+            let h1 = 5381, h2 = 52711;
+            for (let i = 0; i < key.length; i++) {
+                const c = key.charCodeAt(i);
+                h1 = ((h1 * 33) ^ c) >>> 0;
+                h2 = ((h2 * 31) + c) >>> 0;
+            }
+            return 'timp_' + h1.toString(36) + '_' + h2.toString(36) + '_' + key.length.toString(36);
+        }
+        function teacherImportCleanFields(item) {
+            const src = (item && typeof item === 'object' && item.fields && typeof item.fields === 'object') ? item.fields : item;
+            if (!src || typeof src !== 'object') return null;
+            const type = src['ধরন'] === 'স্টাফ' ? 'স্টাফ' : 'শিক্ষক';
+            const name = String(src['শিক্ষকের নাম'] || src['স্টাফের নাম'] || src['নাম'] || src.name || '').trim();
+            if (!name) return null;
+            const out = { 'ধরন': type };
+            out[type + 'ের নাম'] = name;
+            ['ক্রমিক নং', 'পদবি', 'পিতার নাম', 'মোবাইল নং', 'গ্রাম/পাড়া', 'ডাকঘর', 'উপজেলা/থানা', 'জেলা'].forEach(function (k) {
+                out[k] = src[k] === undefined || src[k] === null ? '' : String(src[k]).trim();
+            });
+            return out;
+        }
+        function teacherImportSetStatus(text) {
+            const el = document.getElementById('teacherImportStatus');
+            if (el) el.textContent = text || '';
+        }
+        function teacherImportSetProgress(done, total) {
+            const wrap = document.getElementById('teacherImportProgress');
+            const bar = document.getElementById('teacherImportBar');
+            if (!wrap || !bar) return;
+            if (!total) { wrap.classList.add('hidden'); bar.style.width = '0%'; return; }
+            wrap.classList.remove('hidden');
+            bar.style.width = Math.round((done / total) * 100) + '%';
+        }
+        function teacherImportSetButtons(showConfirm, confirmText, disabled) {
+            const confirmBtn = document.getElementById('teacherImportConfirm');
+            const cancelBtn = document.getElementById('teacherImportCancel');
+            const fileEl = document.getElementById('teacherImportFile');
+            if (confirmBtn) {
+                confirmBtn.classList.toggle('hidden', !showConfirm);
+                if (confirmText) confirmBtn.textContent = confirmText;
+                confirmBtn.disabled = !!disabled;
+            }
+            if (cancelBtn) {
+                cancelBtn.classList.toggle('hidden', !showConfirm);
+                cancelBtn.disabled = !!disabled;
+            }
+            if (fileEl) fileEl.disabled = !!disabled;
+        }
+        async function teacherImportExistingKeys() {
+            const snap = await db.collection('teachers').get();
+            const keys = {};
+            let count = 0;
+            snap.forEach(function (doc) {
+                count++;
+                keys[teacherImportKey(doc.data() || {})] = true;
+            });
+            return { keys: keys, count: count };
+        }
+        async function teacherImportFileChosen(input) {
+            if (!isAdmin()) { alert('শিক্ষকের তালিকা বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            teacherImportState = null;
+            teacherImportSetButtons(false, '', true);
+            teacherImportSetProgress(0, 0);
+            teacherImportSetStatus('ফাইল পড়া হচ্ছে, একটু অপেক্ষা করুন...');
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.teachers) ? parsed.teachers : null);
+                if (!list) throw new Error('ফাইলের ভিতরে শিক্ষকের তালিকা পাওয়া যায়নি।');
+                const existing = await teacherImportExistingKeys();
+                const seen = {};
+                const pending = [];
+                let skipped = 0, invalid = 0;
+                list.forEach(function (item) {
+                    const fields = teacherImportCleanFields(item);
+                    if (!fields) { invalid++; return; }
+                    const key = teacherImportKey(fields);
+                    if (existing.keys[key] || seen[key]) { skipped++; return; }
+                    seen[key] = true;
+                    pending.push({ key: key, fields: fields });
+                });
+                teacherImportState = { pending: pending, total: list.length, skipped: skipped, invalid: invalid, before: existing.count, inserted: 0, running: false };
+                let msg = 'ফাইলে মোট ' + toBn(list.length) + ' জন আছে।\n' +
+                    'অ্যাপে এখন আছে ' + toBn(existing.count) + ' জন শিক্ষক ও স্টাফ।\n' +
+                    'নতুন বসবে ' + toBn(pending.length) + ' জন।';
+                if (skipped) msg += '\nআগের তালিকায় থাকায় বাদ যাবে ' + toBn(skipped) + ' জন।';
+                if (invalid) msg += '\nনাম না থাকায় বাদ যাবে ' + toBn(invalid) + ' জন।';
+                if (pending.length) {
+                    msg += '\n\nবসাতে চাইলে নিচের বোতামে চাপ দিন।';
+                    teacherImportSetStatus(msg);
+                    teacherImportSetButtons(true, 'হ্যাঁ, ' + toBn(pending.length) + ' জন বসিয়ে দিন', false);
+                } else {
+                    msg += '\n\nবসানোর মতো নতুন কেউ নেই।';
+                    teacherImportSetStatus(msg);
+                    teacherImportSetButtons(false, '', false);
+                }
+            } catch (err) {
+                console.error(err);
+                teacherImportSetStatus('দুঃখিত, ফাইলটা পড়া যায়নি। ঠিক JSON ফাইল কিনা দেখে আবার চেষ্টা করুন।\n' + (err && err.message ? err.message : ''));
+                teacherImportSetButtons(false, '', false);
+            } finally {
+                if (input) input.value = '';
+            }
+        }
+        function cancelTeacherImport() {
+            if (teacherImportState && teacherImportState.running) return;
+            teacherImportState = null;
+            teacherImportSetStatus('');
+            teacherImportSetProgress(0, 0);
+            teacherImportSetButtons(false, '', false);
+        }
+        async function confirmTeacherImport() {
+            if (!isAdmin()) { alert('শিক্ষকের তালিকা বসানোর অনুমতি শুধু অ্যাডমিনের।'); return; }
+            const st = teacherImportState;
+            if (!st || st.running || !st.pending.length) return;
+            st.running = true;
+            teacherImportSetButtons(true, 'বসানো হচ্ছে...', true);
+            try {
+                const existing = await teacherImportExistingKeys();
+                st.before = existing.count - st.inserted;
+                const beforeFilter = st.pending.length;
+                st.pending = st.pending.filter(function (p) { return !existing.keys[p.key]; });
+                st.skipped += beforeFilter - st.pending.length;
+                const totalToInsert = st.pending.length;
+                let done = 0;
+                teacherImportSetProgress(0, totalToInsert);
+                const CHUNK = 200;
+                while (st.pending.length) {
+                    const chunk = st.pending.slice(0, CHUNK);
+                    let lastErr = null;
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        try {
+                            const batch = db.batch();
+                            chunk.forEach(function (p) {
+                                const docData = Object.assign({}, p.fields, {
+                                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                                });
+                                batch.set(db.collection('teachers').doc(teacherImportDocId(p.key)), docData);
+                            });
+                            await batch.commit();
+                            lastErr = null;
+                            break;
+                        } catch (err) {
+                            lastErr = err;
+                            if (attempt < 2) await new Promise(function (r) { setTimeout(r, 1200 * (attempt + 1)); });
+                        }
+                    }
+                    if (lastErr) throw lastErr;
+                    st.pending = st.pending.slice(chunk.length);
+                    st.inserted += chunk.length;
+                    done += chunk.length;
+                    teacherImportSetProgress(done, totalToInsert);
+                    teacherImportSetStatus('বসানো হচ্ছে... ' + toBn(done) + ' / ' + toBn(totalToInsert) + ' জন হয়ে গেছে। পেজ বন্ধ করবেন না।');
+                }
+                const after = await teacherImportExistingKeys();
+                teacherImportSetStatus(
+                    'হয়ে গেছে, আলহামদুলিল্লাহ।\n' +
+                    'আগে ছিল ' + toBn(st.before) + ' জন।\n' +
+                    'নতুন বসেছে ' + toBn(st.inserted) + ' জন।\n' +
+                    'বাদ গেছে ' + toBn(st.skipped + st.invalid) + ' জন।\n' +
+                    'এখন মোট ' + toBn(after.count) + ' জন শিক্ষক ও স্টাফ।'
+                );
+                teacherImportState = null;
+                teacherImportSetButtons(false, '', false);
+                await loadTeachers();
+                if (typeof updateDashboardStats === 'function') updateDashboardStats();
+            } catch (err) {
+                console.error(err);
+                st.running = false;
+                teacherImportSetStatus(
+                    'দুঃখিত, মাঝপথে থেমে গেছে। এখন পর্যন্ত বসেছে ' + toBn(st.inserted) + ' জন, বাকি আছে ' + toBn(st.pending.length) + ' জন।\n' +
+                    'ইন্টারনেট ঠিক আছে কিনা দেখে নিচের বোতামে আবার চেষ্টা করুন। যারা বসে গেছে তারা ডবল হবে না।\n' +
+                    (err && err.message ? err.message : '')
+                );
+                teacherImportSetButtons(true, 'বাকি ' + toBn(st.pending.length) + ' জন আবার চেষ্টা করুন', false);
+                loadTeachers();
+            }
+        }
+
         function studentFeeBadge(f) {
             const key = normName(studentName(f));
             if (studentDueByName[key] > 0) {
@@ -3926,6 +4144,11 @@
         function teacherRole(d) { return teacherField(d, ['পদবি', 'পদ', 'role']); }
         function teacherFather(d) { return teacherField(d, ['পিতার নাম', 'fatherName', 'father']); }
         function teacherSerial(d) { return teacherField(d, ['ক্রমিক নং', 'ক্রমিক', 'serial', 'serialNo']); }
+        function teacherSerialNum(d) {
+            const raw = teacherSerial(d).replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); });
+            const n = parseInt(raw, 10);
+            return isNaN(n) ? 999999 : n;
+        }
         function teacherVillage(d) { return teacherField(d, ['গ্রাম/পাড়া', 'গ্রাম', 'পাড়া', 'village']); }
         function teacherDistrict(d) { return teacherField(d, ['জেলা', 'district']); }
         function teacherSubject(d) { return teacherField(d, ['বিষয়', 'subject']); }
@@ -4068,7 +4291,12 @@
             if (!listEl) return;
             updateTeacherChooserCounts();
             const listType = window.__teacherListType || null;
-            const baseTeachers = listType ? allTeachers.filter(function (t) { return teacherType(t.data) === listType; }) : allTeachers;
+            const baseTeachers = (listType ? allTeachers.filter(function (t) { return teacherType(t.data) === listType; }) : allTeachers.slice())
+                .sort(function (a, b) {
+                    const sa = teacherSerialNum(a.data), sb = teacherSerialNum(b.data);
+                    if (sa !== sb) return sa - sb;
+                    return teacherName(a.data).localeCompare(teacherName(b.data), 'bn');
+                });
             const countEl = document.getElementById('teacherTotalCount');
             if (countEl) countEl.textContent = 'মোট ' + toBn(baseTeachers.length) + ' জন ' + (listType || 'শিক্ষক ও স্টাফ');
             const searchEl = document.getElementById('teacherSearch');

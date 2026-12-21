@@ -656,6 +656,16 @@
         .sdf-option-pdf { background:#065f46; border:1.5px solid #d4a017; color:#fff; }
         .sdf-option-share { background:var(--th-accent,#6d28d9); border:1.5px solid var(--th-accent,#6d28d9); color:#fff; }
         .sdf-option-cancel { background:transparent; border:1.5px solid rgba(128,140,160,.6); color:var(--th-soft,#44586c); }
+        .sdf-viewer-back { position:fixed; inset:0; background:rgba(5,10,20,.72); z-index:100001; display:flex; flex-direction:column; }
+        .sdf-viewer-head { display:flex; align-items:center; gap:.6rem; padding:.7rem .9rem; background:var(--th-card,#ffffff); color:var(--th-text,#1a2b3c); font-weight:800; line-height:1.45; }
+        .sdf-viewer-title { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .sdf-viewer-x { flex:0 0 auto; width:2.4rem; height:2.4rem; border-radius:50%; border:1.5px solid rgba(128,140,160,.6); background:transparent; color:var(--th-text,#1a2b3c); font-size:1.05rem; cursor:pointer; }
+        .sdf-viewer-scroll { flex:1 1 auto; overflow:auto; -webkit-overflow-scrolling:touch; padding:.7rem; box-sizing:border-box; }
+        .sdf-viewer-img { display:block; width:100%; max-width:52rem; margin:0 auto; background:#fff; border-radius:.4rem; box-shadow:0 6px 24px rgba(0,0,0,.4); }
+        .sdf-viewer-foot { background:var(--th-card,#ffffff); padding:.7rem .9rem calc(.8rem + env(safe-area-inset-bottom,0px)); box-sizing:border-box; }
+        .sdf-viewer-note { color:var(--th-soft,#44586c); font-size:.92rem; line-height:1.55; margin-bottom:.55rem; text-align:center; }
+        .sdf-viewer-btns { display:flex; flex-wrap:wrap; gap:.5rem; max-width:52rem; margin:0 auto; }
+        .sdf-viewer-btns .sdf-option-btn { flex:1 1 9rem; width:auto; margin-top:0; text-align:center; text-decoration:none; box-sizing:border-box; }
         @media (max-width:560px) {
             .sdf-paper { padding:16px 12px 12px; }
             .sdf-madrasa { font-size:1.22rem; }
@@ -4434,7 +4444,7 @@
             parts.forEach(function (b) { out.set(b, pos); pos += b.length; });
             return new Blob([out], { type: 'application/pdf' });
         }
-        async function sdfMakePdf() {
+        async function sdfMakeFormImage() {
             const paper = document.querySelector('#studentDetail .sdf-paper');
             if (!paper) throw new Error('form not found');
             if (document.fonts && document.fonts.load) {
@@ -4478,23 +4488,25 @@
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                 let jpegBlob = null;
                 try { jpegBlob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.92); }); } catch (e) {}
-                if (jpegBlob) return { bytes: new Uint8Array(await jpegBlob.arrayBuffer()), w: canvas.width, h: canvas.height };
                 const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+                if (jpegBlob) return { bytes: new Uint8Array(await jpegBlob.arrayBuffer()), w: canvas.width, h: canvas.height, dataUrl: dataUrl };
                 const bin = atob(dataUrl.split(',')[1]);
                 const bytes = new Uint8Array(bin.length);
                 for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                return { bytes: bytes, w: canvas.width, h: canvas.height };
+                return { bytes: bytes, w: canvas.width, h: canvas.height, dataUrl: dataUrl };
             }
             try {
-                const r = await renderToJpeg(svg);
-                return sdfJpegToPdf(r.bytes, r.w, r.h);
+                return await renderToJpeg(svg);
             } catch (e1) {
                 // ফন্টসহ ব্যর্থ হলে ফন্ট ছাড়া আবার চেষ্টা, নীরবে থামা নয়
                 const cssNoFont = sdfCollectCss().replace(/@font-face\s*\{[^}]*\}/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 const svg2 = svg.replace(/<style>[\s\S]*?<\/style>/, function () { return '<style>' + cssNoFont + '</style>'; });
-                const r2 = await renderToJpeg(svg2);
-                return sdfJpegToPdf(r2.bytes, r2.w, r2.h);
+                return await renderToJpeg(svg2);
             }
+        }
+        async function sdfMakePdf() {
+            const img = await sdfMakeFormImage();
+            return sdfJpegToPdf(img.bytes, img.w, img.h);
         }
         function sdfPdfFilename(s) {
             const name = (studentName(s.fields) || 'শিক্ষার্থী').replace(/[\\\/:*?"<>|]/g, '').trim() || 'শিক্ষার্থী';
@@ -4510,32 +4522,119 @@
             a.remove();
             setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
         }
+        function sdfIsWebView() {
+            const ua = navigator.userAgent || '';
+            return /; wv\)/.test(ua) || /AppsGeyser/i.test(ua);
+        }
+        async function sdfShareFile(blob, filename, img) {
+            if (!navigator.share || !navigator.canShare) return false;
+            const pdfFile = new File([blob], filename, { type: 'application/pdf' });
+            if (navigator.canShare({ files: [pdfFile] })) {
+                try { await navigator.share({ files: [pdfFile], title: filename }); return true; }
+                catch (err) { if (err && err.name === 'AbortError') return true; }
+            }
+            if (img && img.bytes) {
+                const jpgName = filename.replace(/\.pdf$/i, '.jpg');
+                const jpgFile = new File([img.bytes], jpgName, { type: 'image/jpeg' });
+                if (navigator.canShare({ files: [jpgFile] })) {
+                    try { await navigator.share({ files: [jpgFile], title: jpgName }); return true; }
+                    catch (err) { if (err && err.name === 'AbortError') return true; }
+                }
+            }
+            return false;
+        }
+        // বানানো অ্যাপে (AppsGeyser) ডাউনলোড অনুমতি না থাকলে PDF নামে না,
+        // তাই ফর্মটা অ্যাপের ভিতরেই ছবি আকারে খোলে। সেখান থেকে চেপে ধরে
+        // সেভ, পাঠান, PDF নামানো বা Chrome-এ খোলা যায়।
+        function sdfOpenViewer(s, img, blob, filename) {
+            const old = document.getElementById('sdfViewer');
+            if (old) old.remove();
+            const back = document.createElement('div');
+            back.id = 'sdfViewer';
+            back.className = 'sdf-viewer-back';
+            const head = document.createElement('div');
+            head.className = 'sdf-viewer-head';
+            const title = document.createElement('div');
+            title.className = 'sdf-viewer-title';
+            title.textContent = filename;
+            const x = document.createElement('button');
+            x.type = 'button';
+            x.className = 'sdf-viewer-x';
+            x.textContent = '✕';
+            x.setAttribute('aria-label', 'বন্ধ করুন');
+            x.onclick = function () { back.remove(); };
+            head.appendChild(title);
+            head.appendChild(x);
+            const scroll = document.createElement('div');
+            scroll.className = 'sdf-viewer-scroll';
+            const image = document.createElement('img');
+            image.className = 'sdf-viewer-img';
+            image.src = img.dataUrl;
+            image.alt = filename;
+            scroll.appendChild(image);
+            const foot = document.createElement('div');
+            foot.className = 'sdf-viewer-foot';
+            const note = document.createElement('div');
+            note.className = 'sdf-viewer-note';
+            note.textContent = 'ফর্মটা এখানে খুলেছে। ছবির উপর চেপে ধরে সেভ করতে পারেন, অথবা নিচের বোতাম ব্যবহার করুন।';
+            const btns = document.createElement('div');
+            btns.className = 'sdf-viewer-btns';
+            function vBtn(label, cls, fn) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'sdf-option-btn ' + cls;
+                b.textContent = label;
+                b.onclick = function () { fn(b); };
+                btns.appendChild(b);
+                return b;
+            }
+            vBtn('পাঠান', 'sdf-option-share', async function (b) {
+                b.disabled = true;
+                const ok = await sdfShareFile(blob, filename, img);
+                b.disabled = false;
+                if (!ok) showSavedToast('এই অ্যাপে সরাসরি পাঠানো যাচ্ছে না। ছবির উপর চেপে ধরে সেভ করে WhatsApp-এ পাঠিয়ে দিন, অথবা Chrome-এ খুলুন।');
+            });
+            vBtn('PDF নামান', 'sdf-option-pdf', function () {
+                sdfDownload(blob, filename);
+                showSavedToast('PDF নামানো শুরু হয়েছে। না নামলে ছবির উপর চেপে ধরে সেভ করুন।');
+            });
+            if (sdfIsWebView()) {
+                const a = document.createElement('a');
+                a.className = 'sdf-option-btn sdf-option-print';
+                a.textContent = 'Chrome-এ খুলুন';
+                a.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
+                btns.appendChild(a);
+            }
+            vBtn('বন্ধ করুন', 'sdf-option-cancel', function () { back.remove(); });
+            foot.appendChild(note);
+            foot.appendChild(btns);
+            back.appendChild(head);
+            back.appendChild(scroll);
+            back.appendChild(foot);
+            document.body.appendChild(back);
+        }
         async function sdfPdfAction(s, btn, mode) {
             const oldText = btn.textContent;
             btn.disabled = true;
             btn.textContent = 'তৈরি হচ্ছে...';
             try {
-                const blob = await sdfMakePdf();
+                const img = await sdfMakeFormImage();
+                const blob = sdfJpegToPdf(img.bytes, img.w, img.h);
                 const filename = sdfPdfFilename(s);
                 if (mode === 'share') {
-                    const file = new File([blob], filename, { type: 'application/pdf' });
-                    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-                        try {
-                            await navigator.share({ files: [file], title: filename });
-                        } catch (err) {
-                            if (!err || err.name !== 'AbortError') throw err;
-                        }
-                    } else {
-                        sdfDownload(blob, filename);
-                        showSavedToast('এই ফোনে সরাসরি পাঠানো যাচ্ছে না। PDF নামিয়ে দেওয়া হয়েছে, সেটা WhatsApp-এ পাঠিয়ে দিন।');
-                    }
+                    const ok = await sdfShareFile(blob, filename, img);
+                    if (!ok) sdfOpenViewer(s, img, blob, filename);
+                } else if (sdfIsWebView()) {
+                    // বানানো অ্যাপে ডাউনলোড অনুমতি ছাড়া PDF নামে না,
+                    // তাই ভিতরে খুলে দেওয়া হয়, মিথ্যা সফল বার্তা নয়।
+                    sdfOpenViewer(s, img, blob, filename);
                 } else {
                     sdfDownload(blob, filename);
-                    showSavedToast('PDF সেভ হয়েছে। ফোনের Download ফোল্ডারে দেখুন।');
+                    showSavedToast('PDF নামানো শুরু হয়েছে। ফোনের Download ফোল্ডারে দেখুন।');
                 }
             } catch (err) {
                 console.error(err);
-                showSavedToast('PDF তৈরি হয়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।');
+                showSavedToast('PDF তৈরি হয়নি। আবার চেষ্টা করুন, না হলে স্ক্রিনশট পাঠান।');
             } finally {
                 btn.disabled = false;
                 btn.textContent = oldText;

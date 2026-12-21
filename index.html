@@ -675,7 +675,7 @@
             .sdf-letter { font-size:.82rem; }
             .sdf-meta { font-size:.85rem; }
         }
-        @page { size:A4; margin:8mm; }
+        @page { size:A4; margin:7mm; }
         @media print {
             body.sdf-printing { background:#ffffff !important; }
             body.sdf-printing > *:not(#studentDetail) { display:none !important; }
@@ -683,15 +683,20 @@
             body.sdf-printing .student-detail-sheet { width:100% !important; max-width:none !important; height:auto !important; max-height:none !important; border:none !important; box-shadow:none !important; background:#ffffff !important; overflow:visible !important; border-radius:0 !important; }
             body.sdf-printing .student-detail-head, body.sdf-printing .student-detail-foot { display:none !important; }
             body.sdf-printing .student-detail-body { overflow:visible !important; padding:0 !important; }
-            body.sdf-printing .sdf-paper { padding:14px 14px 10px; }
-            body.sdf-printing .sdf-head { padding:10px 8px 9px; }
-            body.sdf-printing .sdf-logo { width:56px; height:56px; margin-bottom:4px; }
-            body.sdf-printing .sdf-madrasa { font-size:1.35rem; }
-            body.sdf-printing .sdf-table td { font-size:.8rem; padding:.26rem .45rem; line-height:1.45; }
-            body.sdf-printing .sdf-letter { font-size:.8rem; line-height:1.6; padding:.45rem .6rem; }
-            body.sdf-printing .sdf-sec { margin-top:7px; }
-            body.sdf-printing .sdf-sec-bar { font-size:.9rem; padding:.24rem .6rem; }
-            body.sdf-printing .sdf-meta { margin:8px 2px 5px; font-size:.88rem; }
+            /* পুরো ফর্ম এক পাতা A4-তে ধরবে: ছোট মাপ + zoom */
+            body.sdf-printing .sdf-paper { padding:10px 12px 8px; zoom:.75; }
+            body.sdf-printing .sdf-head { padding:7px 8px 6px; }
+            body.sdf-printing .sdf-logo { width:44px; height:44px; margin-bottom:2px; }
+            body.sdf-printing .sdf-madrasa { font-size:1.2rem; }
+            body.sdf-printing .sdf-addr { font-size:.82rem; }
+            body.sdf-printing .sdf-title { font-size:.95rem; padding:.18rem 1.1rem; }
+            body.sdf-printing .sdf-table td { font-size:.76rem; padding:.17rem .4rem; line-height:1.38; }
+            body.sdf-printing .sdf-letter { font-size:.76rem; line-height:1.5; padding:.35rem .55rem; }
+            body.sdf-printing .sdf-sec { margin-top:5px; }
+            body.sdf-printing .sdf-sec-bar { font-size:.85rem; padding:.16rem .55rem; }
+            body.sdf-printing .sdf-meta { margin:6px 2px 4px; font-size:.84rem; }
+            body.sdf-printing .sdf-foot { font-size:.78rem; margin-top:7px; }
+            body.sdf-printing .sdf-rule { margin:6px 0 4px; }
         }
         @media (max-width:480px) {
             .student-avatar { width:40px; height:40px; flex-basis:40px; font-size:1.05rem; }

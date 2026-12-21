@@ -610,6 +610,66 @@
         .student-detail-save:hover { background:var(--th-accent-dark); }
         .student-detail-del { background:rgba(220,38,38,.16); border:1.5px solid rgba(248,113,113,.6); color:var(--th-danger-text); }
         .student-detail-close { background:transparent; border:1.5px solid rgba(var(--th-light-rgb),.55); color:var(--th-soft); }
+
+        /* ===== শিক্ষার্থীর বিস্তারিত তথ্য: প্রিন্ট ফর্ম (জামিলের অনুমোদিত নকশা) ===== */
+        .sdf-paper { position:relative; background:#ffffff; color:#1a2b3c; border:3px solid #0a2a43; outline:1.5px solid #b8860b; outline-offset:-9px; padding:20px 18px 14px; box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        .sdf-corner { position:absolute; width:9px; height:9px; background:#fff; border:1.5px solid #b8860b; transform:rotate(45deg); z-index:2; }
+        .sdf-corner.tl { top:5px; left:5px; } .sdf-corner.tr { top:5px; right:5px; }
+        .sdf-corner.bl { bottom:5px; left:5px; } .sdf-corner.br { bottom:5px; right:5px; }
+        .sdf-head { background:#0a2a43; color:#fff; text-align:center; padding:16px 10px 14px; position:relative; overflow:hidden; }
+        .sdf-head::before, .sdf-head::after { content:"◇   ◇   ◇\A◇   ◇   ◇\A◇   ◇   ◇"; white-space:pre; position:absolute; top:14px; color:#d4a017; font-size:.72rem; line-height:1.9; letter-spacing:.2em; }
+        .sdf-head::before { left:16px; text-align:left; }
+        .sdf-head::after { right:16px; text-align:right; }
+        .sdf-logo { width:74px; height:74px; object-fit:contain; background:#fff; border-radius:50%; border:2.5px solid #d4a017; padding:5px; box-sizing:border-box; display:block; margin:0 auto 8px; }
+        .sdf-madrasa { font-size:1.55rem; font-weight:800; line-height:1.35; }
+        .sdf-addr { color:#c9d6e2; font-size:.92rem; margin-top:2px; }
+        .sdf-rule { display:flex; align-items:center; gap:10px; justify-content:center; margin:12px auto 10px; max-width:340px; }
+        .sdf-rule::before, .sdf-rule::after { content:""; flex:1; height:2px; background:#b8860b; }
+        .sdf-rule span { width:9px; height:9px; background:#b8860b; transform:rotate(45deg); flex:0 0 auto; }
+        .sdf-title { display:inline-block; background:#fdf6e0; color:#0a2a43; border:1.5px solid #b8860b; border-radius:999px; padding:.32rem 1.6rem; font-size:1.08rem; font-weight:800; line-height:1.5; }
+        .sdf-title-wrap { text-align:center; }
+        .sdf-meta { display:flex; flex-wrap:wrap; gap:.3rem 1rem; justify-content:space-between; font-weight:800; color:#0a2a43; font-size:.95rem; margin:12px 2px 8px; }
+        .sdf-sec { margin-top:10px; }
+        .sdf-sec-bar { background:#0a2a43; color:#fff; font-weight:800; font-size:.98rem; line-height:1.5; padding:.34rem .7rem; border-left:5px solid #d4a017; }
+        .sdf-sec-bar .sdf-num { color:#f2c94c; margin-right:.45rem; }
+        .sdf-letter { border:1px solid #cfdce8; border-top:none; padding:.6rem .75rem; font-size:.9rem; line-height:1.75; text-align:justify; }
+        .sdf-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+        .sdf-table td { border:1px solid #cfdce8; padding:.38rem .55rem; font-size:.88rem; line-height:1.55; vertical-align:top; word-break:break-word; }
+        .sdf-table td.sdf-label { background:#eef4fa; color:#0a2a43; font-weight:800; width:24%; }
+        .sdf-table td.sdf-value { width:26%; }
+        .sdf-table td.sdf-value-full { width:76%; }
+        .sdf-check { display:inline-block; margin-right:1.4rem; white-space:nowrap; }
+        .sdf-box { display:inline-block; width:1.02em; height:1.02em; line-height:1.02em; text-align:center; border:1.5px solid #0a2a43; border-radius:2px; margin-right:.4em; font-weight:900; color:#0a2a43; vertical-align:-.12em; background:#fff; }
+        .sdf-dots { letter-spacing:.14em; color:#5a7186; }
+        .sdf-foot { text-align:center; color:#5a7186; font-size:.85rem; margin-top:12px; }
+        .student-detail-print { background:#0a2a43; border:1.5px solid #d4a017; color:#fff; }
+        @media (max-width:560px) {
+            .sdf-paper { padding:16px 12px 12px; }
+            .sdf-madrasa { font-size:1.22rem; }
+            .sdf-logo { width:60px; height:60px; }
+            .sdf-head::before, .sdf-head::after { display:none; }
+            .sdf-table td { font-size:.78rem; padding:.32rem .4rem; }
+            .sdf-letter { font-size:.82rem; }
+            .sdf-meta { font-size:.85rem; }
+        }
+        @page { size:A4; margin:8mm; }
+        @media print {
+            body.sdf-printing { background:#ffffff !important; }
+            body.sdf-printing > *:not(#studentDetail) { display:none !important; }
+            body.sdf-printing #studentDetail.student-detail-overlay { position:static !important; display:block !important; background:#ffffff !important; padding:0 !important; }
+            body.sdf-printing .student-detail-sheet { width:100% !important; max-width:none !important; height:auto !important; max-height:none !important; border:none !important; box-shadow:none !important; background:#ffffff !important; overflow:visible !important; border-radius:0 !important; }
+            body.sdf-printing .student-detail-head, body.sdf-printing .student-detail-foot { display:none !important; }
+            body.sdf-printing .student-detail-body { overflow:visible !important; padding:0 !important; }
+            body.sdf-printing .sdf-paper { padding:14px 14px 10px; }
+            body.sdf-printing .sdf-head { padding:10px 8px 9px; }
+            body.sdf-printing .sdf-logo { width:56px; height:56px; margin-bottom:4px; }
+            body.sdf-printing .sdf-madrasa { font-size:1.35rem; }
+            body.sdf-printing .sdf-table td { font-size:.8rem; padding:.26rem .45rem; line-height:1.45; }
+            body.sdf-printing .sdf-letter { font-size:.8rem; line-height:1.6; padding:.45rem .6rem; }
+            body.sdf-printing .sdf-sec { margin-top:7px; }
+            body.sdf-printing .sdf-sec-bar { font-size:.9rem; padding:.24rem .6rem; }
+            body.sdf-printing .sdf-meta { margin:8px 2px 5px; font-size:.88rem; }
+        }
         @media (max-width:480px) {
             .student-avatar { width:40px; height:40px; flex-basis:40px; font-size:1.05rem; }
             .student-card-name { font-size:.98rem; }
@@ -4141,6 +4201,170 @@
             if (rest.length) sections[sections.length - 1].keys = sections[sections.length - 1].keys.concat(rest);
             return sections.filter(function (sec) { return sec.keys.length; });
         }
+
+        // ===== শিক্ষার্থীর বিস্তারিত তথ্য: প্রিন্ট ফর্ম (ভর্তি ফরমের সব ঘর, সেই সিরিয়ালে) =====
+        function sdfPick(f, keys) {
+            for (let i = 0; i < keys.length; i++) {
+                const v = f[keys[i]];
+                if (v !== undefined && v !== null && String(v).trim() !== '' && v !== false) return v;
+            }
+            return '';
+        }
+        function sdfText(v, opts) {
+            opts = opts || {};
+            if (v === true) return 'হ্যাঁ';
+            let t = normalizeHifzLabel(String(v === undefined || v === null ? '' : v).trim());
+            if (!t) return '...';
+            if (opts.date) { const fmt = formatStudentDate(t); if (fmt) return fmt; }
+            if (opts.bn) t = toBn(t);
+            return t;
+        }
+        function sdfCheck(label, checked) {
+            return '<span class="sdf-check"><span class="sdf-box">' + (checked ? '✓' : '') + '</span>' + label + '</span>';
+        }
+        function sdfIsKitabForm(s) {
+            const div = studentDivision(s);
+            if (div.indexOf('কিতাব') !== -1 || div.indexOf('শুবাজাত') !== -1) return true;
+            if (div.indexOf('হিফজ') !== -1 || div.indexOf('নূরানী') !== -1 || div.indexOf('নুরানী') !== -1) return false;
+            const cls = studentClass(s.fields);
+            return ['নাহুম','হাস্তুম','হাপ্তুম','শশুম','পণ্জুম','চাহারুম','সালে ইবতেদায়ী','মুতাফাররকা'].indexOf(cls) !== -1;
+        }
+        function buildStudentPrintForm(s) {
+            const f = s.fields || {};
+            const kitab = sdfIsKitabForm(s);
+            const division = studentDivision(s) || (kitab ? 'কিতাব' : 'হিফজ');
+            const usedKeys = {};
+            function val(keys, opts) {
+                keys.forEach(function (k) { usedKeys[k] = true; });
+                return sdfText(sdfPick(f, keys), opts);
+            }
+            function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+            function row(pairs) {
+                // pairs: [[label, valueHtml], ...] — একটা হলে পুরো প্রস্থ, দুটো হলে পাশাপাশি
+                if (pairs.length === 1) return '<tr><td class="sdf-label">' + pairs[0][0] + '</td><td class="sdf-value-full" colspan="3">' + pairs[0][1] + '</td></tr>';
+                return '<tr><td class="sdf-label">' + pairs[0][0] + '</td><td class="sdf-value">' + pairs[0][1] + '</td><td class="sdf-label">' + pairs[1][0] + '</td><td class="sdf-value">' + pairs[1][1] + '</td></tr>';
+            }
+            function sec(num, title, inner) {
+                return '<div class="sdf-sec"><div class="sdf-sec-bar"><span class="sdf-num">' + num + '</span>' + title + '</div>' + inner + '</div>';
+            }
+            function table(rows) { return '<table class="sdf-table">' + rows.join('') + '</table>'; }
+            const jamat = esc(val(['ভর্তি ইচ্ছুক শ্রেণি','ভর্তি ইচ্ছুক জামাত/বিভাগ','শ্রেণির নাম','শ্রেণি / জামাত','জামাত','className','class','jamat']));
+            const formNo = esc(val(['ফরম নং'], { bn: true }));
+            const isNew = f['নতুন'] === true || String(f['নতুন'] || '').trim() === 'হ্যাঁ';
+            const isOld = f['পুরাতন'] === true || String(f['পুরাতন'] || '').trim() === 'হ্যাঁ';
+            usedKeys['নতুন'] = true; usedKeys['পুরাতন'] = true;
+            const typeHtml = sdfCheck('নতুন', isNew) + sdfCheck('পুরাতন', isOld);
+            const year = esc(val(['শিক্ষাবর্ষ'], { bn: true }));
+            let html = '';
+            if (!kitab) {
+                html += sec('১', 'ভর্তির তথ্য', table([
+                    row([['ভর্তি ইচ্ছুক জামাত', jamat], ['রোল', esc(val(['রোল','রোল নম্বর','রোল / রেজিস্ট্রেশন নম্বর','roll','rollNo'], { bn: true }))]]),
+                    row([['ফরম নং', formNo], ['শিক্ষাবর্ষ', year]]),
+                    row([['ছাত্রের ধরন', typeHtml]])
+                ]));
+                html += sec('২', 'আবেদন', '<div class="sdf-letter">মাননীয়, হযরত মোহতামিম সাহেব, আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহ। জনাব, যথাবিহিত সম্মান পূর্বক নিবেদন এই যে, আমি ইলমে দ্বীন শিক্ষার উদ্দেশ্যে অত্র মাদ্রাসায় হাজির হয়েছি এবং আমি অত্র প্রতিষ্ঠানের সকল নিয়ম-কানুন মেনে নিয়ে ভর্তির আবেদন করছি। অতএব, হুজুর কৃপা বিতরণে আমাকে উক্ত শ্রেণীতে ভর্তির সুযোগদানে বাধিত করবেন।</div>');
+                html += sec('৩', 'শিক্ষার্থীর তথ্য', table([
+                    row([['নাম', esc(val(['নাম','ছাত্রের নাম','শিক্ষার্থীর নাম','name','studentName','fullName']))]]),
+                    row([['জন্ম তারিখ', esc(val(['জন্ম তারিখ'], { date: true }))], ['পিতার নাম', esc(val(['পিতার নাম']))]]),
+                    row([['মাতার নাম', esc(val(['মাতার নাম']))], ['', '']])
+                ]));
+                html += sec('৪', 'ঠিকানা', table([
+                    row([['স্থায়ী ঠিকানা — গ্রাম', esc(val(['স্থায়ী ঠিকানা - গ্রাম','স্থায়ী ঠিকানা - গ্রাম','গ্রাম']))], ['ডাকঘর', esc(val(['স্থায়ী ঠিকানা - ডাকঘর','স্থায়ী ঠিকানা - পোস্ট','ডাকঘর']))]]),
+                    row([['উপজেলা', esc(val(['স্থায়ী ঠিকানা - উপজেলা','স্থায়ী ঠিকানা - থানা','উপজেলা']))], ['জেলা', esc(val(['স্থায়ী ঠিকানা - জেলা','স্থায়ী ঠিকানা - জেলা','জেলা']))]]),
+                    row([['বর্তমান ঠিকানা — গ্রাম', esc(val(['বর্তমান ঠিকানা - গ্রাম','বর্তমান পূর্ণ ঠিকানা']))], ['ডাকঘর', esc(val(['বর্তমান ঠিকানা - ডাকঘর']))]]),
+                    row([['উপজেলা', esc(val(['বর্তমান ঠিকানা - উপজেলা']))], ['জেলা', esc(val(['বর্তমান ঠিকানা - জেলা']))]])
+                ]));
+                html += sec('৫', 'অভিভাবকের তথ্য', table([
+                    row([['অভিভাবকের নাম', esc(val(['অভিভাবকের নাম','অভিভাবকের নাম ও পূর্ণ ঠিকানা']))], ['সম্পর্ক', esc(val(['সম্পর্ক']))]]),
+                    row([['ঠিকানা', esc(val(['ঠিকানা']))]]),
+                    row([['অভিভাবকের মোবাইল নম্বর', esc(val(['মোবাইল নম্বর','মোবাইল','অভিভাবকের মোবাইল','অভিভাবকের মোবাইল নম্বর','mobile','phone','guardianMobile'], { bn: true }))]])
+                ]));
+                html += sec('৬', 'আগের পড়াশোনা', table([
+                    row([['সাবেক প্রতিষ্ঠানের নাম (যদি থাকে)', esc(val(['সাবেক প্রতিষ্ঠানের নাম (যদি থাকে)','পূর্ব প্রতিষ্ঠানের নাম ও ঠিকানা']))]])
+                ]));
+                html += sec('৭', 'অফিসিয়াল কার্যক্রম', table([
+                    row([['ভর্তি পরীক্ষা / মূল্যায়নের ফলাফল', esc(val(['ভর্তি পরীক্ষার ফলাফল','ভর্তি পরীক্ষা / মূল্যায়নের ফলাফল','ফলাফল']))], ['শিক্ষাপরিচালকের মতামত', esc(val(['শিক্ষাপরিচালকের মতামত','মতামত লিখুন...','মতামত']))]]),
+                    row([['পরীক্ষকের স্বাক্ষর', '<span class="sdf-dots">....................</span>'], ['মোহতামিম সাহেবের অনুমোদন', '<span class="sdf-dots">....................</span>']]),
+                    row([['আবেদনকারীর স্বাক্ষর', '<span class="sdf-dots">....................</span>'], ['তারিখ', '<span class="sdf-dots">....................</span>']]),
+                    row([['অভিভাবকের স্বাক্ষর', '<span class="sdf-dots">....................</span>'], ['তারিখ', '<span class="sdf-dots">....................</span>']])
+                ]));
+            } else {
+                const food = String(f['আহারের ব্যবস্থা'] || '') + ' ' + String(f['খোরাকী'] || '');
+                usedKeys['আহারের ব্যবস্থা'] = true; usedKeys['খোরাকী'] = true;
+                const khorakiNote = studentKhorakiText(f);
+                const foodHtml = sdfCheck('নিজ খোরাকী', /নিজ খোরাকী/.test(food)) + sdfCheck('যাকাত ফান্ড হতে', /যাকাত|ইমদাদি/.test(food)) +
+                    (khorakiNote && /টাকা|অনাবাসিক/.test(khorakiNote) ? '<span>(' + esc(khorakiNote.replace('খোরাকী: ', '')) + ')</span>' : '');
+                html += sec('১', 'ভর্তির তথ্য', table([
+                    row([['ভর্তি ইচ্ছুক জামাত', jamat], ['ফরম নং', formNo]]),
+                    row([['ছাত্রের ধরন', typeHtml]])
+                ]));
+                html += sec('২', 'আবেদন', '<div class="sdf-letter">মাননীয়, প্রধান পরিচালক সাহেব (দা:বা:), আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহ। মুহতারাম, বিনীত নিবেদন এই যে, আমি অত্র মাদ্রাসার যাবতীয় নিয়ম-কানুন ও শর্ত মেনে চলার অঙ্গীকার পূর্বক নিম্নের তথ্যানুসারে উক্ত জামাতে/বিভাগে ভর্তির আবেদন করছি। আশাকরি ভর্তির অনুমতি দানে বাধিত করবেন।</div>');
+                html += sec('৩', 'প্রয়োজনীয় তথ্যাবলী', table([
+                    row([['ছাত্রের নাম', esc(val(['ছাত্রের নাম','নাম','শিক্ষার্থীর নাম','name','studentName','fullName']))], ['পিতার নাম', esc(val(['পিতার নাম']))]]),
+                    row([['বয়স', esc(val(['বয়স'], { bn: true }))], ['অভিভাবকের মোবাইল', esc(val(['মোবাইল','মোবাইল নম্বর','অভিভাবকের মোবাইল','অভিভাবকের মোবাইল নম্বর','mobile','phone','guardianMobile'], { bn: true }))]]),
+                    row([['স্থায়ী ঠিকানা — গ্রাম', esc(val(['স্থায়ী ঠিকানা - গ্রাম','স্থায়ী ঠিকানা - গ্রাম','গ্রাম']))], ['পোস্ট', esc(val(['স্থায়ী ঠিকানা - পোস্ট','স্থায়ী ঠিকানা - ডাকঘর','ডাকঘর']))]]),
+                    row([['থানা', esc(val(['স্থায়ী ঠিকানা - থানা','স্থায়ী ঠিকানা - উপজেলা','উপজেলা']))], ['জেলা', esc(val(['স্থায়ী ঠিকানা - জেলা','স্থায়ী ঠিকানা - জেলা','জেলা']))]]),
+                    row([['বর্তমান পূর্ণ ঠিকানা', esc(val(['বর্তমান পূর্ণ ঠিকানা']))]]),
+                    row([['অভিভাবকের নাম ও পূর্ণ ঠিকানা', esc(val(['অভিভাবকের নাম ও পূর্ণ ঠিকানা','অভিভাবকের নাম']))]]),
+                    row([['পেশা ও সম্পর্ক', esc(val(['পেশা ও সম্পর্ক']))], ['পূর্ব প্রতিষ্ঠানের নাম ও ঠিকানা', esc(val(['পূর্ব প্রতিষ্ঠানের নাম ও ঠিকানা','সাবেক প্রতিষ্ঠানের নাম (যদি থাকে)']))]]),
+                    row([['আহারের ব্যবস্থা', foodHtml]]),
+                    row([['যাকাতের উপযোগী হওয়ার ক্ষেত্রে একজন গ্রহণযোগ্য সত্যায়নকারীর নাম', esc(val(['যাকাতের উপযোগী হওয়ার ক্ষেত্রে একজন গ্রহণযোগ্য সত্যায়নকারীর নাম']))]]),
+                    row([['মাদ্রাসা গ্রন্থাগার থেকে তলবকৃত কিতাবসমূহ', esc(val(['মাদ্রাসা গ্রন্থাগার থেকে তলবকৃত কিতাবসমূহ']))]]),
+                    row([['কিতাবের জন্য মাদ্রাসার অভ্যন্তরীণ জামিনের নাম', esc(val(['কিতাবের জন্য মাদ্রাসার অভ্যন্তরীণ জামিনের নাম']))]])
+                ]));
+                const appSign = sdfPick(f, ['আবেদনকারীর স্বাক্ষর']);
+                const grdSign = sdfPick(f, ['অভিভাবকের স্বাক্ষর']);
+                usedKeys['আবেদনকারীর স্বাক্ষর'] = true; usedKeys['অভিভাবকের স্বাক্ষর'] = true;
+                html += sec('৪', 'স্বাক্ষর', table([
+                    row([['আবেদনকারীর স্বাক্ষর', appSign ? esc(appSign) : '<span class="sdf-dots">....................</span>'], ['অভিভাবকের স্বাক্ষর', grdSign ? esc(grdSign) : '<span class="sdf-dots">....................</span>']])
+                ]));
+                const mohSign = sdfPick(f, ['মোহতামিম সাহেবের স্বাক্ষর']);
+                usedKeys['মোহতামিম সাহেবের স্বাক্ষর'] = true;
+                html += sec('৫', 'অফিসিয়াল ব্যবহারের জন্য', table([
+                    row([['পরীক্ষার ফলাফল', esc(val(['পরীক্ষার ফলাফল','ভর্তি পরীক্ষার ফলাফল','ফলাফল']))], ['ভর্তির অনুমতি', esc(val(['ভর্তির অনুমতি']))]]),
+                    row([['পরীক্ষকের মতামত', esc(val(['পরীক্ষকের মতামত']))], ['', '']]),
+                    row([['রেজিস্টারে অন্তর্ভুক্তি', esc(val(['রেজিস্টারে অন্তর্ভুক্তি']))], ['মোহতামিম সাহেবের স্বাক্ষর', mohSign ? esc(mohSign) : '<span class="sdf-dots">....................</span>']])
+                ]));
+            }
+            // ফরমের বাইরে থাকা অন্য তথ্য হারাবে না: শেষে আলাদা ভাগে উঠবে
+            const skipKeys = { 'createdAt': 1, 'বিভাগ': 1, 'ভর্তির তারিখ': 1 };
+            const restKeys = Object.keys(f).filter(function (k) {
+                return !usedKeys[k] && !skipKeys[k] && f[k] !== undefined && f[k] !== null && String(f[k]).trim() !== '' && f[k] !== false;
+            });
+            if (restKeys.length) {
+                const restRows = [];
+                for (let i = 0; i < restKeys.length; i += 2) {
+                    const a = restKeys[i], b = restKeys[i + 1];
+                    if (b) restRows.push(row([[esc(a), esc(sdfText(f[a]))], [esc(b), esc(sdfText(f[b]))]]));
+                    else restRows.push(row([[esc(a), esc(sdfText(f[a]))]]));
+                }
+                html += sec(kitab ? '৬' : '৮', 'অন্যান্য তথ্য', table(restRows));
+            }
+            const admDate = studentAdmissionDate(s);
+            const logoImg = document.querySelector('.splash-logo');
+            const logoHtml = logoImg && logoImg.src ? '<img class="sdf-logo" src="' + logoImg.src + '" alt="">' : '';
+            const paper = document.createElement('div');
+            paper.className = 'sdf-paper';
+            paper.innerHTML =
+                '<span class="sdf-corner tl"></span><span class="sdf-corner tr"></span><span class="sdf-corner bl"></span><span class="sdf-corner br"></span>' +
+                '<div class="sdf-head">' + logoHtml +
+                '<div class="sdf-madrasa">মদিনাতুল উলূম মাদ্রাসা বাঁশখালী</div>' +
+                '<div class="sdf-addr">হাজীগাঁও, পুকুরিয়া, বাঁশখালী, চট্টগ্রাম</div></div>' +
+                '<div class="sdf-rule"><span></span></div>' +
+                '<div class="sdf-title-wrap"><span class="sdf-title">শিক্ষার্থীর বিস্তারিত তথ্য</span></div>' +
+                '<div class="sdf-meta"><span>বিভাগ: ' + esc(division) + '</span>' +
+                (admDate ? '<span>ভর্তি: ' + esc(admDate) + '</span>' : '') +
+                '<span>শিক্ষাবর্ষ: ' + (year === '...' ? '...' : year) + '</span></div>' +
+                html +
+                '<div class="sdf-foot">মদিনাতুল উলূম মাদ্রাসা বাঁশখালী &nbsp;|&nbsp; হাজীগাঁও, পুকুরিয়া, বাঁশখালী, চট্টগ্রাম</div>';
+            return paper;
+        }
+        function printStudentDetailForm() {
+            document.body.classList.add('sdf-printing');
+            const cleanup = function () { document.body.classList.remove('sdf-printing'); window.removeEventListener('afterprint', cleanup); };
+            window.addEventListener('afterprint', cleanup);
+            setTimeout(function () { window.print(); setTimeout(cleanup, 600); }, 60);
+        }
         let studentDetailPrevOverflow = '';
         function closeStudentDetail(fromHistory) {
             if (!fromHistory) {
@@ -4177,7 +4401,8 @@
             sheet.appendChild(head);
             const body = document.createElement('div');
             body.className = 'student-detail-body';
-            studentDetailOrderedKeys(s.fields).forEach(function (sec) {
+            if (!editMode) body.appendChild(buildStudentPrintForm(s));
+            (editMode ? studentDetailOrderedKeys(s.fields) : []).forEach(function (sec) {
                 const secEl = document.createElement('div');
                 secEl.className = 'student-detail-sec';
                 const secTitle = document.createElement('div');
@@ -4251,6 +4476,14 @@
             sheet.appendChild(body);
             const actions = document.createElement('div');
             actions.className = 'student-detail-foot';
+            if (!editMode) {
+                const printBtn = document.createElement('button');
+                printBtn.type = 'button';
+                printBtn.className = 'student-detail-btn student-detail-print';
+                printBtn.textContent = 'প্রিন্ট করুন';
+                printBtn.onclick = function () { printStudentDetailForm(); };
+                actions.appendChild(printBtn);
+            }
             if (isAdmin() && !editMode) {
                 const editGoBtn = document.createElement('button');
                 editGoBtn.type = 'button';

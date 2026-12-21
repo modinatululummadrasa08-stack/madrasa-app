@@ -643,6 +643,10 @@
         .sdf-dots { letter-spacing:.14em; color:#5a7186; }
         .sdf-foot { text-align:center; color:#5a7186; font-size:.85rem; margin-top:12px; }
         .student-detail-print { background:#0a2a43; border:1.5px solid #d4a017; color:#fff; }
+        .student-detail-pdf { background:#065f46; border:1.5px solid #d4a017; color:#fff; }
+        .student-detail-share { background:var(--th-accent); border:1.5px solid var(--th-accent); color:#fff; }
+        .student-detail-foot .sdf-action { flex:1 1 0; min-width:0; padding:.5rem .25rem; font-size:.85rem; white-space:nowrap; }
+        .student-detail-foot .sdf-action:disabled { opacity:.6; cursor:wait; }
         @media (max-width:560px) {
             .sdf-paper { padding:16px 12px 12px; }
             .sdf-madrasa { font-size:1.22rem; }
@@ -2707,7 +2711,7 @@
                     onclick.indexOf('switchTab') !== -1 ||
                     onclick.indexOf('window.print') !== -1 ||
                     onclick.indexOf('logoutUser') !== -1 ||
-                    txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1;
+                    txt === 'বন্ধ করুন' || txt.indexOf('প্রিন্ট') !== -1 || txt.indexOf('PDF') !== -1 || txt === 'পাঠান' || el.classList.contains('sdf-action');
                 if (keep) {
                     if (el.closest('#themePicker') && el.disabled) { el.disabled = false; delete el.dataset.viewOnlyDisabled; }
                     return;
@@ -4367,6 +4371,154 @@
             window.addEventListener('afterprint', cleanup);
             setTimeout(function () { window.print(); setTimeout(cleanup, 600); }, 60);
         }
+
+        // ===== ফর্মের PDF: ব্রাউজারের সাজানো ফর্মটাই ছবি করে এক পাতার PDF =====
+        // লেখা PDF-এর ভিতরে নতুন করে বসানো হয় না, পর্দায় যেভাবে সাজানো আছে
+        // সেভাবেই ছবি হয়, তাই বাংলা লেখা ভাঙা বা উল্টো হওয়ার সুযোগ নেই।
+        function sdfCollectCss() {
+            let css = '';
+            for (let i = 0; i < document.styleSheets.length; i++) {
+                let rules;
+                try { rules = document.styleSheets[i].cssRules; } catch (e) { continue; }
+                if (!rules) continue;
+                for (let j = 0; j < rules.length; j++) {
+                    const r = rules[j];
+                    if (r.type === 5) {
+                        if (r.cssText.indexOf('SutonnyMJ') !== -1 && r.cssText.indexOf('data:') !== -1) css += r.cssText + '\n';
+                    } else if (r.type === 1 && r.selectorText && r.selectorText.indexOf('.sdf') !== -1) {
+                        css += r.cssText + '\n';
+                    }
+                }
+            }
+            css = css.replace(/([\d.]+)rem/g, function (m, n) { return (parseFloat(n) * 18) + 'px'; });
+            return css;
+        }
+        function sdfJpegToPdf(jpegBytes, imgW, imgH) {
+            const pageW = 595.28, pageH = 841.89, margin = 24;
+            const availW = pageW - margin * 2, availH = pageH - margin * 2;
+            const scale = Math.min(availW / imgW, availH / imgH);
+            const w = imgW * scale, h = imgH * scale;
+            const x = (pageW - w) / 2, y = pageH - margin - h;
+            const content = 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im1 Do Q';
+            const enc = new TextEncoder();
+            const parts = [], offsets = [];
+            let len = 0;
+            function push(bytes) { parts.push(bytes); len += bytes.length; }
+            function pushText(t) { push(enc.encode(t)); }
+            function obj(num, bodyFn) { offsets[num] = len; pushText(num + ' 0 obj\n'); bodyFn(); pushText('\nendobj\n'); }
+            pushText('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+            obj(1, function () { pushText('<< /Type /Catalog /Pages 2 0 R >>'); });
+            obj(2, function () { pushText('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'); });
+            obj(3, function () { pushText('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>'); });
+            obj(4, function () { pushText('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'); });
+            obj(5, function () {
+                pushText('<< /Type /XObject /Subtype /Image /Width ' + imgW + ' /Height ' + imgH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpegBytes.length + ' >>\nstream\n');
+                push(jpegBytes);
+                pushText('\nendstream');
+            });
+            const xrefPos = len;
+            let xref = 'xref\n0 6\n0000000000 65535 f \n';
+            for (let i = 1; i <= 5; i++) xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+            pushText(xref + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF');
+            const out = new Uint8Array(len);
+            let pos = 0;
+            parts.forEach(function (b) { out.set(b, pos); pos += b.length; });
+            return new Blob([out], { type: 'application/pdf' });
+        }
+        async function sdfMakePdf() {
+            const paper = document.querySelector('#studentDetail .sdf-paper');
+            if (!paper) throw new Error('form not found');
+            if (document.fonts && document.fonts.load) {
+                try { await document.fonts.load('16px SutonnyMJ'); await document.fonts.ready; } catch (e) {}
+            }
+            const W = 820;
+            const holder = document.createElement('div');
+            holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + W + 'px;background:#ffffff;';
+            const clone = paper.cloneNode(true);
+            clone.style.width = W + 'px';
+            clone.style.boxSizing = 'border-box';
+            holder.appendChild(clone);
+            document.body.appendChild(holder);
+            let H = Math.ceil(clone.getBoundingClientRect().height);
+            holder.remove();
+            if (!H || H < 100) H = 1160;
+            clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+            const css = sdfCollectCss().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const xhtml = new XMLSerializer().serializeToString(clone);
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
+                '<style>' + css + '</style>' +
+                '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
+                '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;background:#ffffff;font-family:\'SutonnyMJ\',\'Hind Siliguri\',\'Noto Sans Bengali\',sans-serif;">' +
+                xhtml + '</div></foreignObject></svg>';
+            const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+            try {
+                const img = await new Promise(function (resolve, reject) {
+                    const im = new Image();
+                    im.onload = function () { resolve(im); };
+                    im.onerror = function () { reject(new Error('image failed')); };
+                    im.src = svgUrl;
+                });
+                const scale = 1654 / W;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(W * scale);
+                canvas.height = Math.round(H * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const jpegBlob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.92); });
+                if (!jpegBlob) throw new Error('canvas failed');
+                const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+                return sdfJpegToPdf(jpegBytes, canvas.width, canvas.height);
+            } finally {
+                URL.revokeObjectURL(svgUrl);
+            }
+        }
+        function sdfPdfFilename(s) {
+            const name = (studentName(s.fields) || 'শিক্ষার্থী').replace(/[\\\/:*?"<>|]/g, '').trim() || 'শিক্ষার্থী';
+            return name + ' - বিস্তারিত তথ্য.pdf';
+        }
+        function sdfDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        }
+        async function sdfPdfAction(s, btn, mode) {
+            const oldText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'তৈরি হচ্ছে...';
+            try {
+                const blob = await sdfMakePdf();
+                const filename = sdfPdfFilename(s);
+                if (mode === 'share') {
+                    const file = new File([blob], filename, { type: 'application/pdf' });
+                    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({ files: [file], title: filename });
+                        } catch (err) {
+                            if (!err || err.name !== 'AbortError') throw err;
+                        }
+                    } else {
+                        sdfDownload(blob, filename);
+                        showSavedToast('এই ফোনে সরাসরি পাঠানো যাচ্ছে না। PDF নামিয়ে দেওয়া হয়েছে, সেটা WhatsApp-এ পাঠিয়ে দিন।');
+                    }
+                } else {
+                    sdfDownload(blob, filename);
+                    showSavedToast('PDF সেভ হয়েছে। ফোনের Download ফোল্ডারে দেখুন।');
+                }
+            } catch (err) {
+                console.error(err);
+                showSavedToast('PDF তৈরি হয়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = oldText;
+            }
+        }
         let studentDetailPrevOverflow = '';
         function closeStudentDetail(fromHistory) {
             if (!fromHistory) {
@@ -4481,10 +4633,22 @@
             if (!editMode) {
                 const printBtn = document.createElement('button');
                 printBtn.type = 'button';
-                printBtn.className = 'student-detail-btn student-detail-print';
+                printBtn.className = 'student-detail-btn student-detail-print sdf-action';
                 printBtn.textContent = 'প্রিন্ট করুন';
                 printBtn.onclick = function () { printStudentDetailForm(); };
                 actions.appendChild(printBtn);
+                const pdfBtn = document.createElement('button');
+                pdfBtn.type = 'button';
+                pdfBtn.className = 'student-detail-btn student-detail-pdf sdf-action';
+                pdfBtn.textContent = 'PDF সেভ করুন';
+                pdfBtn.onclick = function () { sdfPdfAction(s, pdfBtn, 'save'); };
+                actions.appendChild(pdfBtn);
+                const shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
+                shareBtn.className = 'student-detail-btn student-detail-share sdf-action';
+                shareBtn.textContent = 'পাঠান';
+                shareBtn.onclick = function () { sdfPdfAction(s, shareBtn, 'share'); };
+                actions.appendChild(shareBtn);
             }
             if (isAdmin() && !editMode) {
                 const editGoBtn = document.createElement('button');

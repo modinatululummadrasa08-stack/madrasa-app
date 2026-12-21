@@ -647,6 +647,15 @@
         .student-detail-share { background:var(--th-accent); border:1.5px solid var(--th-accent); color:#fff; }
         .student-detail-foot .sdf-action { flex:1 1 0; min-width:0; padding:.5rem .25rem; font-size:.85rem; white-space:nowrap; }
         .student-detail-foot .sdf-action:disabled { opacity:.6; cursor:wait; }
+        .sdf-options-back { position:fixed; inset:0; background:rgba(5,10,20,.55); z-index:100000; display:flex; align-items:flex-end; justify-content:center; }
+        .sdf-options { width:100%; max-width:30rem; background:var(--th-card,#ffffff); border-radius:1.1rem 1.1rem 0 0; padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px)); box-sizing:border-box; box-shadow:0 -8px 30px rgba(0,0,0,.35); }
+        .sdf-options-title { text-align:center; font-weight:800; font-size:1.02rem; color:var(--th-text,#1a2b3c); margin-bottom:.8rem; line-height:1.5; }
+        .sdf-option-btn { display:block; width:100%; min-height:3rem; margin-top:.55rem; padding:.65rem 1rem; border-radius:.8rem; font-weight:800; font-size:.98rem; cursor:pointer; line-height:1.45; font-family:inherit; box-sizing:border-box; }
+        .sdf-option-btn:disabled { opacity:.6; cursor:wait; }
+        .sdf-option-print { background:#0a2a43; border:1.5px solid #d4a017; color:#fff; }
+        .sdf-option-pdf { background:#065f46; border:1.5px solid #d4a017; color:#fff; }
+        .sdf-option-share { background:var(--th-accent,#6d28d9); border:1.5px solid var(--th-accent,#6d28d9); color:#fff; }
+        .sdf-option-cancel { background:transparent; border:1.5px solid rgba(128,140,160,.6); color:var(--th-soft,#44586c); }
         @media (max-width:560px) {
             .sdf-paper { padding:16px 12px 12px; }
             .sdf-madrasa { font-size:1.22rem; }
@@ -4519,6 +4528,37 @@
                 btn.textContent = oldText;
             }
         }
+
+        function sdfOpenOptions(s) {
+            const old = document.getElementById('sdfOptions');
+            if (old) old.remove();
+            const back = document.createElement('div');
+            back.id = 'sdfOptions';
+            back.className = 'sdf-options-back';
+            const sheet = document.createElement('div');
+            sheet.className = 'sdf-options';
+            const title = document.createElement('div');
+            title.className = 'sdf-options-title';
+            title.textContent = 'কী করতে চান?';
+            sheet.appendChild(title);
+            function close() { back.remove(); }
+            function optionBtn(label, cls, fn) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'sdf-option-btn ' + cls;
+                b.textContent = label;
+                b.onclick = function () { fn(b); };
+                sheet.appendChild(b);
+                return b;
+            }
+            optionBtn('প্রিন্ট', 'sdf-option-print', function () { close(); printStudentDetailForm(); });
+            optionBtn('PDF সেভ', 'sdf-option-pdf', function (b) { sdfPdfAction(s, b, 'save').then(close); });
+            optionBtn('পাঠান', 'sdf-option-share', function (b) { sdfPdfAction(s, b, 'share').then(close); });
+            optionBtn('বাতিল', 'sdf-option-cancel', function () { close(); });
+            back.appendChild(sheet);
+            back.onclick = function (ev) { if (ev.target === back) close(); };
+            document.body.appendChild(back);
+        }
         let studentDetailPrevOverflow = '';
         function closeStudentDetail(fromHistory) {
             if (!fromHistory) {
@@ -4635,20 +4675,8 @@
                 printBtn.type = 'button';
                 printBtn.className = 'student-detail-btn student-detail-print sdf-action';
                 printBtn.textContent = 'প্রিন্ট করুন';
-                printBtn.onclick = function () { printStudentDetailForm(); };
+                printBtn.onclick = function () { sdfOpenOptions(s); };
                 actions.appendChild(printBtn);
-                const pdfBtn = document.createElement('button');
-                pdfBtn.type = 'button';
-                pdfBtn.className = 'student-detail-btn student-detail-pdf sdf-action';
-                pdfBtn.textContent = 'PDF সেভ করুন';
-                pdfBtn.onclick = function () { sdfPdfAction(s, pdfBtn, 'save'); };
-                actions.appendChild(pdfBtn);
-                const shareBtn = document.createElement('button');
-                shareBtn.type = 'button';
-                shareBtn.className = 'student-detail-btn student-detail-share sdf-action';
-                shareBtn.textContent = 'পাঠান';
-                shareBtn.onclick = function () { sdfPdfAction(s, shareBtn, 'share'); };
-                actions.appendChild(shareBtn);
             }
             if (isAdmin() && !editMode) {
                 const editGoBtn = document.createElement('button');

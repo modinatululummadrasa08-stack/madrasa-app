@@ -4459,13 +4459,14 @@
                 '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
                 '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;background:#ffffff;font-family:\'SutonnyMJ\',\'Hind Siliguri\',\'Noto Sans Bengali\',sans-serif;">' +
                 xhtml + '</div></foreignObject></svg>';
-            const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
-            try {
+            // blob URL দিয়ে SVG ছবি ক্যানভাসে আঁকলে Chrome ক্যানভাস আটকে দেয়
+            // (SecurityError: Tainted canvases may not be exported), তাই data URI।
+            async function renderToJpeg(svgText) {
                 const img = await new Promise(function (resolve, reject) {
                     const im = new Image();
                     im.onload = function () { resolve(im); };
                     im.onerror = function () { reject(new Error('image failed')); };
-                    im.src = svgUrl;
+                    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
                 });
                 const scale = 1654 / W;
                 const canvas = document.createElement('canvas');
@@ -4475,12 +4476,24 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                const jpegBlob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.92); });
-                if (!jpegBlob) throw new Error('canvas failed');
-                const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
-                return sdfJpegToPdf(jpegBytes, canvas.width, canvas.height);
-            } finally {
-                URL.revokeObjectURL(svgUrl);
+                let jpegBlob = null;
+                try { jpegBlob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.92); }); } catch (e) {}
+                if (jpegBlob) return { bytes: new Uint8Array(await jpegBlob.arrayBuffer()), w: canvas.width, h: canvas.height };
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+                const bin = atob(dataUrl.split(',')[1]);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return { bytes: bytes, w: canvas.width, h: canvas.height };
+            }
+            try {
+                const r = await renderToJpeg(svg);
+                return sdfJpegToPdf(r.bytes, r.w, r.h);
+            } catch (e1) {
+                // ফন্টসহ ব্যর্থ হলে ফন্ট ছাড়া আবার চেষ্টা, নীরবে থামা নয়
+                const cssNoFont = sdfCollectCss().replace(/@font-face\s*\{[^}]*\}/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const svg2 = svg.replace(/<style>[\s\S]*?<\/style>/, function () { return '<style>' + cssNoFont + '</style>'; });
+                const r2 = await renderToJpeg(svg2);
+                return sdfJpegToPdf(r2.bytes, r2.w, r2.h);
             }
         }
         function sdfPdfFilename(s) {

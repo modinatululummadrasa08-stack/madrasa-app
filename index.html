@@ -2661,6 +2661,47 @@
                 })
             ]);
         }
+
+        // কঠোর সংরক্ষণ: সার্ভারে সত্যি উঠেছে যাচাই না হলে সফল বলা হবে না।
+        // আগে ৮ সেকেন্ডে জবাব না এলে 'queued' ধরে সফল বার্তা ও স্থানীয়
+        // তালিকায় নতুন মান দেখানো হতো, অথচ সার্ভারে পুরনো মানই থাকত —
+        // নিজের ফোনে বদল দেখা যেত, অন্য কারো ফোনে যেত না।
+        // এখন: লিখে সার্ভার থেকে পড়ে মিলিয়ে দেখা হয়, না মিললে আবার
+        // চেষ্টা (একই মান, ডবল হওয়ার ভয় নেই), শেষেও না হলে পরিষ্কার
+        // বার্তা দিয়ে এডিট পেজেই রাখা হয়।
+        function saveVerified(ref, data, verifyFn) {
+            function attempt(n) {
+                const write = updateFieldsSafe(ref, data);
+                const timed = Promise.race([
+                    write.then(function () { return 'written'; }),
+                    new Promise(function (resolve) { setTimeout(function () { resolve('slow'); }, 12000); })
+                ]);
+                return timed.then(function (state) {
+                    if (state === 'slow') throw new Error('সার্ভার থেকে জবাব আসতে দেরি হচ্ছে।');
+                    return ref.get({ source: 'server' });
+                }).then(function (snap) {
+                    const serverData = snap && snap.exists ? (snap.data() || {}) : {};
+                    const ok = verifyFn ? verifyFn(serverData) : Object.keys(data).every(function (k) {
+                        return String(serverData[k] === undefined || serverData[k] === null ? '' : serverData[k]) ===
+                               String(data[k] === undefined || data[k] === null ? '' : data[k]);
+                    });
+                    if (!ok) throw new Error('সার্ভারে নতুন তথ্য মেলেনি।');
+                    return 'done';
+                }).catch(function (err) {
+                    if (n < 3) return new Promise(function (r) { setTimeout(r, 1500 * n); }).then(function () { return attempt(n + 1); });
+                    throw err;
+                });
+            }
+            return attempt(1);
+        }
+        // তালিকা সার্ভার থেকে আগে, না পেলে ফোনের জমা তথ্য (অফলাইন দেখা):
+        // শুধু ফোনে আটকে থাকা বদল যেন সত্যি বলে না দেখায়।
+        function getSnapServerFirst(query) {
+            return Promise.race([
+                query.get({ source: 'server' }),
+                new Promise(function (resolve, reject) { setTimeout(function () { reject(new Error('slow')); }, 7000); })
+            ]).catch(function () { return query.get(); });
+        }
         function savedAlertText(ack, successMsg) {
             return ack === 'queued'
                 ? (successMsg || 'তথ্য সংরক্ষণ করা হয়েছে।') + '\nইন্টারনেট ধীর থাকায় সার্ভারে উঠতে একটু সময় লাগতে পারে। নেট এলেই নিজে থেকে উঠে যাবে।'
@@ -3524,7 +3565,7 @@
             const listEl = document.getElementById('studentList');
             if (!listEl) return;
             try {
-                const snap = await db.collection('students').orderBy('createdAt', 'desc').limit(2000).get();
+                const snap = await getSnapServerFirst(db.collection('students').orderBy('createdAt', 'desc').limit(2000));
                 allStudents = [];
                 snap.forEach(function (doc) {
                     const data = doc.data();
@@ -4856,18 +4897,23 @@
                     const payload = { fields: updated };
                     if (updated['বিভাগ']) payload.division = updated['বিভাগ'];
                     if (updated['রোল']) payload.roll = updated['রোল'];
-                    writePromise = updateFieldsSafe(db.collection('students').doc(id), payload);
+                    writePromise = saveVerified(db.collection('students').doc(id), payload, function (sd) {
+                        const f = sd.fields || {};
+                        return ['ছাত্রের নাম', 'নাম'].every(function (k) {
+                            return updated[k] === undefined || String(f[k] || '') === String(updated[k] || '');
+                        });
+                    });
                 } else {
-                    writePromise = updateFieldsSafe(db.collection('students').doc(id), updated);
+                    writePromise = saveVerified(db.collection('students').doc(id), updated);
                 }
-                const ack = await writeAck(writePromise);
+                await writePromise;
                 Object.assign(s.fields, updated);
-                showSavedToast(savedAlertText(ack));
+                showSavedToast('তথ্য সংরক্ষণ করা হয়েছে।');
                 closeStudentDetail();
                 loadStudents();
             } catch (err) {
                 console.error(err);
-                alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message);
+                alert('সংরক্ষণ সার্ভারে ওঠেনি, তাই অন্য কারো ফোনে বদলটা যাবে না। ইন্টারনেট ঠিক করে এই পেজ থেকেই আবার "পরিবর্তন সংরক্ষণ করুন" চাপুন।\n' + err.message);
             } finally {
                 setBtnBusy(saveBtn, false);
             }
@@ -5040,9 +5086,9 @@
             try {
                 let snap;
                 try {
-                    snap = await db.collection('teachers').orderBy('createdAt', 'desc').limit(500).get();
+                    snap = await getSnapServerFirst(db.collection('teachers').orderBy('createdAt', 'desc').limit(500));
                 } catch (e1) {
-                    snap = await db.collection('teachers').limit(500).get();
+                    snap = await getSnapServerFirst(db.collection('teachers').limit(500));
                 }
                 allTeachers = [];
                 snap.forEach(function (doc) { allTeachers.push({ id: doc.id, data: doc.data() || {} }); });
@@ -5475,6 +5521,16 @@
             }
             openTeacherList(type || window.__teacherListType || 'শিক্ষক', true);
         }
+        // নামের সব পুরনো ঘরে একই নতুন নাম, যাতে কার্ড এক ঘর আর
+        // এডিট অন্য ঘর পড়ে পুরনো নাম না দেখায়।
+        function syncTeacherNameAliases(data, updated) {
+            const nameKeys = ['শিক্ষকের নাম', 'স্টাফের নাম', 'নাম', 'name'];
+            const newName = nameKeys.map(function (k) { return updated[k]; }).find(function (v) { return v !== undefined && String(v).trim() !== ''; });
+            if (newName === undefined) return;
+            nameKeys.forEach(function (k) {
+                if (data && data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '') updated[k] = newName;
+            });
+        }
         async function saveTeacherEdit(e, id) {
             e.preventDefault();
             if (!adminOnlyGuard()) return false;
@@ -5488,18 +5544,19 @@
                 else if (orig === false && input.value === 'না') updated[key] = false;
                 else updated[key] = input.value;
             });
+            syncTeacherNameAliases(t.data, updated);
             const saveBtn = e.target.querySelector('button[type="submit"]');
             setBtnBusy(saveBtn, true);
             try {
-                const ack = await writeAck(updateFieldsSafe(db.collection('teachers').doc(id), updated));
+                await saveVerified(db.collection('teachers').doc(id), updated);
                 Object.assign(t.data, updated);
-                showSavedToast(savedAlertText(ack));
+                showSavedToast('তথ্য সংরক্ষণ করা হয়েছে।');
                 loadTeachers();
                 if (typeof updateDashboardStats === 'function') updateDashboardStats();
                 backFromTeacherEdit(teacherType(t.data));
             } catch (err) {
                 console.error(err);
-                alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message);
+                alert('সংরক্ষণ সার্ভারে ওঠেনি, তাই অন্য কারো ফোনে বদলটা যাবে না। ইন্টারনেট ঠিক করে আবার সংরক্ষণ করুন।\n' + err.message);
             } finally {
                 setBtnBusy(saveBtn, false);
             }
@@ -5517,16 +5574,17 @@
                 else if (orig === false && input.value === 'না') updated[key] = false;
                 else updated[key] = input.value;
             });
+            syncTeacherNameAliases(t.data, updated);
             try {
-                const ack = await writeAck(updateFieldsSafe(db.collection('teachers').doc(id), updated));
+                await saveVerified(db.collection('teachers').doc(id), updated);
                 Object.assign(t.data, updated);
-                showSavedToast(savedAlertText(ack));
+                showSavedToast('তথ্য সংরক্ষণ করা হয়েছে।');
                 closeTeacherDetail();
                 loadTeachers();
                 if (typeof updateDashboardStats === 'function') updateDashboardStats();
             } catch (err) {
                 console.error(err);
-                alert('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।\n' + err.message);
+                alert('সংরক্ষণ সার্ভারে ওঠেনি, তাই অন্য কারো ফোনে বদলটা যাবে না। ইন্টারনেট ঠিক করে আবার সংরক্ষণ করুন।\n' + err.message);
             }
         }
         async function deleteTeacher(id) {

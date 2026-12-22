@@ -2364,6 +2364,7 @@
                 loadFees();
                 loadNotices();
                 loadAttendance();
+                if (typeof startRealtimeSync === 'function') startRealtimeSync(user);
                 if (typeof checkNotifications === 'function') checkNotifications();
                 if (typeof initChatListeners === 'function') initChatListeners();
             } else {
@@ -2383,6 +2384,7 @@
                 authFirstEvent = false;
                 loginLoggedFor = '';
                 stopPresence();
+                if (typeof stopRealtimeSync === 'function') stopRealtimeSync();
                 if (typeof stopChatListeners === 'function') stopChatListeners();
                 loginScreen.classList.remove('hidden');
                 appRoot.classList.add('hidden');
@@ -2701,6 +2703,111 @@
                 query.get({ source: 'server' }),
                 new Promise(function (resolve, reject) { setTimeout(function () { reject(new Error('slow')); }, 7000); })
             ]).catch(function () { return query.get(); });
+        }
+
+        // ===== সাথে সাথে সবার ফোনে বদল (realtime) =====
+        // জামিলের কঠোর নিয়ম: যেকোনো জায়গা থেকে যেকোনো তথ্য বদলালেই
+        // সবার ফোনে সাথে সাথে বদলে যাবে, তালিকা খোলা থাকলেও, অ্যাপ
+        // বন্ধ করে খুলতে হবে না। তাই ছাত্র, শিক্ষক/স্টাফ, হিসাব, নোটিস,
+        // হাজিরাসহ সব তথ্যের উপর সরাসরি শোনা (onSnapshot) বসানো হলো।
+        var realtimeUnsubs = [];
+        var realtimeStartedFor = '';
+        var realtimeDashTimer = null;
+        function realtimeDashboardSoon() {
+            if (realtimeDashTimer) clearTimeout(realtimeDashTimer);
+            realtimeDashTimer = setTimeout(function () {
+                if (typeof updateDashboardStats === 'function') updateDashboardStats();
+            }, 600);
+        }
+        function realtimeTypingIn(el) {
+            const a = document.activeElement;
+            return !!(el && a && el.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName));
+        }
+        function startRealtimeSync(user) {
+            const email = (user && user.email) || '';
+            if (realtimeStartedFor === email && realtimeUnsubs.length) return;
+            stopRealtimeSync();
+            realtimeStartedFor = email;
+            function listen(query, onSnap) {
+                try {
+                    const un = query.onSnapshot(function (snap) {
+                        try { onSnap(snap); } catch (e) { console.error('realtime', e); }
+                    }, function (err) { console.error('realtime listen', err && err.code); });
+                    realtimeUnsubs.push(un);
+                } catch (e) { console.error('realtime start', e); }
+            }
+            // শিক্ষার্থী
+            listen(db.collection('students').orderBy('createdAt', 'desc').limit(2000), function (snap) {
+                allStudents = [];
+                snap.forEach(function (doc) {
+                    const data = doc.data();
+                    allStudents.push({ id: doc.id, fields: data.fields || data, hasFields: !!data.fields, division: data.division || '', roll: data.roll || '', createdAt: data.createdAt || null });
+                });
+                const y = window.scrollY;
+                if (typeof renderStudents === 'function') renderStudents();
+                if (typeof loadStudentCardExtras === 'function') loadStudentCardExtras();
+                window.scrollTo(0, y);
+                realtimeDashboardSoon();
+                realtimeAccountsSoon();
+            });
+            // শিক্ষক ও স্টাফ
+            listen(db.collection('teachers').limit(500), function (snap) {
+                allTeachers = [];
+                snap.forEach(function (doc) { allTeachers.push({ id: doc.id, data: doc.data() || {} }); });
+                const y = window.scrollY;
+                if (typeof renderTeachers === 'function') renderTeachers();
+                window.scrollTo(0, y);
+                realtimeDashboardSoon();
+                realtimeAccountsSoon();
+            });
+            // হিসাব, নোটিস, হাজিরা
+            ['fees', 'notices', 'attendance'].forEach(function (col) {
+                listen(db.collection(col).limit(500), function () {
+                    if (col === 'fees' && typeof loadFees === 'function' && !realtimeTypingIn(document.getElementById('feeList'))) loadFees();
+                    if (col === 'notices' && typeof loadNotices === 'function') loadNotices();
+                    if (col === 'attendance' && typeof loadAttendance === 'function') loadAttendance();
+                    realtimeDashboardSoon();
+                    realtimeAccountsSoon();
+                });
+            });
+            // বাকি সব মডিউলের তথ্য
+            try {
+                const cols = {};
+                Object.keys(MODULES).forEach(function (key) {
+                    const col = MODULES[key].col;
+                    if (!col || cols[col] || col === 'students' || col === 'teachers' || col === 'attendance') return;
+                    cols[col] = true;
+                    listen(db.collection(col).limit(500), function (snap) {
+                        Object.keys(MODULES).forEach(function (k) {
+                            if (MODULES[k].col !== col) return;
+                            modCache[k] = [];
+                            snap.forEach(function (doc) { modCache[k].push({ id: doc.id, data: doc.data() }); });
+                            if (typeof renderModuleList === 'function') renderModuleList(k);
+                        });
+                        realtimeAccountsSoon();
+                    });
+                });
+            } catch (e) { console.error('realtime modules', e); }
+        }
+        var realtimeAccTimer = null;
+        function realtimeAccountsSoon() {
+            // হিসাবের পেজ খোলা থাকলে নতুন তথ্যে আবার সাজানো হয়,
+            // তবে কেউ ফর্মে লিখতে থাকলে লেখা মোছা হয় না।
+            if (realtimeAccTimer) clearTimeout(realtimeAccTimer);
+            realtimeAccTimer = setTimeout(function () {
+                try {
+                    const box = document.getElementById('mod-' + currentTab);
+                    if (!box || realtimeTypingIn(box)) return;
+                    if (currentTab === 'acc-collect' && typeof renderAccCollect === 'function') { renderAccCollect(); return; }
+                    if (typeof ACC_TABS === 'undefined' || !ACC_TABS[currentTab]) return;
+                    ACC_TABS[currentTab]();
+                } catch (e) { console.error('realtime accounts', e); }
+            }, 800);
+        }
+        function stopRealtimeSync() {
+            realtimeUnsubs.forEach(function (un) { try { un(); } catch (e) {} });
+            realtimeUnsubs = [];
+            realtimeStartedFor = '';
         }
         function savedAlertText(ack, successMsg) {
             return ack === 'queued'

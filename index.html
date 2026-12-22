@@ -6189,7 +6189,10 @@
                 var h = document.getElementById('bannerHijri');
                 if (h) { try {
                     var afterMaghrib = (p.hour * 60 + p.minute + p.second / 60) >= banshkhaliSunsetMinutes(p.year, p.month, p.day);
-                    var hijriDate = new Date(Date.UTC(p.year, p.month - 1, p.day + (afterMaghrib ? 1 : 0), 12));
+                    // বাংলাদেশে চাঁদ দেখার হিসাব ব্রাউজারের ইসলামিক ক্যালেন্ডারের
+                    // চেয়ে এক দিন পিছিয়ে, তাই এক দিন কম ধরা হয়েছে: মাগরিবের
+                    // আগে আগের দিনের, মাগরিবের পর থেকে নতুন দিনের তারিখ।
+                    var hijriDate = new Date(Date.UTC(p.year, p.month - 1, p.day + (afterMaghrib ? 0 : -1), 12));
                     var parts = new Intl.DateTimeFormat('en-u-ca-islamic', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatToParts(hijriDate);
                     var hd = {}, i;
                     for (i = 0; i < parts.length; i++) hd[parts[i].type] = parts[i].value;

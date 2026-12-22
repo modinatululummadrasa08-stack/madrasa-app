@@ -2240,8 +2240,15 @@
         // নেট না থাকলে সেখান থেকে দেখা যাবে; অফলাইনে সেভ/বার্তা queue হয়ে
         // নেট ফিরলে সার্ভারে উঠে queue মুছে যাবে। Cache সীমা ৫০ MB, যাতে
         // ফোনের মেমরি না ভরে (পুরনো ছবি/কণ্ঠ সরে যেতে পারে, লেখা থাকবে)।
-        try { db.settings({ cacheSizeBytes: 50 * 1024 * 1024 }); } catch (e) { console.error(e); }
-        window.__madrasaOfflineReady = db.enablePersistence({ synchronizeTabs: true })
+        // মূল কারণ ঠিক করা: বানানো অ্যাপের WebView ও মোবাইল নেটে Firestore-এর
+        // streaming (WebChannel) সংযোগ মাঝে মাঝে আটকে যায় — তখন সংরক্ষণ
+        // সার্ভারে ওঠে না, জবাব আসতে দেরি হয়। তাই long-polling বাধ্যতামূলক:
+        // প্রতিটা লেখা/পড়া সাধারণ HTTP অনুরোধে যাবে, আটকে থাকবে না।
+        // synchronizeTabs-ও বাদ: এক ট্যাব primary হয়ে ঘুমিয়ে গেলে অন্য
+        // ট্যাবের লেখা তার অপেক্ষায় আটকে থাকত। এখন প্রতি ট্যাব নিজে সরাসরি
+        // সার্ভারে লিখবে; অফলাইন জমা প্রথম ট্যাবেই থাকবে।
+        try { db.settings({ cacheSizeBytes: 50 * 1024 * 1024, experimentalForceLongPolling: true }); } catch (e) { console.error(e); }
+        window.__madrasaOfflineReady = db.enablePersistence()
             .catch(function (err) {
                 // কোনো ব্রাউজারে না চললে অ্যাপ আগের মতো অনলাইনেই চলবে, ভাঙবে না
                 console.error('offline persistence', err && err.code);
@@ -2664,37 +2671,141 @@
             ]);
         }
 
-        // কঠোর সংরক্ষণ: সার্ভারে সত্যি উঠেছে যাচাই না হলে সফল বলা হবে না।
-        // আগে ৮ সেকেন্ডে জবাব না এলে 'queued' ধরে সফল বার্তা ও স্থানীয়
-        // তালিকায় নতুন মান দেখানো হতো, অথচ সার্ভারে পুরনো মানই থাকত —
-        // নিজের ফোনে বদল দেখা যেত, অন্য কারো ফোনে যেত না।
-        // এখন: লিখে সার্ভার থেকে পড়ে মিলিয়ে দেখা হয়, না মিললে আবার
-        // চেষ্টা (একই মান, ডবল হওয়ার ভয় নেই), শেষেও না হলে পরিষ্কার
-        // বার্তা দিয়ে এডিট পেজেই রাখা হয়।
+        // কঠোর সংরক্ষণ: সার্ভারে সত্যি উঠেছে যাচাই না হলে সফল বলা হবে না,
+        // আর নেট থাকলে ব্যর্থও হবে না — ওঠা পর্যন্ত নিজে থেকে চেষ্টা চলবে।
+        // মূল সমস্যা ছিল SDK-র সংযোগ আটকে গেলে লেখা ফোনের queue-তে পড়ে
+        // থাকত, সার্ভারে উঠত না। তাই এখন দুই পথ:
+        //  ১) SDK দিয়ে লেখা (queue-তেও থাকে, পরে মিলিয়ে নেয়);
+        //  ২) ৬ সেকেন্ডে জবাব না এলে সরাসরি HTTPS (REST) দিয়ে সার্ভারে
+        //     লেখা — SDK-র আটকে থাকা সংযোগের উপর নির্ভর নয়।
+        // দুটোতেই সার্ভারের তথ্য মিলিয়ে তবেই সফল। অনুমতি/ভুল তথ্যের মতো
+        // স্থায়ী ভুলে সঙ্গে সঙ্গে জানানো হয়, বাকি সব ক্ষেত্রে চেষ্টা চলতে
+        // থাকে আর পর্দায় জানিয়ে রাখা হয়।
+        function fsRestValue(v) {
+            if (v === null || v === undefined) return { nullValue: null };
+            if (typeof v === 'boolean') return { booleanValue: v };
+            if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+            if (typeof v === 'string') return { stringValue: v };
+            if (v && typeof v.toDate === 'function') return { timestampValue: v.toDate().toISOString() };
+            if (v instanceof Date) return { timestampValue: v.toISOString() };
+            if (Array.isArray(v)) return { arrayValue: { values: v.map(fsRestValue) } };
+            if (typeof v === 'object') {
+                const f = {};
+                Object.keys(v).forEach(function (k) { f[k] = fsRestValue(v[k]); });
+                return { mapValue: { fields: f } };
+            }
+            return { stringValue: String(v) };
+        }
+        function fsRestDecode(val) {
+            if (!val || typeof val !== 'object') return null;
+            if ('stringValue' in val) return val.stringValue;
+            if ('booleanValue' in val) return val.booleanValue;
+            if ('integerValue' in val) return Number(val.integerValue);
+            if ('doubleValue' in val) return val.doubleValue;
+            if ('nullValue' in val) return null;
+            if ('timestampValue' in val) return val.timestampValue;
+            if ('arrayValue' in val) return ((val.arrayValue && val.arrayValue.values) || []).map(fsRestDecode);
+            if ('mapValue' in val) {
+                const o = {}, f = (val.mapValue && val.mapValue.fields) || {};
+                Object.keys(f).forEach(function (k) { o[k] = fsRestDecode(f[k]); });
+                return o;
+            }
+            return null;
+        }
+        function fetchWithTimeout(url, opts, ms) {
+            if (typeof AbortController === 'undefined') return fetch(url, opts);
+            const ctrl = new AbortController();
+            const timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+            const o = Object.assign({}, opts, { signal: ctrl.signal });
+            return fetch(url, o).then(function (r) { clearTimeout(timer); return r; },
+                function (e) { clearTimeout(timer); throw e; });
+        }
+        // সরাসরি সার্ভারে লেখা (REST): SDK-র queue/সংযোগ আটকে থাকলেও এই
+        // পথে লেখা সঙ্গে সঙ্গে সার্ভারে ওঠে। জবাবে সার্ভারের তথ্যই ফেরে,
+        // তাই আলাদা করে পড়ে যাচাইও লাগে না।
+        async function saveViaRest(ref, data) {
+            const user = (typeof auth !== 'undefined' && auth.currentUser) || null;
+            if (!user) { const e = new Error('লগইন পাওয়া যাচ্ছে না। আবার লগইন করে চেষ্টা করুন।'); e.fatalSave = true; throw e; }
+            const token = await user.getIdToken();
+            const project = (db.app && db.app.options && db.app.options.projectId) || 'madrasa-management-app-c68da';
+            const mask = Object.keys(data).map(function (k) {
+                return 'updateMask.fieldPaths=' + encodeURIComponent('`' + k.replace(/\\/g, '\\\\').replace(/`/g, '\\`') + '`');
+            }).join('&');
+            const url = 'https://firestore.googleapis.com/v1/projects/' + project +
+                '/databases/(default)/documents/' + ref.path.split('/').map(encodeURIComponent).join('/') +
+                '?' + mask + '&currentDocument.exists=true';
+            const fields = {};
+            Object.keys(data).forEach(function (k) { fields[k] = fsRestValue(data[k]); });
+            const resp = await fetchWithTimeout(url, {
+                method: 'PATCH',
+                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fields: fields })
+            }, 20000);
+            if (!resp.ok) {
+                let msg = '';
+                try { const j = await resp.json(); msg = (j && j.error && j.error.message) || ''; } catch (e) {}
+                const err = new Error('সার্ভার লেখাটা নেয়নি (' + resp.status + ')' + (msg ? ': ' + msg : ''));
+                err.status = resp.status;
+                if (resp.status === 400 || resp.status === 403 || resp.status === 404) err.fatalSave = true;
+                throw err;
+            }
+            const doc = await resp.json();
+            const out = {}, f = (doc && doc.fields) || {};
+            Object.keys(f).forEach(function (k) { out[k] = fsRestDecode(f[k]); });
+            return out;
+        }
         function saveVerified(ref, data, verifyFn) {
-            function attempt(n) {
-                const write = updateFieldsSafe(ref, data);
-                const timed = Promise.race([
-                    write.then(function () { return 'written'; }),
-                    new Promise(function (resolve) { setTimeout(function () { resolve('slow'); }, 12000); })
-                ]);
-                return timed.then(function (state) {
-                    if (state === 'slow') throw new Error('সার্ভার থেকে জবাব আসতে দেরি হচ্ছে।');
-                    return ref.get({ source: 'server' });
-                }).then(function (snap) {
-                    const serverData = snap && snap.exists ? (snap.data() || {}) : {};
-                    const ok = verifyFn ? verifyFn(serverData) : Object.keys(data).every(function (k) {
-                        return String(serverData[k] === undefined || serverData[k] === null ? '' : serverData[k]) ===
-                               String(data[k] === undefined || data[k] === null ? '' : data[k]);
-                    });
-                    if (!ok) throw new Error('সার্ভারে নতুন তথ্য মেলেনি।');
-                    return 'done';
-                }).catch(function (err) {
-                    if (n < 3) return new Promise(function (r) { setTimeout(r, 1500 * n); }).then(function () { return attempt(n + 1); });
-                    throw err;
+            let tries = 0;
+            function verifyOk(serverData) {
+                if (!serverData) return false;
+                if (verifyFn) { try { return !!verifyFn(serverData); } catch (e) { return false; } }
+                return Object.keys(data).every(function (k) {
+                    const a = serverData[k], b = data[k];
+                    if (a && b && typeof a === 'object' && typeof b === 'object') return true;
+                    return String(a === undefined || a === null ? '' : a) === String(b === undefined || b === null ? '' : b);
                 });
             }
-            return attempt(1);
+            function raceMs(promise, ms) {
+                return Promise.race([
+                    Promise.resolve(promise).then(function (v) { return { ok: true, value: v }; },
+                        function (e) { return { ok: false, error: e }; }),
+                    new Promise(function (resolve) { setTimeout(function () { resolve({ ok: false, slow: true }); }, ms); })
+                ]);
+            }
+            function waitRetry(ms) {
+                return new Promise(function (resolve) {
+                    let done = false;
+                    const finish = function () { if (!done) { done = true; window.removeEventListener('online', finish); resolve(); } };
+                    window.addEventListener('online', finish);
+                    setTimeout(finish, ms);
+                });
+            }
+            function attempt() {
+                tries++;
+                // ১) SDK পথ: লেখাটা queue-তেও উঠে থাকে, যাতে পরে সংযোগ
+                // ফিরলে পুরনো-নতুনের ক্রম ঠিক থাকে।
+                let write;
+                try { write = updateFieldsSafe(ref, data); } catch (e) { write = Promise.reject(e); }
+                write.catch(function () {});
+                return raceMs(write, 6000).then(function (w) {
+                    if (w.ok) return raceMs(ref.get({ source: 'server' }), 6000);
+                    return { ok: false, slow: true };
+                }).then(function (g) {
+                    if (g.ok && g.value && g.value.exists && verifyOk(g.value.data() || {})) return 'done';
+                    // ২) সরাসরি REST পথ
+                    return saveViaRest(ref, data).then(function (restData) {
+                        if (verifyOk(restData)) return 'done';
+                        throw new Error('সার্ভারে নতুন তথ্য মেলেনি।');
+                    });
+                }).catch(function (err) {
+                    const code = err && err.code;
+                    if ((err && err.fatalSave) || code === 'permission-denied' || code === 'invalid-argument' || code === 'not-found') throw err;
+                    // নেট/ধীর সার্ভার: হাল ছাড়া নয়, জানিয়ে রেখে আবার চেষ্টা
+                    try { showSavedToast('সংরক্ষণ হচ্ছে... সার্ভারে তোলার চেষ্টা চলছে, একটু অপেক্ষা করুন।'); } catch (e) {}
+                    return waitRetry(Math.min(1500 * tries, 8000)).then(attempt);
+                });
+            }
+            return attempt();
         }
         // তালিকা সার্ভার থেকে আগে, না পেলে ফোনের জমা তথ্য (অফলাইন দেখা):
         // শুধু ফোনে আটকে থাকা বদল যেন সত্যি বলে না দেখায়।
@@ -6029,33 +6140,83 @@
         navInit();
 
 
+        // ব্যানারের তারিখ: হিজরি দিন শুরু হয় মাগরিব (সূর্যাস্ত) থেকে, তাই
+        // মাগরিবের পর থেকে পরের দিনের হিজরি তারিখ দেখাবে। সূর্যাস্তের সময়
+        // বাঁশখালীর অবস্থান (২২.০৫ উত্তর, ৯১.৯২ পূর্ব) ধরে হিসাব করা,
+        // ঋতু অনুযায়ী নিজে বদলায়। ইংরেজি ও বাংলা তারিখ আগের মতোই
+        // রাত ১২টায় বদলায়। পেজ খোলা থাকলেও মাগরিবে নিজে বদলে যাবে।
         (function () {
-            var now = new Date();
             var bn = function (s) { return String(s).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
-            var el = document.getElementById('bannerDate');
-            if (el) el.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-            var h = document.getElementById('bannerHijri');
-            if (h) { try {
-                var parts = new Intl.DateTimeFormat('en-u-ca-islamic', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(now);
-                var hd = {}, i;
-                for (i = 0; i < parts.length; i++) hd[parts[i].type] = parts[i].value;
-                var hmonths = ['মুহাররম','সফর','রবিউল আউয়াল','রবিউস সানি','জুমাদাল উলা','জুমাদাস সানি','রজব','শাবান','রমজান','শাওয়াল','জিলকদ','জিলহজ'];
-                h.textContent = bn(hd.day + ' ' + hmonths[parseInt(hd.month, 10) - 1] + ', ' + hd.year) + ' হিজরি';
-            } catch (e) {} }
-            var b = document.getElementById('bannerBengali');
-            if (b) {
-                var months = ['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'];
-                var y = now.getFullYear();
-                var start = new Date(y, 3, 14);
-                var byear = y - 593;
-                if (now < start) { start = new Date(y - 1, 3, 14); byear = y - 594; }
-                var days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - start) / 86400000);
-                var leap = ((start.getFullYear() + 1) % 4 === 0 && ((start.getFullYear() + 1) % 100 !== 0 || (start.getFullYear() + 1) % 400 === 0)) ? 30 : 29;
-                var lens = [31,31,31,31,31,31,30,30,30,30,leap,30];
-                var m = 0;
-                while (days >= lens[m]) { days -= lens[m]; m++; }
-                b.textContent = bn((days + 1) + ' ' + months[m] + ' ' + byear) + ' বঙ্গাব্দ';
+            function dhakaNow() {
+                try {
+                    var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false }).formatToParts(new Date());
+                    var o = {}, i;
+                    for (i = 0; i < parts.length; i++) o[parts[i].type] = parseInt(parts[i].value, 10);
+                    if (o.hour === 24) o.hour = 0;
+                    return o;
+                } catch (e) {
+                    var n = new Date();
+                    return { year: n.getFullYear(), month: n.getMonth() + 1, day: n.getDate(), hour: n.getHours(), minute: n.getMinutes(), second: n.getSeconds() };
+                }
             }
+            // বাঁশখালীতে সূর্যাস্তের সময় (মিনিটে, বাংলাদেশ সময়)
+            function banshkhaliSunsetMinutes(y, m, d) {
+                var lat = 22.05, lng = 91.92, tz = 6, rad = Math.PI / 180, deg = 180 / Math.PI;
+                var N = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+                var lngHour = lng / 15;
+                var t = N + ((18 - lngHour) / 24);
+                var M = (0.9856 * t) - 3.289;
+                var L = M + (1.916 * Math.sin(M * rad)) + (0.020 * Math.sin(2 * M * rad)) + 282.634;
+                L = ((L % 360) + 360) % 360;
+                var RA = Math.atan(0.91764 * Math.tan(L * rad)) * deg;
+                RA = ((RA % 360) + 360) % 360;
+                RA += (Math.floor(L / 90) * 90) - (Math.floor(RA / 90) * 90);
+                RA = RA / 15;
+                var sinDec = 0.39782 * Math.sin(L * rad);
+                var cosDec = Math.cos(Math.asin(sinDec));
+                var cosH = (Math.cos(90.833 * rad) - (sinDec * Math.sin(lat * rad))) / (cosDec * Math.cos(lat * rad));
+                var H = Math.acos(Math.max(-1, Math.min(1, cosH))) * deg / 15;
+                var T = H + RA - (0.06571 * t) - 6.622;
+                var local = T - lngHour + tz;
+                local = ((local % 24) + 24) % 24;
+                return local * 60;
+            }
+            function updateBannerDates() {
+                var p = dhakaNow();
+                var civil = new Date(Date.UTC(p.year, p.month - 1, p.day, 12));
+                var el = document.getElementById('bannerDate');
+                if (el) el.textContent = civil.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+                var h = document.getElementById('bannerHijri');
+                if (h) { try {
+                    var afterMaghrib = (p.hour * 60 + p.minute + p.second / 60) >= banshkhaliSunsetMinutes(p.year, p.month, p.day);
+                    var hijriDate = new Date(Date.UTC(p.year, p.month - 1, p.day + (afterMaghrib ? 1 : 0), 12));
+                    var parts = new Intl.DateTimeFormat('en-u-ca-islamic', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatToParts(hijriDate);
+                    var hd = {}, i;
+                    for (i = 0; i < parts.length; i++) hd[parts[i].type] = parts[i].value;
+                    var hmonths = ['মুহাররম','সফর','রবিউল আউয়াল','রবিউস সানি','জুমাদাল উলা','জুমাদাস সানি','রজব','শাবান','রমজান','শাওয়াল','জিলকদ','জিলহজ'];
+                    h.textContent = bn(hd.day + ' ' + hmonths[parseInt(hd.month, 10) - 1] + ', ' + hd.year) + ' হিজরি';
+                } catch (e) {} }
+                var b = document.getElementById('bannerBengali');
+                if (b) {
+                    var months = ['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'];
+                    var y = p.year;
+                    var start = Date.UTC(y, 3, 14);
+                    var byear = y - 593;
+                    if (Date.UTC(y, p.month - 1, p.day) < start) { start = Date.UTC(y - 1, 3, 14); byear = y - 594; }
+                    var days = Math.floor((Date.UTC(y, p.month - 1, p.day) - start) / 86400000);
+                    var leapYear = new Date(start).getUTCFullYear() + 1;
+                    var leap = (leapYear % 4 === 0 && (leapYear % 100 !== 0 || leapYear % 400 === 0)) ? 30 : 29;
+                    var lens = [31,31,31,31,31,31,30,30,30,30,leap,30];
+                    var mm = 0;
+                    while (days >= lens[mm]) { days -= lens[mm]; mm++; }
+                    b.textContent = bn((days + 1) + ' ' + months[mm] + ' ' + byear) + ' বঙ্গাব্দ';
+                }
+            }
+            updateBannerDates();
+            setInterval(updateBannerDates, 30000);
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') updateBannerDates();
+            });
         })();
 
         function toggleAdminMenu() {

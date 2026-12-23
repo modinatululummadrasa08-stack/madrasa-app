@@ -243,8 +243,39 @@
         document.head.appendChild(st);
     }
 
+
+    // ব্যানারের বোতামে চলতি ওয়াক্ত ও তার সময়
+    function bannerRange(info) {
+        var day = info.day, nowMin = info.nowMin;
+        if (nowMin < day.fajr) {
+            var y = new Date(info.now.getFullYear(), info.now.getMonth(), info.now.getDate() - 1);
+            var yd = computeDay(y, info.place.lat, info.place.lng);
+            if (nowMin >= yd.tahajjud - 1440) return ['এখন তাহাজ্জুদের ওয়াক্ত চলছে', yd.tahajjud - 1440, day.fajr];
+            return ['এখন এশার ওয়াক্ত চলছে', yd.isha - 1440, day.fajr];
+        }
+        if (nowMin < day.sunrise) return ['এখন ফজরের ওয়াক্ত চলছে', day.fajr, day.sunrise];
+        if (nowMin < day.ishraq) return ['এখন নিষিদ্ধ সময় চলছে', day.sunrise, day.ishraq];
+        if (nowMin < day.chashtStart) return ['এখন ইশরাকের ওয়াক্ত চলছে', day.ishraq, day.chashtStart];
+        if (nowMin < day.dhuhr) return ['এখন চাশতের ওয়াক্ত চলছে', day.chashtStart, day.dhuhr];
+        if (nowMin < day.asr) return ['এখন যোহরের ওয়াক্ত চলছে', day.dhuhr, day.asr];
+        if (nowMin < day.maghrib) return ['এখন আসরের ওয়াক্ত চলছে', day.asr, day.maghrib];
+        if (nowMin < day.isha) return ['এখন মাগরিবের ওয়াক্ত চলছে', day.maghrib, day.isha];
+        return ['এখন এশার ওয়াক্ত চলছে', day.isha, day.nextFajr + 1440];
+    }
+    function renderBannerBtn() {
+        var main = document.getElementById('bannerPrayerMain');
+        var time = document.getElementById('bannerPrayerTime');
+        if (!main || !time) return;
+        var r = bannerRange(nowInfo());
+        main.textContent = r[0];
+        time.textContent = bnTime(r[1], true) + ' থেকে ' + bnTime(r[2], true) + ' পর্যন্ত';
+        var btn = document.getElementById('bannerPrayerBtn');
+        if (btn) btn.setAttribute('aria-label', r[0] + ', ' + time.textContent + ', বিস্তারিত দেখুন');
+    }
+
     // ---------- হোমের অংশ ----------
     function renderHome() {
+        renderBannerBtn();
         var box = document.getElementById('prayerHome');
         if (!box) return;
         injectCss();

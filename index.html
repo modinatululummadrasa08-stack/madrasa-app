@@ -862,6 +862,7 @@
         .dash-banner-prayer-btn:active { transform:scale(.99); }
         .dash-banner-prayer-btn .pb-main { font-size:1.25rem; font-weight:800; line-height:1.35; color:#f5d97e; letter-spacing:.01em; }
         .dash-banner-prayer-btn .pb-main i { font-size:1.05rem; margin-right:.45rem; }
+        .dash-banner-prayer-btn .pb-time { font-size:1rem; font-weight:600; line-height:1.45; color:rgba(255,255,255,.92); }
         .dash-banner-prayer-btn .pb-sub { font-size:.85rem; line-height:1.4; color:rgba(255,255,255,.85); }
         .dash-banner-prayer-btn .pb-sub i { font-size:.7rem; margin-left:.3rem; }
 
@@ -1339,8 +1340,9 @@
                                 <span id="bannerHijri"></span>
                                 <span id="bannerBengali"></span>
                             </div>
-                            <button type="button" class="dash-banner-prayer-btn" onclick="switchTab('prayer')" aria-label="নামাজের সময়, বিস্তারিত দেখুন">
-                                <span class="pb-main"><i class="fas fa-moon"></i>নামাজের সময়</span>
+                            <button type="button" class="dash-banner-prayer-btn" id="bannerPrayerBtn" onclick="switchTab('prayer')" aria-label="নামাজের সময়, বিস্তারিত দেখুন">
+                                <span class="pb-main"><i class="fas fa-moon"></i><span id="bannerPrayerMain">নামাজের সময়</span></span>
+                                <span class="pb-time" id="bannerPrayerTime"></span>
                                 <span class="pb-sub">বিস্তারিত দেখুন<i class="fas fa-chevron-right"></i></span>
                             </button>
                         </div>

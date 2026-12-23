@@ -352,6 +352,17 @@
         .chat-menu { position:absolute; right:0; top:44px; min-width:210px; background:var(--th-surface2); border:1px solid rgba(var(--th-light-rgb),.3); border-radius:.9rem; box-shadow:0 14px 34px rgba(0,0,0,.4); padding:.4rem 0; z-index:60; }
         .chat-menu button { display:flex; align-items:center; gap:.6rem; width:100%; text-align:left; padding:.65rem 1rem; background:transparent; border:none; color:var(--th-text); font-size:.98rem; cursor:pointer; }
         .chat-menu button:hover { background:rgba(var(--th-accent-rgb),.2); }
+        .chat-del-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:200; display:flex; align-items:center; justify-content:center; padding:1rem; }
+        .chat-del-box { background:var(--th-surface2); color:var(--th-text); border:1px solid rgba(var(--th-light-rgb),.35); border-radius:1.1rem; max-width:400px; width:100%; padding:1.4rem 1.3rem 1.2rem; box-shadow:0 20px 50px rgba(0,0,0,.5); text-align:center; }
+        .chat-del-box .ic { width:58px; height:58px; margin:0 auto .8rem; border-radius:50%; background:rgba(220,38,38,.15); color:#dc2626; display:flex; align-items:center; justify-content:center; font-size:1.5rem; }
+        .chat-del-box h3 { margin:0 0 .5rem; font-size:1.15rem; color:var(--th-text-strong); }
+        .chat-del-box p { margin:0 0 1.1rem; line-height:1.6; font-size:.98rem; }
+        .chat-del-box .err { color:#dc2626; font-weight:700; margin:-.4rem 0 1rem; display:none; }
+        .chat-del-btns { display:flex; gap:.7rem; }
+        .chat-del-btns button { flex:1; padding:.75rem .5rem; border-radius:.8rem; border:none; font-size:1rem; font-weight:700; cursor:pointer; }
+        .chat-del-cancel { background:rgba(var(--th-light-rgb),.18); color:var(--th-text); }
+        .chat-del-go { background:#dc2626; color:#fff; }
+        .chat-del-btns button:disabled { opacity:.55; cursor:default; }
         .chat-search { padding:.55rem .8rem; flex:0 0 auto; }
         .chat-search input { width:100%; border-radius:999px; padding:.6rem 1.1rem; border:1px solid rgba(var(--th-light-rgb),.25); background:rgba(var(--th-accent-rgb),.1); color:var(--th-text); font-size:.98rem; }
         .chat-action-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; padding:.6rem .8rem; border-radius:.85rem; border:1px solid rgba(var(--th-light-rgb),.3); background:rgba(var(--th-accent-rgb),.12); color:var(--th-text); font-weight:700; cursor:pointer; font-size:.92rem; }
@@ -8197,19 +8208,31 @@
             } catch (e) {}
         }
         let chatPressTimer = null;
+        let chatPressStartXY = null;
+        let chatPressFired = false;
         function chatRowPressStart(ev, id) {
             chatRowPressCancel();
+            chatPressFired = false;
+            chatPressStartXY = { x: ev.clientX || 0, y: ev.clientY || 0 };
             chatPressTimer = setTimeout(function () {
                 chatPressTimer = null;
+                chatPressFired = true;
                 chatState.selectedId = id;
                 try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
                 renderChat();
-            }, 500);
+            }, 450);
+        }
+        function chatRowPressMove(ev) {
+            if (!chatPressTimer || !chatPressStartXY) return;
+            const dx = Math.abs((ev.clientX || 0) - chatPressStartXY.x);
+            const dy = Math.abs((ev.clientY || 0) - chatPressStartXY.y);
+            if (dx > 14 || dy > 14) chatRowPressCancel();
         }
         function chatRowPressCancel() {
             if (chatPressTimer) { clearTimeout(chatPressTimer); chatPressTimer = null; }
         }
         function chatRowClicked(id) {
+            if (chatPressFired) { chatPressFired = false; return; }
             if (chatState.selectedId) { chatState.selectedId = ''; renderChat(); return; }
             openChat(id);
         }
@@ -8249,6 +8272,74 @@
             chatState.selectedId = '';
             renderChat();
         }
+        // অ্যাডমিন চ্যাট মুছলে বার্তাসহ সার্ভার থেকে সম্পূর্ণ মুছে যায়, সবার তালিকা থেকে যায়।
+        function chatAskDeleteChat(id) {
+            if (!isAdmin()) { alert('চ্যাট মোছার ক্ষমতা শুধু কর্তৃপক্ষের।'); return; }
+            const c = chatState.chats.filter(function (x) { return x.id === id; })[0];
+            const name = c ? chatDisplayName(c) : 'এই চ্যাট';
+            chatCloseDeleteBox();
+            const ov = document.createElement('div');
+            ov.className = 'chat-del-overlay';
+            ov.id = 'chatDelOverlay';
+            ov.innerHTML = '<div class="chat-del-box" role="alertdialog" aria-modal="true">' +
+                '<div class="ic"><i class="fas fa-trash"></i></div>' +
+                '<h3>চ্যাট মুছে ফেলবেন?</h3>' +
+                '<p>“' + chatEsc(name) + '” চ্যাটটা সব বার্তাসহ সম্পূর্ণ মুছে যাবে। সবার তালিকা থেকেই চলে যাবে, আর ফিরিয়ে আনা যাবে না।</p>' +
+                '<div class="err" id="chatDelErr"></div>' +
+                '<div class="chat-del-btns">' +
+                '<button class="chat-del-cancel" id="chatDelCancel" onclick="chatCloseDeleteBox()">বাতিল</button>' +
+                '<button class="chat-del-go" id="chatDelGo" onclick="chatDeleteChat(\'' + id + '\')">হ্যাঁ, মুছে ফেলুন</button>' +
+                '</div></div>';
+            ov.addEventListener('click', function (e) { if (e.target === ov) chatCloseDeleteBox(); });
+            document.body.appendChild(ov);
+        }
+        function chatCloseDeleteBox() {
+            const ov = document.getElementById('chatDelOverlay');
+            if (ov) ov.remove();
+        }
+        async function chatDeleteChat(id) {
+            const go = document.getElementById('chatDelGo');
+            const cancel = document.getElementById('chatDelCancel');
+            const errBox = document.getElementById('chatDelErr');
+            if (go) { go.disabled = true; go.textContent = 'মুছা হচ্ছে...'; }
+            if (cancel) cancel.disabled = true;
+            if (errBox) errBox.style.display = 'none';
+            try {
+                const ref = db.collection('chats').doc(id);
+                // আগে সব বার্তা, তারপর চ্যাটটা নিজে
+                for (let round = 0; round < 50; round++) {
+                    const snap = await ref.collection('messages').limit(400).get();
+                    if (snap.empty) break;
+                    const batch = db.batch();
+                    snap.forEach(function (d) { batch.delete(d.ref); });
+                    await batch.commit();
+                    if (snap.size < 400) break;
+                }
+                await ref.delete();
+                // সার্ভারে সত্যি মুছেছে কিনা যাচাই: doc না থাকলে Rules permission-denied দেয়, সেটাও মোছার প্রমাণ
+                let gone = false;
+                try { const chk = await ref.get(); gone = !chk.exists; }
+                catch (chkErr) { gone = chkErr && chkErr.code === 'permission-denied'; }
+                if (!gone) throw new Error('সার্ভারে এখনো চ্যাটটা আছে');
+                chatState.chats = chatState.chats.filter(function (x) { return x.id !== id; });
+                chatState.selectedId = '';
+                if (chatState.openId === id) {
+                    if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} chatState.unsubMsgs = null; }
+                    chatState.openId = ''; chatState.messages = []; chatState.view = 'list';
+                }
+                chatCloseDeleteBox();
+                renderChat();
+                showSavedToast('চ্যাটটা সম্পূর্ণ মুছে ফেলা হয়েছে।');
+            } catch (err) {
+                console.error(err);
+                if (go) { go.disabled = false; go.textContent = 'আবার চেষ্টা করুন'; }
+                if (cancel) cancel.disabled = false;
+                if (errBox) {
+                    errBox.textContent = 'চ্যাট মোছা যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।';
+                    errBox.style.display = 'block';
+                }
+            }
+        }
         function chatSelectionBarHtml() {
             const id = chatState.selectedId;
             const c = chatState.chats.filter(function (x) { return x.id === id; })[0];
@@ -8259,7 +8350,9 @@
                 '<button class="chat-icon-btn" title="না-পড়া হিসেবে চিহ্ন দিন" onclick="chatMarkUnread(\'' + id + '\')"><i class="fas fa-envelope"></i></button>' +
                 '<button class="chat-icon-btn" title="' + (chatIsPinned(id) ? 'পিন খুলুন' : 'পিন করুন') + '" onclick="chatTogglePin(\'' + id + '\')"><i class="fas fa-thumbtack"' + (chatIsPinned(id) ? ' style="color:#22c55e"' : '') + '></i></button>' +
                 '<button class="chat-icon-btn" title="' + (chatIsMuted(id) ? 'শব্দ চালু করুন' : 'শব্দ বন্ধ করুন') + '" onclick="chatToggleMute(\'' + id + '\')"><i class="fas ' + (chatIsMuted(id) ? 'fa-bell' : 'fa-bell-slash') + '"></i></button>' +
-                '<button class="chat-icon-btn" title="তালিকা থেকে মুছুন" onclick="chatHideChat(\'' + id + '\')"><i class="fas fa-trash"></i></button>' +
+                (isAdmin()
+                    ? '<button class="chat-icon-btn" title="চ্যাট মুছুন" onclick="chatAskDeleteChat(\'' + id + '\')"><i class="fas fa-trash" style="color:#f87171"></i></button>'
+                    : '<button class="chat-icon-btn" title="তালিকা থেকে মুছুন" onclick="chatHideChat(\'' + id + '\')"><i class="fas fa-trash"></i></button>') +
                 '</div>';
         }
         function renderChat() {
@@ -8320,7 +8413,7 @@
                 const name = chatDisplayName(c);
                 const unread = Number((c.unread || {})[k] || 0);
                 const last = c.lastMessage ? ((c.type === 'group' && c.lastSenderName ? c.lastSenderName + ': ' : '') + c.lastMessage) : 'এখনো কোনো বার্তা নেই';
-                return '<button class="chat-row" style="' + (chatState.selectedId === c.id ? 'background:rgba(var(--th-accent-rgb),.25)' : '') + '" onclick="chatRowClicked(\'' + c.id + '\')" onpointerdown="chatRowPressStart(event,\'' + c.id + '\')" onpointerup="chatRowPressCancel()" onpointerleave="chatRowPressCancel()" onpointermove="chatRowPressCancel()" oncontextmenu="event.preventDefault()">' +
+                return '<button class="chat-row" style="' + (chatState.selectedId === c.id ? 'background:rgba(var(--th-accent-rgb),.25)' : '') + '" onclick="chatRowClicked(\'' + c.id + '\')" onpointerdown="chatRowPressStart(event,\'' + c.id + '\')" onpointerup="chatRowPressCancel()" onpointerleave="chatRowPressCancel()" onpointermove="chatRowPressMove(event)" oncontextmenu="event.preventDefault()">' +
                     chatChatAvatarHtml(c) +
                     '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(name) + '</span>' +
                     '<div class="chat-row-last">' + chatEsc(last) + '</div></span>' +
@@ -8471,6 +8564,7 @@
             if (isAdmin()) menuItems.push(['সদস্য অনুমোদন', "chatSetView('members')", 'fa-user-check']);
             menuItems.push(['মিটিং', "chatComingSoon('মিটিং')", 'fa-video']);
             menuItems.push(['সেটিংস', "chatSetView('settings')", 'fa-gear']);
+            if (isAdmin()) menuItems.push(['চ্যাট মুছুন', "chatAskDeleteChat('" + chatState.openId + "')", 'fa-trash']);
             const hasDraft = !!draft.trim();
             const composer = chatRec.active
                 ? '<div class="chat-composer"><div class="chat-rec-bar"><span class="chat-rec-dot"></span>' +

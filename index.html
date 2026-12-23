@@ -7764,7 +7764,7 @@
             startedFor: '', me: '', allowed: false, members: [], memberMap: {},
             chats: [], openId: '', messages: [], view: 'list', search: '',
             unsubMembers: null, unsubChats: null, unsubMsgs: null,
-            knownLastAt: {}, firstChatsSnap: true, loadError: '', pendingSends: {}, readMarkedFor: {}
+            knownLastAt: {}, firstChatsSnap: true, loadError: '', pendingSends: {}, readMarkedFor: {}, msgLoaded: false, restartMsgs: null, msgWatch: null
         };
         function chatEsc(t) { return escapeBellHtml(t == null ? '' : t); }
         function chatKey(email) { return String(email || '').toLowerCase().replace(/\./g, '_'); }
@@ -7950,8 +7950,15 @@
                     chatState.chats = list;
                     updateChatBadges();
                     if (currentTab === 'comm-chat' && chatState.view === 'list') renderChat();
-                }, function (err) { console.error(err); });
+                }, function (err) { console.error(err); chatState.unsubChats = null; setTimeout(function () { if (chatState.startedFor && chatState.allowed && !chatState.unsubChats) startChatsListener(); }, 2000); });
         }
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && chatState.view === 'chat' && chatState.restartMsgs) chatState.restartMsgs();
+        });
+        window.addEventListener('online', function () {
+            if (chatState.view === 'chat' && chatState.restartMsgs) chatState.restartMsgs();
+            if (chatState.startedFor && chatState.allowed && !chatState.unsubChats) startChatsListener();
+        });
         function initChat() { initChatListeners(); if (typeof chatSyncMutedToSw === 'function') chatSyncMutedToSw(); renderChat(); }
         function chatSetView(view, fromHistory) {
             chatState.view = view;
@@ -8771,44 +8778,70 @@
             } catch (err) { console.error(err); alert('গ্রুপ বানানো যায়নি। (' + (err.code || err.message) + ')'); }
         }
         function openChat(id, fromHistory) {
-            chatState.openId = id; chatState.view = 'chat'; chatState.messages = [];
+            chatState.openId = id; chatState.view = 'chat'; chatState.messages = []; chatState.msgLoaded = false;
             if (!fromHistory) navPush('comm-chat', 'chat', { chatView: 'thread', chatId: id });
-            if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} }
             renderChat();
-            let msgListenerRetries = 0;
+            let retries = 0;
+            const applySnap = function (snap) {
+                if (chatState.openId !== id) return;
+                retries = 0;
+                const serverMsgs = [];
+                snap.forEach(function (doc) {
+                    const d = doc.data() || {}; d.id = doc.id;
+                    d.atMs = chatTsMs(d.at) || (doc.metadata && doc.metadata.hasPendingWrites ? Date.now() : 0);
+                    if (doc.metadata && doc.metadata.hasPendingWrites && d.senderEmail === chatState.me) d.pending = true;
+                    serverMsgs.push(d);
+                });
+                serverMsgs.sort(function (a, b) { return (a.atMs || 0) - (b.atMs || 0); });
+                const serverCids = {};
+                serverMsgs.forEach(function (d) { if (d.cid) serverCids[d.cid] = true; });
+                const locals = chatState.messages.filter(function (m) {
+                    return (m.pending || m.failed) && m.cid && !serverCids[m.cid] &&
+                        !serverMsgs.some(function (d) { return d.id === m.id; });
+                });
+                // খালি cache দিয়ে পর্দার বার্তা মুছে ফেলবে না; সার্ভার থেকে টাটকা আনো
+                const fromCache = snap.metadata && snap.metadata.fromCache;
+                if (fromCache && !serverMsgs.length && chatState.messages.length) { fetchMsgsFromServer(); return; }
+                chatState.messages = serverMsgs.concat(locals)
+                    .sort(function (a, b) { return (a.atMs || chatTsMs(a.at) || 0) - (b.atMs || chatTsMs(b.at) || 0); });
+                if (!fromCache || serverMsgs.length) chatState.msgLoaded = true;
+                if (currentTab === 'comm-chat' && chatState.view === 'chat' && chatState.openId === id) {
+                    if (chatState.msgLoaded && !chatState.messages.length) renderChat(); else chatSyncThreadDom();
+                }
+                markChatRead(id);
+                // cache খালি কিন্তু চ্যাটে শেষ বার্তা আছে মানেই বার্তা সার্ভারে আছে, সরাসরি আনো
+                const c = chatState.chats.filter(function (x) { return x.id === id; })[0];
+                if (fromCache && !serverMsgs.length && c && c.lastMessage) fetchMsgsFromServer();
+            };
+            const fetchMsgsFromServer = function () {
+                db.collection('chats').doc(id).collection('messages')
+                    .orderBy('at', 'desc').limit(80).get({ source: 'server' })
+                    .then(applySnap).catch(function () {});
+            };
             const startMsgListener = function () {
+                if (chatState.openId !== id) return;
+                if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} chatState.unsubMsgs = null; }
                 chatState.unsubMsgs = db.collection('chats').doc(id).collection('messages')
                     .orderBy('at', 'desc').limit(80)
-                    .onSnapshot(function (snap) {
-                        const serverMsgs = [];
-                        snap.forEach(function (doc) {
-                            const d = doc.data() || {}; d.id = doc.id;
-                            d.atMs = chatTsMs(d.at) || (doc.metadata && doc.metadata.hasPendingWrites ? Date.now() : 0);
-                            if (doc.metadata && doc.metadata.hasPendingWrites && d.senderEmail === chatState.me) d.pending = true;
-                            serverMsgs.push(d);
-                        });
-                        serverMsgs.sort(function (a, b) { return (a.atMs || 0) - (b.atMs || 0); });
-                        const serverCids = {};
-                        serverMsgs.forEach(function (d) { if (d.cid) serverCids[d.cid] = true; });
-                        // সার্ভারে এখনো না-ওঠা নিজের বার্তা পর্দায় থাকবে
-                        const locals = chatState.messages.filter(function (m) {
-                            return (m.pending || m.failed) && m.cid && !serverCids[m.cid] &&
-                                !serverMsgs.some(function (d) { return d.id === m.id; });
-                        });
-                        chatState.messages = serverMsgs.concat(locals)
-                            .sort(function (a, b) { return (a.atMs || chatTsMs(a.at) || 0) - (b.atMs || chatTsMs(b.at) || 0); });
-                        if (currentTab === 'comm-chat' && chatState.view === 'chat' && chatState.openId === id) chatSyncThreadDom();
-                        markChatRead(id);
-                    }, function (err) {
+                    .onSnapshot(applySnap, function (err) {
                         console.error(err);
-                        // নতুন চ্যাটের doc তৈরি হতে এক মুহূর্ত লাগলে আবার শোনা শুরু করো
-                        if (msgListenerRetries < 5 && chatState.openId === id) {
-                            msgListenerRetries++;
-                            setTimeout(function () { if (chatState.openId === id) startMsgListener(); }, 700);
-                        }
+                        // সংযোগ ভাঙলে নিজে আবার জোড়া লাগবে, কখনো মরে থাকবে না
+                        retries++;
+                        setTimeout(startMsgListener, Math.min(10000, 700 * retries));
                     });
             };
+            chatState.restartMsgs = function () { retries = 0; startMsgListener(); fetchMsgsFromServer(); };
             startMsgListener();
+            fetchMsgsFromServer();
+            // পাহারা: চ্যাটে নতুন বার্তা আছে অথচ পর্দায় নেই বুঝলেই সার্ভার থেকে আনো ও আবার শোনো
+            if (chatState.msgWatch) clearInterval(chatState.msgWatch);
+            chatState.msgWatch = setInterval(function () {
+                if (chatState.openId !== id || chatState.view !== 'chat') { clearInterval(chatState.msgWatch); chatState.msgWatch = null; return; }
+                const c = chatState.chats.filter(function (x) { return x.id === id; })[0];
+                if (!c || !c.lastMessage) return;
+                const lastMs = chatState.messages.length ? chatMsgMs(chatState.messages[chatState.messages.length - 1]) : 0;
+                if (chatTsMs(c.lastAt) > lastMs + 2000) { fetchMsgsFromServer(); startMsgListener(); }
+            }, 8000);
             markChatRead(id);
         }
         function markChatRead(id) {
@@ -8931,7 +8964,7 @@
                 '<button class="chat-icon-btn" title="অডিও কল" onclick="chatComingSoon(\'অডিও কল\')"><i class="fas fa-phone"></i></button>' +
                 '<span class="chat-menu-wrap"><button class="chat-icon-btn" title="মেনু" onclick="chatMenuToggle(\'thread\',event)"><i class="fas fa-ellipsis-vertical"></i></button>' +
                 (chatState.menu === 'thread' ? chatMenuHtml(menuItems) : '') + '</span></div>' +
-                '<div class="chat-msgs wp-' + chatWallpaper() + '" id="chatMsgs">' + (bubbles || '<div class="chat-empty">এখনো কোনো বার্তা নেই। প্রথম বার্তাটা পাঠান।</div>') + '</div>' +
+                '<div class="chat-msgs wp-' + chatWallpaper() + '" id="chatMsgs">' + (bubbles || '<div class="chat-empty">' + (chatState.msgLoaded ? 'এখনো কোনো বার্তা নেই। প্রথম বার্তাটা পাঠান।' : 'বার্তা আসছে...') + '</div>') + '</div>' +
                 emojiPanel + composer + '</div>';
             const box = document.getElementById('chatMsgs');
             if (box) box.scrollTop = wasNearBottom ? box.scrollHeight : prevScroll;
@@ -9073,7 +9106,17 @@
         }
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('sw.js?v=76', { updateViaCache: 'none' }).catch(function (err) { console.error('SW', err); });
+                var hadController = !!navigator.serviceWorker.controller;
+                var swReloaded = false;
+                navigator.serviceWorker.addEventListener('controllerchange', function () {
+                    if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
+                });
+                navigator.serviceWorker.register('sw.js?v=77', { updateViaCache: 'none' }).then(function (reg) {
+                    reg.update().catch(function () {});
+                    document.addEventListener('visibilitychange', function () {
+                        if (!document.hidden) reg.update().catch(function () {});
+                    });
+                }).catch(function (err) { console.error('SW', err); });
             });
         }
     </script>

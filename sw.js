@@ -3,8 +3,8 @@
 // Firebase Cloud Messaging push নোটিফিকেশন দেখানো
 // (অ্যাপ বন্ধ থাকলেও ডাটা চালু থাকলে বার্তা এলে জানান আসবে)।
 // madrasaOfflineV1 madrasaAuthPersistV4 madrasaPresenceV2
-var SHELL_CACHE = 'madrasa-shell-v67';
-var SHELL_FILES = ['./', './index.html', './manifest.json', './icon.svg', './prayer.js'];
+var SHELL_CACHE = 'madrasa-shell-v68';
+var SHELL_FILES = ['./', './index.html', './manifest.json', './icon.svg', './prayer-v68.js'];
 // অ্যাপ চালাতে লাগে এমন বাইরের ফাইল (Tailwind, আইকন, ফন্ট, Firebase SDK):
 // একবার নেটে খুললে এগুলো cache হয়ে থাকে, পরে অফলাইনেও অ্যাপ সাজানো দেখায়।
 var CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'www.gstatic.com',
@@ -51,6 +51,20 @@ self.addEventListener('fetch', function (event) {
                 return caches.match('./index.html', { ignoreSearch: true }).then(function (cached) {
                     return cached || new Response('ইন্টারনেট নেই। একবার নেট চালু করে অ্যাপটা খুলুন, তারপর অফলাইনেও চলবে।',
                         { status: 504, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+                });
+            })
+        );
+        return;
+    }
+    if (sameOrigin && url.pathname.endsWith('.js')) {
+        // নিজের JS ফাইল: আগে নেট থেকে টাটকা, নেট না থাকলে cache থেকে
+        event.respondWith(
+            fetch(request.url, { cache: 'no-store', credentials: 'same-origin' }).then(function (response) {
+                cachePut(request, response);
+                return response;
+            }).catch(function () {
+                return caches.match(request, { ignoreSearch: true }).then(function (cached) {
+                    return cached || new Response('', { status: 504 });
                 });
             })
         );

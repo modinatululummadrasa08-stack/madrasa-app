@@ -273,24 +273,9 @@
         if (btn) btn.setAttribute('aria-label', r[0] + ', ' + time.textContent + ', বিস্তারিত দেখুন');
     }
 
-    // ---------- হোমের অংশ ----------
+    // ---------- হোমের অংশ (শুধু ব্যানারের বোতাম) ----------
     function renderHome() {
         renderBannerBtn();
-        var box = document.getElementById('prayerHome');
-        if (!box) return;
-        injectCss();
-        var info = nowInfo(), day = info.day, st = info.st;
-        var times = [day.fajr, day.dhuhr, day.asr, day.maghrib, day.isha];
-        var cells = NAMES.map(function (n, i) {
-            return '<div class="pr-cell' + (st.highlight === i ? ' on' : '') + '"><div class="n">' + n + '</div><div class="t">' + bnTime(times[i]) + '</div></div>';
-        }).join('');
-        box.innerHTML =
-            '<div class="pr-card pr-home" onclick="switchTab(\'prayer\')" role="button" aria-label="নামাজের ওয়াক্ত">' +
-            '<div class="pr-home-top"><span class="pr-home-title">🕌 নামাজের ওয়াক্ত</span>' +
-            '<span class="pr-place">📍 ' + esc(info.place.name) + (info.place.sub ? ', ' + esc(info.place.sub) : '') + '</span></div>' +
-            '<div class="pr-home-top" style="margin-top:.35rem"><span class="pr-next">পরের ওয়াক্ত: ' + NAMES[st.nextIdx] + ' ' + bnTime(st.nextAt, true) + '</span>' +
-            '<span class="pr-remain">বাকি ' + bnRemaining(st.remaining) + '</span></div>' +
-            '<div class="pr-row5">' + cells + '</div></div>';
     }
 
     // ---------- নামাজের পেজ ----------

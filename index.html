@@ -6868,8 +6868,7 @@
                 '<h3>আয়-ব্যয় — ' + esc(accMonthLabel(month)) + '</h3>' +
                 '<table><tr><th>তারিখ</th><th>বিবরণ</th><th>আয়</th><th>ব্যয়</th></tr>' + trs +
                 '<tr><th colspan="2" style="text-align:right">মোট</th><th style="text-align:right">' + accMoney(mIn) + '</th><th style="text-align:right">' + accMoney(mOut) + '</th></tr></table>' +
-                '<p>মাসের অবশিষ্ট: <b>' + accMoney(mIn - mOut) + '</b></p><div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgLightCap"></div></div>
-</body></html>');
+                '<p>মাসের অবশিষ্ট: <b>' + accMoney(mIn - mOut) + '</b></p></body></html>');
             w.document.close(); w.focus(); w.print();
         }
 
@@ -8636,5 +8635,6 @@
             });
         }
     </script>
+<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgLightCap"></div></div>
 </body>
     </html>

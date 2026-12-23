@@ -2370,7 +2370,7 @@
         // synchronizeTabs-ও বাদ: এক ট্যাব primary হয়ে ঘুমিয়ে গেলে অন্য
         // ট্যাবের লেখা তার অপেক্ষায় আটকে থাকত। এখন প্রতি ট্যাব নিজে সরাসরি
         // সার্ভারে লিখবে; অফলাইন জমা প্রথম ট্যাবেই থাকবে।
-        try { db.settings({ cacheSizeBytes: 50 * 1024 * 1024, experimentalForceLongPolling: true }); } catch (e) { console.error(e); }
+        try { db.settings({ cacheSizeBytes: 50 * 1024 * 1024, experimentalAutoDetectLongPolling: true }); } catch (e) { console.error(e); } // দ্রুত streaming পথ; আটকালে নিজে long-polling-এ নেমে যাবে
         window.__madrasaOfflineReady = db.enablePersistence()
             .catch(function (err) {
                 // কোনো ব্রাউজারে না চললে অ্যাপ আগের মতো অনলাইনেই চলবে, ভাঙবে না
@@ -7764,7 +7764,7 @@
             startedFor: '', me: '', allowed: false, members: [], memberMap: {},
             chats: [], openId: '', messages: [], view: 'list', search: '',
             unsubMembers: null, unsubChats: null, unsubMsgs: null,
-            knownLastAt: {}, firstChatsSnap: true, loadError: ''
+            knownLastAt: {}, firstChatsSnap: true, loadError: '', pendingSends: {}, readMarkedFor: {}
         };
         function chatEsc(t) { return escapeBellHtml(t == null ? '' : t); }
         function chatKey(email) { return String(email || '').toLowerCase().replace(/\./g, '_'); }
@@ -7914,7 +7914,7 @@
                 maybeRegisterChatPushToken();
                 if (!chatState.allowed && chatState.unsubChats) { try { chatState.unsubChats(); } catch (e) {} chatState.unsubChats = null; chatState.chats = []; }
                 updateChatBadges();
-                if (currentTab === 'comm-chat') renderChat();
+                if (currentTab === 'comm-chat' && chatState.view !== 'chat') renderChat();
             }, function (err) {
                 // Rules এখনো প্রকাশ না হলে এখানে আসবে
                 chatState.allowed = isAdmin();
@@ -8086,11 +8086,15 @@
             });
         }
         // যেকোনো ধরনের বার্তা পাঠানো (লেখা/ছবি/কণ্ঠ/ফাইল) — unread, lastMessage, push আগের নিয়মেই
+        // দ্রুত পাঠানো: বার্তা নিজের পর্দায় সাথে সাথে (অপেক্ষার চিহ্নসহ),
+        // সার্ভারে ওঠা পিছনে; ব্যর্থ হলে নিজে আবার চেষ্টা, তবু না হলে লাল চিহ্ন + আবার পাঠানোর বোতাম।
+        function chatNewCid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
         async function chatSendPayload(chatId, payload, preview) {
             const c = chatState.chats.filter(function (x) { return x.id === chatId; })[0];
             const myName = chatMyName();
+            const cid = chatNewCid();
             const msg = {
-                senderEmail: chatState.me, senderName: myName,
+                senderEmail: chatState.me, senderName: myName, cid: cid,
                 kind: payload.kind || 'text', text: payload.text || '',
                 at: firebase.firestore.FieldValue.serverTimestamp()
             };
@@ -8098,7 +8102,33 @@
             if (payload.fileName) msg.fileName = payload.fileName;
             if (payload.fileSize) msg.fileSize = payload.fileSize;
             if (payload.duration) msg.duration = payload.duration;
-            const msgWrite = db.collection('chats').doc(chatId).collection('messages').add(msg);
+            chatState.pendingSends[cid] = { chatId: chatId, payload: payload, preview: preview };
+            // নিজের পর্দায় সাথে সাথে দেখাও
+            if (chatState.openId === chatId) {
+                const local = Object.assign({}, msg, { id: cid, at: null, atMs: Date.now(), pending: true });
+                delete local.at;
+                chatState.messages.push(local);
+                chatSyncThreadDom();
+            }
+            // push জানান সার্ভার-লেখার অপেক্ষা না করে সমান্তরালে
+            notifyChatPush(chatId, preview || payload.text || 'নতুন বার্তা');
+            await chatDeliverPayload(cid);
+        }
+        async function chatDeliverPayload(cid) {
+            const job = chatState.pendingSends[cid];
+            if (!job) return;
+            const chatId = job.chatId, payload = job.payload, preview = job.preview;
+            const c = chatState.chats.filter(function (x) { return x.id === chatId; })[0];
+            const myName = chatMyName();
+            const msg = {
+                senderEmail: chatState.me, senderName: myName, cid: cid,
+                kind: payload.kind || 'text', text: payload.text || '',
+                at: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            if (payload.data) msg.data = payload.data;
+            if (payload.fileName) msg.fileName = payload.fileName;
+            if (payload.fileSize) msg.fileSize = payload.fileSize;
+            if (payload.duration) msg.duration = payload.duration;
             const upd = {
                 lastMessage: String(preview || payload.text || '').slice(0, 160),
                 lastSender: chatState.me, lastSenderName: myName,
@@ -8108,8 +8138,37 @@
             ((c && c.members) || []).forEach(function (m) {
                 if (m !== chatState.me) upd['unread.' + chatKey(m)] = firebase.firestore.FieldValue.increment(1);
             });
-            await Promise.all([msgWrite, db.collection('chats').doc(chatId).update(upd)]);
-            notifyChatPush(chatId, preview || payload.text || 'নতুন বার্তা');
+            let lastErr = null;
+            for (let attempt = 0; attempt < 4; attempt++) {
+                try {
+                    // নির্দিষ্ট doc id (cid): আবার চেষ্টায় একই বার্তা দুবার হবে না
+                    await Promise.all([
+                        db.collection('chats').doc(chatId).collection('messages').doc(cid).set(msg),
+                        db.collection('chats').doc(chatId).update(upd)
+                    ]);
+                    delete chatState.pendingSends[cid];
+                    chatMarkLocalSent(cid);
+                    return;
+                } catch (err) {
+                    lastErr = err;
+                    if (attempt < 3) await new Promise(function (r) { setTimeout(r, 500 * (attempt + 1)); });
+                }
+            }
+            chatMarkLocalFailed(cid);
+            throw lastErr || new Error('send-failed');
+        }
+        function chatMarkLocalSent(cid) {
+            const m = chatState.messages.filter(function (x) { return x.cid === cid; })[0];
+            if (m && m.pending) { m.pending = false; m.failed = false; chatSyncThreadDom(); }
+        }
+        function chatMarkLocalFailed(cid) {
+            const m = chatState.messages.filter(function (x) { return x.cid === cid; })[0];
+            if (m) { m.pending = false; m.failed = true; chatSyncThreadDom(); }
+        }
+        function chatRetrySend(cid) {
+            const m = chatState.messages.filter(function (x) { return x.cid === cid; })[0];
+            if (m) { m.failed = false; m.pending = true; chatSyncThreadDom(); }
+            chatDeliverPayload(cid).catch(function () {});
         }
         async function chatSendImageData(chatId, dataUrl) {
             try { await chatSendPayload(chatId, { kind: 'image', data: dataUrl }, '📷 ছবি'); }
@@ -8161,24 +8220,34 @@
             openChat(id);
             if (pending) chatSendImageData(id, pending.data);
         }
-        async function chatDirectChatId(otherEmail) {
-            const other = String(otherEmail).toLowerCase();
+        function chatEnsureDirectDoc(other) {
             const id = 'd_' + [chatState.me, other].sort().map(chatKey).join('__');
-            try {
-                const ref = db.collection('chats').doc(id);
-                let snap = null;
-                try { snap = await ref.get(); } catch (getErr) { snap = null; }
-                if (!snap || !snap.exists) {
-                    await ref.set({
-                        type: 'direct', name: '', members: [chatState.me, other],
-                        lastMessage: '', lastSender: '', lastSenderName: '',
-                        lastAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        createdBy: chatState.me, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        unread: {}, lastRead: {}
-                    });
-                }
-                return id;
-            } catch (err) { console.error(err); alert('চ্যাট খোলা যায়নি। আবার চেষ্টা করুন। (' + (err.code || err.message) + ')'); return ''; }
+            if (!chatState.chats.some(function (x) { return x.id === id; })) {
+                chatState.chats.unshift({ id: id, type: 'direct', name: '', members: [chatState.me, other], lastMessage: '', unread: {} });
+            }
+            const ref = db.collection('chats').doc(id);
+            ref.get().then(function (snap) {
+                if (!snap.exists) return ref.set({
+                    type: 'direct', name: '', members: [chatState.me, other],
+                    lastMessage: '', lastSender: '', lastSenderName: '',
+                    lastAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdBy: chatState.me, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    unread: {}, lastRead: {}
+                });
+            }).catch(function () {
+                // doc না থাকলে get-এ permission-denied আসতে পারে; তখন তৈরি করে দাও
+                ref.set({
+                    type: 'direct', name: '', members: [chatState.me, other],
+                    lastMessage: '', lastSender: '', lastSenderName: '',
+                    lastAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdBy: chatState.me, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    unread: {}, lastRead: {}
+                }, { merge: true }).catch(function (e) { console.error(e); });
+            });
+            return id;
+        }
+        async function chatDirectChatId(otherEmail) {
+            return chatEnsureDirectDoc(String(otherEmail).toLowerCase());
         }
         // চ্যাটের ভিতরে ফাইল জোড়া / ক্যামেরা
         async function chatAttachChanged(input) {
@@ -8327,7 +8396,7 @@
         }
         function chatMsgBodyHtml(m) {
             if (m.kind === 'image' && m.data) {
-                return '<img class="chat-msg-img" src="' + m.data + '" alt="ছবি" onclick="chatOpenImage(this)">' +
+                return '<img class="chat-msg-img" loading="lazy" decoding="async" src="' + m.data + '" alt="ছবি" onclick="chatOpenImage(this)">' +
                     (m.text ? chatEsc(m.text) : '');
             }
             if (m.kind === 'voice' && m.data) {
@@ -8349,7 +8418,7 @@
             const other = chatOtherEmail(c);
             const masked = chatMaskEmail(other);
             const cached = chatPresenceCache[other];
-            if (cached && Date.now() - cached.at < 60000) return masked + (cached.text ? ' · ' + cached.text : '');
+            if (cached && Date.now() - cached.at < 300000) return masked + (cached.text ? ' · ' + cached.text : '');
             if (!cached || !cached.fetching) {
                 chatPresenceCache[other] = { text: cached ? cached.text : '', at: cached ? cached.at : 0, fetching: true };
                 db.collection('presence').doc(other).get().then(function (snap) {
@@ -8635,13 +8704,18 @@
                 '<button class="chat-fab" title="সব সদস্য" onclick="chatSetView(\'new\')"><i class="fas fa-comment-dots"></i></button>' +
                 '</div>';
         }
+        let chatSearchTimer = null;
         function chatSearchChanged(v) {
             chatState.search = v;
-            const root = document.getElementById('chatRoot');
-            const pos = document.activeElement && document.activeElement.selectionStart;
-            renderChatList(root);
-            const inp = root.querySelector('.chat-search input');
-            if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
+            clearTimeout(chatSearchTimer);
+            chatSearchTimer = setTimeout(function () {
+                const root = document.getElementById('chatRoot');
+                if (!root || chatState.view !== 'list') return;
+                const pos = document.activeElement && document.activeElement.selectionStart;
+                renderChatList(root);
+                const inp = root.querySelector('.chat-search input');
+                if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
+            }, 120);
         }
         function chatAllPeople() {
             const map = {};
@@ -8664,26 +8738,10 @@
                 '<div class="chat-note" style="padding:.6rem 1rem 0">সবার প্রোফাইল এখানে আছে। যাঁকে মেসেজ করতে চান, তাঁর নামে চাপ দিন।</div>' +
                 '<div class="chat-list">' + (rows || '<div class="chat-empty">অনুমোদিত সদস্য এখনো যোগ করা হয়নি।' + (isAdmin() ? '<br>"কে কখন ঢুকেছে" তালিকা থেকে "চ্যাটে যোগ করুন" চাপ দিয়ে শিক্ষকদের যোগ করুন।' : '') + '</div>') + '</div></div>';
         }
-        async function startDirectChat(otherEmail) {
-            const other = String(otherEmail).toLowerCase();
-            const id = 'd_' + [chatState.me, other].sort().map(chatKey).join('__');
-            try {
-                const ref = db.collection('chats').doc(id);
-                // নতুন চ্যাটের doc না থাকলে Rules-এর read নিয়ম resource.data
-                // যাচাই করতে গিয়ে permission-denied দেয়; তখন doc নেই ধরে তৈরি করো।
-                let snap = null;
-                try { snap = await ref.get(); } catch (getErr) { snap = null; }
-                if (!snap || !snap.exists) {
-                    await ref.set({
-                        type: 'direct', name: '', members: [chatState.me, other],
-                        lastMessage: '', lastSender: '', lastSenderName: '',
-                        lastAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        createdBy: chatState.me, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        unread: {}, lastRead: {}
-                    });
-                }
-                openChat(id);
-            } catch (err) { console.error(err); alert('চ্যাট খোলা যায়নি। আবার চেষ্টা করুন। (' + (err.code || err.message) + ')'); }
+        function startDirectChat(otherEmail) {
+            // চাপের সাথে সাথে চ্যাট খুলবে; সার্ভারে doc তৈরি পিছনে হবে
+            const id = chatEnsureDirectDoc(String(otherEmail).toLowerCase());
+            openChat(id);
         }
         function renderChatGroupForm(root) {
             const people = chatAllPeople();
@@ -8717,21 +8775,110 @@
             if (!fromHistory) navPush('comm-chat', 'chat', { chatView: 'thread', chatId: id });
             if (chatState.unsubMsgs) { try { chatState.unsubMsgs(); } catch (e) {} }
             renderChat();
-            chatState.unsubMsgs = db.collection('chats').doc(id).collection('messages')
-                .orderBy('at', 'asc').limit(300)
-                .onSnapshot(function (snap) {
-                    chatState.messages = [];
-                    snap.forEach(function (doc) { const d = doc.data() || {}; d.id = doc.id; chatState.messages.push(d); });
-                    if (currentTab === 'comm-chat' && chatState.view === 'chat' && chatState.openId === id) renderChatThread(document.getElementById('chatRoot'));
-                    markChatRead(id);
-                }, function (err) { console.error(err); });
+            let msgListenerRetries = 0;
+            const startMsgListener = function () {
+                chatState.unsubMsgs = db.collection('chats').doc(id).collection('messages')
+                    .orderBy('at', 'desc').limit(80)
+                    .onSnapshot(function (snap) {
+                        const serverMsgs = [];
+                        snap.forEach(function (doc) {
+                            const d = doc.data() || {}; d.id = doc.id;
+                            d.atMs = chatTsMs(d.at) || (doc.metadata && doc.metadata.hasPendingWrites ? Date.now() : 0);
+                            if (doc.metadata && doc.metadata.hasPendingWrites && d.senderEmail === chatState.me) d.pending = true;
+                            serverMsgs.push(d);
+                        });
+                        serverMsgs.sort(function (a, b) { return (a.atMs || 0) - (b.atMs || 0); });
+                        const serverCids = {};
+                        serverMsgs.forEach(function (d) { if (d.cid) serverCids[d.cid] = true; });
+                        // সার্ভারে এখনো না-ওঠা নিজের বার্তা পর্দায় থাকবে
+                        const locals = chatState.messages.filter(function (m) {
+                            return (m.pending || m.failed) && m.cid && !serverCids[m.cid] &&
+                                !serverMsgs.some(function (d) { return d.id === m.id; });
+                        });
+                        chatState.messages = serverMsgs.concat(locals)
+                            .sort(function (a, b) { return (a.atMs || chatTsMs(a.at) || 0) - (b.atMs || chatTsMs(b.at) || 0); });
+                        if (currentTab === 'comm-chat' && chatState.view === 'chat' && chatState.openId === id) chatSyncThreadDom();
+                        markChatRead(id);
+                    }, function (err) {
+                        console.error(err);
+                        // নতুন চ্যাটের doc তৈরি হতে এক মুহূর্ত লাগলে আবার শোনা শুরু করো
+                        if (msgListenerRetries < 5 && chatState.openId === id) {
+                            msgListenerRetries++;
+                            setTimeout(function () { if (chatState.openId === id) startMsgListener(); }, 700);
+                        }
+                    });
+            };
+            startMsgListener();
             markChatRead(id);
         }
         function markChatRead(id) {
+            const c = chatState.chats.filter(function (x) { return x.id === id; })[0];
+            const unread = c ? Number((c.unread || {})[chatKey(chatState.me)] || 0) : 0;
+            const lastAt = c ? chatTsMs(c.lastAt) : 0;
+            if (!unread && chatState.readMarkedFor[id] === lastAt) return; // বাড়তি লেখা নয়
+            chatState.readMarkedFor[id] = lastAt;
             const upd = {};
             upd['unread.' + chatKey(chatState.me)] = 0;
             upd['lastRead.' + chatKey(chatState.me)] = firebase.firestore.FieldValue.serverTimestamp();
             db.collection('chats').doc(id).update(upd).catch(function () {});
+        }
+        function chatMsgMs(m) { return m.atMs || chatTsMs(m.at) || 0; }
+        function chatTickHtml(m) {
+            if (m.senderEmail !== chatState.me) return '';
+            if (m.failed) return ' <button onclick="chatRetrySend(\'' + m.cid + '\')" style="color:#dc2626;font-weight:700;background:none;border:none;cursor:pointer;font-size:.72rem">পাঠানো যায়নি, আবার চেষ্টা করুন</button>';
+            if (m.pending) return ' <span style="color:#8696a0;font-weight:700">🕐</span>';
+            return ' <span style="color:#53bdeb;font-weight:700">✓✓</span>';
+        }
+        function chatBubbleHtml(m, c, prevDateKey) {
+            const mine = m.senderEmail === chatState.me;
+            const ms = chatMsgMs(m);
+            let chip = '', key = prevDateKey || '';
+            if (ms) {
+                const k = new Date(ms).toDateString();
+                if (k !== key) { key = k; chip = '<div class="chat-date-chip" data-datekey="' + k + '">' + chatDateLabel(ms) + '</div>'; }
+            }
+            const html = chip + '<div class="chat-bubble ' + (mine ? 'mine' : 'theirs') + '" data-mid="' + chatEsc(m.id || m.cid || '') + '">' +
+                (c.type === 'group' && !mine ? '<div class="chat-sender">' + chatEsc(chatSenderDisplay(m.senderEmail, m.senderName)) + '</div>' : '') +
+                chatMsgBodyHtml(m) +
+                '<div class="chat-msg-time">' + chatTimeText(ms) + chatTickHtml(m) + '</div></div>';
+            return { html: html, key: key };
+        }
+        // পুরো চ্যাট আবার না এঁকে শুধু নতুন বার্তা যোগ / চিহ্ন হালনাগাদ
+        function chatSyncThreadDom() {
+            const root = document.getElementById('chatRoot');
+            const box = document.getElementById('chatMsgs');
+            if (!root || !box || chatState.view !== 'chat' || currentTab !== 'comm-chat') {
+                if (currentTab === 'comm-chat' && chatState.view === 'chat') renderChatThread(root);
+                return;
+            }
+            const c = chatState.chats.filter(function (x) { return x.id === chatState.openId; })[0] || { type: 'direct', members: [] };
+            const existing = {};
+            box.querySelectorAll('.chat-bubble[data-mid]').forEach(function (el) { existing[el.getAttribute('data-mid')] = el; });
+            const wanted = {};
+            const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight < 160);
+            let lastKey = '';
+            const chips = box.querySelectorAll('.chat-date-chip[data-datekey]');
+            if (chips.length) lastKey = chips[chips.length - 1].getAttribute('data-datekey');
+            const empty = box.querySelector('.chat-empty');
+            if (empty && chatState.messages.length) empty.remove();
+            chatState.messages.forEach(function (m) {
+                const mid = m.id || m.cid || '';
+                wanted[mid] = true;
+                const el = existing[mid];
+                if (!el) {
+                    const r = chatBubbleHtml(m, c, lastKey);
+                    lastKey = r.key;
+                    box.insertAdjacentHTML('beforeend', r.html);
+                } else {
+                    const t = el.querySelector('.chat-msg-time');
+                    if (t) {
+                        const html = chatTimeText(chatMsgMs(m)) + chatTickHtml(m);
+                        if (t.innerHTML !== html) t.innerHTML = html;
+                    }
+                }
+            });
+            Object.keys(existing).forEach(function (mid) { if (!wanted[mid]) existing[mid].remove(); });
+            if (wasNearBottom) box.scrollTop = box.scrollHeight;
         }
         function renderChatThread(root) {
             if (!root) return;
@@ -8744,17 +8891,9 @@
             const prevScroll = prevBox ? prevBox.scrollTop : 0;
             let lastDateKey = '';
             const bubbles = chatState.messages.map(function (m) {
-                const mine = m.senderEmail === chatState.me;
-                const ms = chatTsMs(m.at);
-                let chip = '';
-                if (ms) {
-                    const key = new Date(ms).toDateString();
-                    if (key !== lastDateKey) { lastDateKey = key; chip = '<div class="chat-date-chip">' + chatDateLabel(ms) + '</div>'; }
-                }
-                return chip + '<div class="chat-bubble ' + (mine ? 'mine' : 'theirs') + '">' +
-                    (c.type === 'group' && !mine ? '<div class="chat-sender">' + chatEsc(chatSenderDisplay(m.senderEmail, m.senderName)) + '</div>' : '') +
-                    chatMsgBodyHtml(m) +
-                    '<div class="chat-msg-time">' + chatTimeText(ms) + (mine ? ' <span style="color:#53bdeb;font-weight:700">✓✓</span>' : '') + '</div></div>';
+                const r = chatBubbleHtml(m, c, lastDateKey);
+                lastDateKey = r.key;
+                return r.html;
             }).join('');
             const menuItems = [];
             if (isAdmin()) menuItems.push(['সদস্য অনুমোদন', "chatSetView('members')", 'fa-user-check']);
@@ -8809,14 +8948,9 @@
             if (!text || !chatState.openId) return;
             inp.value = '';
             chatComposerChanged(inp);
-            try {
-                await chatSendPayload(chatState.openId, { kind: 'text', text: text }, text);
-            } catch (err) {
-                console.error(err);
-                inp.value = text;
-                chatComposerChanged(inp);
-                alert('বার্তা পাঠানো যায়নি। (' + (err.code || err.message) + ')');
-            }
+            inp.focus();
+            // বার্তা সাথে সাথে পর্দায়; ব্যর্থ হলে বাক্সেই লাল চিহ্ন ও আবার চেষ্টার বোতাম
+            chatSendPayload(chatState.openId, { kind: 'text', text: text }, text).catch(function () {});
         }
         function renderChatSettings(root) {
             const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
@@ -8939,7 +9073,7 @@
         }
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('sw.js?v=75', { updateViaCache: 'none' }).catch(function (err) { console.error('SW', err); });
+                navigator.serviceWorker.register('sw.js?v=76', { updateViaCache: 'none' }).catch(function (err) { console.error('SW', err); });
             });
         }
     </script>

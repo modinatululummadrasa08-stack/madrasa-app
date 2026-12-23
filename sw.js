@@ -3,7 +3,7 @@
 // Firebase Cloud Messaging push নোটিফিকেশন দেখানো
 // (অ্যাপ বন্ধ থাকলেও ডাটা চালু থাকলে বার্তা এলে জানান আসবে)।
 // madrasaOfflineV1 madrasaAuthPersistV4 madrasaPresenceV2
-var SHELL_CACHE = 'madrasa-shell-v75';
+var SHELL_CACHE = 'madrasa-shell-v76';
 var SHELL_FILES = ['./', './index.html', './manifest.json', './icon.svg', './prayer-v74.js'];
 // অ্যাপ চালাতে লাগে এমন বাইরের ফাইল (Tailwind, আইকন, ফন্ট, Firebase SDK):
 // একবার নেটে খুললে এগুলো cache হয়ে থাকে, পরে অফলাইনেও অ্যাপ সাজানো দেখায়।

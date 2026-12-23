@@ -8187,7 +8187,7 @@
             input.value = '';
             if (!file) return;
             try {
-                const data = await chatCompressImage(file, 1280, 400000);
+                const data = await chatCompressImage(file, 1024, 240000);
                 chatPendingPhoto = { data: data };
                 chatState.view = 'photopick';
                 renderChat();
@@ -8263,7 +8263,7 @@
             if (!file || !chatState.openId) return;
             if (file.type && file.type.indexOf('image/') === 0) {
                 try {
-                    const data = await chatCompressImage(file, 1280, 400000);
+                    const data = await chatCompressImage(file, 1024, 240000);
                     await chatSendImageData(chatState.openId, data);
                 } catch (e) { alert('ছবিটা পড়া যায়নি বা অনেক বড়। আরেকটা ছবি চেষ্টা করুন।'); }
                 return;
@@ -8284,7 +8284,7 @@
             input.value = '';
             if (!file || !chatState.openId) return;
             try {
-                const data = await chatCompressImage(file, 1280, 400000);
+                const data = await chatCompressImage(file, 1024, 240000);
                 await chatSendImageData(chatState.openId, data);
             } catch (e) { alert('ছবিটা পড়া যায়নি বা অনেক বড়। আরেকটা ছবি চেষ্টা করুন।'); }
         }
@@ -9111,7 +9111,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=77', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=78', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});

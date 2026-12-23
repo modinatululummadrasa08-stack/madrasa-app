@@ -2247,11 +2247,17 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const sc = document.createElement('script');
-            sc.src = 'gallery.js';
-            sc.onload = render;
-            sc.onerror = function () { if (body) body.innerHTML = '<p style="text-align:center;padding:2rem">ছবি আসেনি, ইন্টারনেট ঠিক করে আবার চেষ্টা করুন।</p>'; };
-            document.head.appendChild(sc);
+            const files = ['gallery.js?v=79', 'gallery-b.js?v=79', 'gallery-c.js?v=79'];
+            let fi = 0;
+            const loadNext = function () {
+                if (fi >= files.length) { render(); return; }
+                const sc = document.createElement('script');
+                sc.src = files[fi++];
+                sc.onload = loadNext;
+                sc.onerror = function () { if (body) body.innerHTML = '<p style="text-align:center;padding:2rem">ছবি আসেনি, ইন্টারনেট ঠিক করে আবার চেষ্টা করুন।</p>'; };
+                document.head.appendChild(sc);
+            };
+            loadNext();
         }
         function mgOpenLightbox(fig) {
             const img = fig.querySelector('img'), cap = fig.querySelector('.mg-cap span');
@@ -9111,7 +9117,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=78', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=79', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});

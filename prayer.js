@@ -4,6 +4,7 @@
 (function () {
     'use strict';
     var PLACE_KEY = 'madrasaPrayerPlaceV1';
+    var NOTIFY_KEY = 'madrasaPrayerNotifyV1';
     var DEFAULT_PLACE = { name: 'বাঁশখালী', sub: 'চট্টগ্রাম', lat: 22.05, lng: 91.92 };
     var BN_DIGITS = '০১২৩৪৫৬৭৮৯';
     var NAMES = ['ফজর', 'যোহর', 'আসর', 'মাগরিব', 'এশা'];
@@ -36,6 +37,27 @@
             }
         } catch (e) {}
     }
+
+
+    function getNotify() {
+        try {
+            var v = JSON.parse(localStorage.getItem(NOTIFY_KEY) || 'null');
+            if (Array.isArray(v) && v.length === 5) return v.map(function (x) { return !!x; });
+        } catch (e) {}
+        return [true, true, true, true, true];
+    }
+    function sendNotify() {
+        try {
+            if (window.MadrasaNative && MadrasaNative.setPrayerNotifications) {
+                MadrasaNative.setPrayerNotifications(getNotify().map(function (x) { return x ? '1' : '0'; }).join(','));
+            }
+        } catch (e) {}
+    }
+    window.prayerToggleNotify = function (i, on) {
+        var v = getNotify(); v[i] = !!on;
+        try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(v)); } catch (e) {}
+        sendNotify();
+    };
 
     // ---------- সূর্যের হিসাব (উইজেটের PrayerCalc-এর হুবহু একই হিসাব) ----------
     function fix(a, n) { var r = a % n; return r < 0 ? r + n : r; }
@@ -278,7 +300,14 @@
             '<div>সূর্যোদয় ' + bnTime(day.sunrise) + '–' + bnTime(day.ishraq) +
             ' · দ্বিপ্রহর ' + bnTime(day.dhuhr - 7) + '–' + bnTime(day.dhuhr) +
             ' · সূর্যাস্ত ' + bnTime(day.maghrib - 15) + '–' + bnTime(day.maghrib) + '</div></div>' +
-            '<button class="pr-btn2" onclick="prayerOpenPlacePicker()">📍 জায়গা বদলান</button>' +
+            '<div class="pr-card"><div class="pr-home-title" style="margin-bottom:.5rem">🔔 ওয়াক্ত শুরু হলে নোটিফিকেশন</div>' +
+            NAMES.map(function (n, i) {
+                return '<label style="display:flex;justify-content:space-between;align-items:center;padding:.45rem 0;font-size:1.05rem"><span>' + n + '</span>' +
+                    '<input class="acc-view-keep" type="checkbox" style="width:1.4rem;height:1.4rem" ' + (getNotify()[i] ? 'checked' : '') +
+                    ' onchange="prayerToggleNotify(' + i + ',this.checked)"></label>';
+            }).join('') +
+            '<div class="pr-note" style="text-align:left">নতুন অ্যাপে ওয়াক্ত শুরু হওয়ার মুহূর্তে নোটিফিকেশন আসবে</div></div>' +
+            '<button class="pr-btn2 acc-view-keep" onclick="prayerOpenPlacePicker()">📍 জায়গা বদলান</button>' +
             '<div class="pr-note">করাচি পদ্ধতি, হানাফি আসর অনুযায়ী হিসাব</div>' +
             '</div>';
     }
@@ -317,18 +346,18 @@
             '<div class="pr-head"><h2>জায়গা বাছাই</h2><div class="dt">বিভাগ → জেলা → উপজেলা/থানা → ইউনিয়ন</div></div>' +
             '<div class="pr-card">' +
             '<div class="pr-field"><label>জায়গা খুঁজুন</label>' +
-            '<input id="prSearch" type="text" placeholder="উপজেলা বা ইউনিয়নের নাম লিখুন" oninput="prayerSearchPlace(this.value)"></div>' +
+            '<input class="acc-view-keep" id="prSearch" type="text" placeholder="উপজেলা বা ইউনিয়নের নাম লিখুন" oninput="prayerSearchPlace(this.value)"></div>' +
             '<div id="prResults"></div>' +
-            '<div class="pr-field"><label>বিভাগ</label><select id="prDiv" onchange="prayerPickDiv(this.value)">' + optList(divs, pick.div) + '</select></div>' +
-            '<div class="pr-field"><label>জেলা</label><select id="prDist" onchange="prayerPickDist(this.value)">' + optList(dists, pick.dist) + '</select></div>' +
-            '<div class="pr-field"><label>উপজেলা/থানা</label><select id="prUpa" onchange="prayerPickUpa(this.value)">' + optList(upas, pick.upa) + '</select></div>' +
-            '<div class="pr-field"><label>ইউনিয়ন (না চাইলে উপজেলাই থাকবে)</label><select id="prUni">' +
+            '<div class="pr-field"><label>বিভাগ</label><select class="acc-view-keep" id="prDiv" onchange="prayerPickDiv(this.value)">' + optList(divs, pick.div) + '</select></div>' +
+            '<div class="pr-field"><label>জেলা</label><select class="acc-view-keep" id="prDist" onchange="prayerPickDist(this.value)">' + optList(dists, pick.dist) + '</select></div>' +
+            '<div class="pr-field"><label>উপজেলা/থানা</label><select class="acc-view-keep" id="prUpa" onchange="prayerPickUpa(this.value)">' + optList(upas, pick.upa) + '</select></div>' +
+            '<div class="pr-field"><label>ইউনিয়ন (না চাইলে উপজেলাই থাকবে)</label><select class="acc-view-keep" id="prUni">' +
             '<option value="">— উপজেলার হিসাবেই থাকুক —</option>' +
             unis.map(function (u, i) { return '<option value="' + i + '">' + esc(u[1]) + '</option>'; }).join('') +
             '</select></div>' +
-            '<button class="pr-btn" onclick="prayerConfirmPlace()">এই জায়গা ঠিক করুন</button>' +
+            '<button class="pr-btn acc-view-keep" onclick="prayerConfirmPlace()">এই জায়গা ঠিক করুন</button>' +
             '<div style="height:.6rem"></div>' +
-            '<button class="pr-btn2" onclick="renderPrayerPage()">ফিরে যান</button>' +
+            '<button class="pr-btn2 acc-view-keep" onclick="renderPrayerPage()">ফিরে যান</button>' +
             '</div></div>';
     }
     function firstOf(list) { return list.length ? list[0][0] : null; }
@@ -342,7 +371,7 @@
             pick.upa = 70;
             renderPicker();
         }).catch(function () {
-            if (box) box.innerHTML = '<div class="pr-page"><div class="pr-card" style="text-align:center">জায়গার তালিকা আসেনি। ইন্টারনেট ঠিক করে আবার চেষ্টা করুন।<div style="height:.6rem"></div><button class="pr-btn2" onclick="renderPrayerPage()">ফিরে যান</button></div></div>';
+            if (box) box.innerHTML = '<div class="pr-page"><div class="pr-card" style="text-align:center">জায়গার তালিকা আসেনি। ইন্টারনেট ঠিক করে আবার চেষ্টা করুন।<div style="height:.6rem"></div><button class="pr-btn2 acc-view-keep" onclick="renderPrayerPage()">ফিরে যান</button></div></div>';
         });
     };
     window.prayerPickDiv = function (v) {
@@ -413,7 +442,7 @@
         window.__prSearchResults = out;
         box.innerHTML = out.length
             ? out.map(function (r, i) {
-                return '<button class="pr-result" onclick="prayerChooseSearch(' + i + ')">📍 ' + esc(r.label) + '</button>';
+                return '<button class="pr-result acc-view-keep" onclick="prayerChooseSearch(' + i + ')">📍 ' + esc(r.label) + '</button>';
             }).join('')
             : '<div class="pr-note" style="text-align:left;margin-bottom:.6rem">এই নামে জায়গা পাওয়া যায়নি</div>';
     };
@@ -433,6 +462,7 @@
         renderHome();
         // অ্যাপ খোলার সময় উইজেটেও বর্তমান জায়গাটা জানিয়ে দাও
         setPlace(getPlace());
+        sendNotify();
         // ওয়াক্ত/তারিখ বদলানোর মুহূর্তেই সাথে সাথে বদলাবে:
         // প্রতি মিনিট শেষ হওয়ার ঠিক পরেই হালনাগাদ, দেরি নয়।
         function tick() {

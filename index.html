@@ -857,12 +857,14 @@
         .dash-banner-dates #bannerDate { font-weight:700; color:#fff; letter-spacing:.01em; }
         .dash-banner-dates span + span::before { content:"·"; margin-right:1.1rem; color:rgba(255,255,255,.45); }
         @media (max-width:767px){ .dash-banner-dates { justify-content:center; text-align:center; font-size:.85rem; gap:.25rem .7rem; } .dash-banner-dates span + span::before { margin-right:.7rem; } }
-        .dash-banner-prayer-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.14rem; width:100%; margin-top:.7rem; padding:.85rem 1.1rem .8rem; border-radius:1rem; border:1px solid rgba(212,175,55,.75); background:linear-gradient(180deg,rgba(212,175,55,.22),rgba(212,175,55,.10)); color:#fff; cursor:pointer; transition:background .2s ease, transform .15s ease; }
+        .dash-banner-prayer-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.14rem; width:100%; margin-top:.7rem; padding:.85rem .55rem .8rem; border-radius:1rem; border:1px solid rgba(212,175,55,.75); background:linear-gradient(180deg,rgba(212,175,55,.22),rgba(212,175,55,.10)); color:#fff; cursor:pointer; transition:background .2s ease, transform .15s ease; }
         .dash-banner-prayer-btn:hover { background:linear-gradient(180deg,rgba(212,175,55,.34),rgba(212,175,55,.16)); }
         .dash-banner-prayer-btn:active { transform:scale(.99); }
-        .dash-banner-prayer-btn .pb-main { font-size:1.25rem; font-weight:800; line-height:1.35; color:#f5d97e; letter-spacing:.01em; }
-        .dash-banner-prayer-btn .pb-main i { font-size:1.05rem; margin-right:.45rem; }
-        .dash-banner-prayer-btn .pb-time { font-size:1rem; font-weight:600; line-height:1.45; color:rgba(255,255,255,.92); }
+        .dash-banner-prayer-btn .pb-line { display:flex; align-items:center; justify-content:center; gap:.3rem; max-width:100%; white-space:nowrap; font-size:clamp(.70rem,3.4vw,1.08rem); line-height:1.4; }
+        .dash-banner-prayer-btn .pb-line i { font-size:.92em; color:#f5d97e; }
+        .dash-banner-prayer-btn .pb-main { font-weight:800; color:#f5d97e; letter-spacing:.01em; }
+        .dash-banner-prayer-btn .pb-dot { color:rgba(255,255,255,.75); font-weight:700; }
+        .dash-banner-prayer-btn .pb-time { font-size:.94em; font-weight:600; color:rgba(255,255,255,.94); }
         .dash-banner-prayer-btn .pb-sub { font-size:.85rem; line-height:1.4; color:rgba(255,255,255,.85); }
         .dash-banner-prayer-btn .pb-sub i { font-size:.7rem; margin-left:.3rem; }
 
@@ -1341,8 +1343,7 @@
                                 <span id="bannerBengali"></span>
                             </div>
                             <button type="button" class="dash-banner-prayer-btn" id="bannerPrayerBtn" onclick="switchTab('prayer')" aria-label="নামাজের সময়, বিস্তারিত দেখুন">
-                                <span class="pb-main"><i class="fas fa-moon"></i><span id="bannerPrayerMain">নামাজের সময়</span></span>
-                                <span class="pb-time" id="bannerPrayerTime"></span>
+                                <span class="pb-line"><i class="fas fa-moon"></i><span class="pb-main" id="bannerPrayerMain">নামাজের সময়</span><span class="pb-dot">·</span><span class="pb-time" id="bannerPrayerTime"></span></span>
                                 <span class="pb-sub">বিস্তারিত দেখুন<i class="fas fa-chevron-right"></i></span>
                             </button>
                         </div>
@@ -8657,11 +8658,11 @@
         }
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('sw.js?v=68', { updateViaCache: 'none' }).catch(function (err) { console.error('SW', err); });
+                navigator.serviceWorker.register('sw.js?v=69', { updateViaCache: 'none' }).catch(function (err) { console.error('SW', err); });
             });
         }
     </script>
-<script src="prayer-v68.js"></script>
+<script src="prayer-v69.js"></script>
 <div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgLightCap"></div></div>
 </body>
     </html>

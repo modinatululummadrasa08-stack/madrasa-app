@@ -2247,7 +2247,7 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=79', 'gallery-b.js?v=79', 'gallery-c.js?v=79'];
+            const files = ['gallery.js?v=80', 'gallery-b.js?v=80', 'gallery-c.js?v=80', 'gallery-d.js?v=80'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -9117,7 +9117,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=79', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=80', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});

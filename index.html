@@ -363,6 +363,8 @@
         .chat-del-cancel { background:rgba(var(--th-light-rgb),.18); color:var(--th-text); }
         .chat-del-go { background:#dc2626; color:#fff; }
         .chat-del-btns button:disabled { opacity:.55; cursor:default; }
+        .chat-add-go { background:#16a34a; color:#fff; }
+        .chat-name-input { width:100%; border-radius:.8rem; padding:.7rem .9rem; border:1px solid rgba(var(--th-light-rgb),.35); background:var(--th-input); color:var(--th-text); font-size:1.05rem; margin:0 0 1rem; box-sizing:border-box; }
         .chat-search { padding:.55rem .8rem; flex:0 0 auto; }
         .chat-search input { width:100%; border-radius:999px; padding:.6rem 1.1rem; border:none; background:#f0f2f5; color:#111b21; font-size:.98rem; }
         .chat-action-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; padding:.6rem .8rem; border-radius:.85rem; border:1px solid rgba(var(--th-light-rgb),.3); background:rgba(var(--th-accent-rgb),.12); color:var(--th-text); font-weight:700; cursor:pointer; font-size:.92rem; }
@@ -3351,6 +3353,14 @@
                         }
                     });
                 } catch (e) { /* এড়িয়ে যাও */ }
+                const memberMap = {};
+                try {
+                    const memSnap = await db.collection('chatMembers').get();
+                    memSnap.forEach(function (d) {
+                        const x = d.data() || {};
+                        memberMap[String(x.email || d.id).toLowerCase()] = x.name || '';
+                    });
+                } catch (e) { /* সদস্য তালিকা না পেলেও লগইন তালিকা দেখাবে */ }
                 const snap = await db.collection('presence').get();
                 snap.forEach(function (d) {
                     const x = d.data();
@@ -3394,7 +3404,7 @@
                 const activeCount = rows.filter(function (x) { return stateOf(x) === 'active'; }).length;
                 let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
                     '<h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3>' +
-                    '<p class="text-gray-600 mb-4">মোট <b>' + toBn(rows.length) + 'টা জিমেইল</b> দিয়ে লগইন করেছে, এখন অ্যাক্টিভ আছে <b>' + toBn(activeCount) + ' জন</b>। প্রতিটা জিমেইল একবারই দেখানো হচ্ছে।</p>';
+                    '<p class="text-gray-600 mb-4">মোট <b>' + toBn(rows.length) + 'টা জিমেইল</b> দিয়ে লগইন করেছে, এখন অ্যাক্টিভ আছে <b>' + toBn(activeCount) + ' জন</b>। প্রতিটা জিমেইল একবারই দেখানো হচ্ছে।<br>চ্যাটে যোগ করতে জিমেইলের পাশে <b>"চ্যাটে যোগ করুন"</b> চাপ দিয়ে নাম লিখে দিন। মেসেজে ওই নামই বড় করে দেখাবে, নিচে জিমেইলের কিছু অংশ লুকানো থাকবে। নিজের নামও এখান থেকেই বসান।</p>';
                 if (!rows.length) {
                     html += '<p class="text-gray-400">এখনো কোনো লগইনের রেকর্ড নেই। কেউ ঢুকলে এখানে দেখা যাবে।</p>';
                 } else {
@@ -3413,11 +3423,26 @@
                             badge = '<span class="shrink-0 text-sm font-bold" style="color:#9ca3af">আনঅ্যাক্টিভ</span>';
                             detail += '<br>বের হয়েছে: ' + fmt(x.lastSeen);
                         }
-                        return '<div class="flex items-center justify-between gap-3 border rounded-xl px-4 py-3 mb-2">' +
-                            '<div class="min-w-0"><b class="text-gray-800 break-all">' + esc(x.email || '—') + '</b>' +
+                        const memberName = memberMap[x.email];
+                        const isMember = Object.prototype.hasOwnProperty.call(memberMap, x.email);
+                        const nameArg = encodeURIComponent(memberName || '');
+                        let chatBtns = '';
+                        if (!isMember) {
+                            chatBtns = '<button type="button" onclick="chatAskAddMember(\'' + esc(x.email) + '\', \'\')" style="background:#16a34a;color:#fff;border:none;border-radius:.7rem;padding:.5rem .9rem;font-weight:700;cursor:pointer"><i class="fas fa-user-plus"></i> চ্যাটে যোগ করুন</button>';
+                        } else {
+                            chatBtns = '<span style="color:#16a34a;font-weight:700"><i class="fas fa-circle-check"></i> চ্যাটে আছেন</span>' +
+                                '<button type="button" onclick="chatAskAddMember(\'' + esc(x.email) + '\', decodeURIComponent(\'' + nameArg + '\'))" style="background:transparent;color:var(--th-light);border:1px solid rgba(var(--th-light-rgb),.45);border-radius:.7rem;padding:.5rem .9rem;font-weight:700;cursor:pointer">নাম বদলান</button>' +
+                                (x.email === ADMIN_EMAIL ? '' : '<button type="button" onclick="chatAskRemoveMember(\'' + esc(x.email) + '\', decodeURIComponent(\'' + nameArg + '\'))" style="background:transparent;color:#dc2626;border:1px solid rgba(220,38,38,.45);border-radius:.7rem;padding:.5rem .9rem;font-weight:700;cursor:pointer">চ্যাট থেকে বাদ দিন</button>');
+                        }
+                        return '<div class="border rounded-xl px-4 py-3 mb-2">' +
+                            '<div class="flex items-center justify-between gap-3">' +
+                            '<div class="min-w-0">' +
+                            (isMember && memberName ? '<b class="text-gray-800" style="font-size:1.05rem">' + esc(memberName) + '</b><div class="text-gray-500 text-sm break-all">' + esc(x.email) + '</div>'
+                                                    : '<b class="text-gray-800 break-all">' + esc(x.email || '—') + '</b>') +
                             '<div class="text-gray-500 text-sm">' + detail + '</div></div>' +
                             '<div class="shrink-0 text-right">' + badge +
-                            '<div class="text-sm font-semibold" style="color:var(--th-light)"><i class="fas ' + icon + '"></i> ' + esc(dev) + '</div></div></div>';
+                            '<div class="text-sm font-semibold" style="color:var(--th-light)"><i class="fas ' + icon + '"></i> ' + esc(dev) + '</div></div></div>' +
+                            '<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.6rem">' + chatBtns + '</div></div>';
                     }).join('');
                 }
                 html += '</div>';
@@ -3425,6 +3450,158 @@
             } catch (err) {
                 if (!silent) {
                     box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-2">কে কখন ঢুকেছে</h3><p class="text-gray-500">তালিকা লোড করা যায়নি। ' + esc(err.message) + '</p></div>';
+                }
+            }
+        }
+
+        // ---------- চ্যাট সদস্য যোগ/নাম বদল/বাদ (শুধু অ্যাডমিন, সার্ভারে যাচাই করে তবেই সফল) ----------
+        function chatMemberWait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+        async function chatWriteMemberVerified(email, name) {
+            const ref = db.collection('chatMembers').doc(email);
+            let lastErr = null;
+            for (let attempt = 0; attempt < 5; attempt++) {
+                try {
+                    const write = ref.set({
+                        email: email, name: name,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                    write.catch(function () {});
+                    await Promise.race([write, chatMemberWait(10000)]);
+                    const chk = await ref.get({ source: 'server' });
+                    const d = chk.exists ? (chk.data() || {}) : {};
+                    if (chk.exists && d.name === name && String(d.email || email).toLowerCase() === email) return true;
+                    lastErr = new Error('সার্ভারে নামটা মেলেনি');
+                } catch (err) {
+                    lastErr = err;
+                    if (err && (err.code === 'permission-denied' || err.code === 'invalid-argument')) throw err;
+                }
+                if (attempt < 4) await chatMemberWait(Math.min(1500 * (attempt + 1), 6000));
+            }
+            throw lastErr || new Error('সার্ভারে ওঠেনি');
+        }
+        async function chatRemoveMemberVerified(email) {
+            const ref = db.collection('chatMembers').doc(email);
+            let lastErr = null;
+            for (let attempt = 0; attempt < 5; attempt++) {
+                try {
+                    const del = ref.delete();
+                    del.catch(function () {});
+                    await Promise.race([del, chatMemberWait(10000)]);
+                    const chk = await ref.get({ source: 'server' });
+                    if (!chk.exists) return true;
+                    lastErr = new Error('সার্ভারে এখনো সদস্য আছে');
+                } catch (err) {
+                    lastErr = err;
+                    if (err && err.code === 'permission-denied') {
+                        // doc না থাকলে Rules পড়তে না-ও দিতে পারে; আবার পড়ে নিশ্চিত হওয়া যায়নি বলে ব্যর্থ ধরা হবে না,
+                        // তবে অ্যাডমিনের পড়ার অনুমতি আছে, তাই এটা আসল ব্যর্থতাই ধরা হলো
+                        throw err;
+                    }
+                }
+                if (attempt < 4) await chatMemberWait(Math.min(1500 * (attempt + 1), 6000));
+            }
+            throw lastErr || new Error('সার্ভার থেকে বাদ যায়নি');
+        }
+        function chatCloseMemberBox() {
+            const ov = document.getElementById('chatMemberOverlay');
+            if (ov) ov.remove();
+        }
+        function chatMemberBoxDone(msg) {
+            chatCloseMemberBox();
+            showSavedToast(msg);
+            const tab = document.getElementById('tab-admin-login-log');
+            if (tab && !tab.classList.contains('hidden') && isAdmin()) loadLoginLogs(true);
+            if (typeof currentTab !== 'undefined' && currentTab === 'comm-chat' && typeof renderChat === 'function') renderChat();
+        }
+        function chatAskAddMember(email, currentName) {
+            if (!isAdmin()) { alert('চ্যাটে সদস্য যোগের ক্ষমতা শুধু কর্তৃপক্ষের।'); return; }
+            const e = String(email || '').toLowerCase();
+            const renaming = !!(currentName && String(currentName).trim());
+            chatCloseMemberBox();
+            const ov = document.createElement('div');
+            ov.className = 'chat-del-overlay';
+            ov.id = 'chatMemberOverlay';
+            ov.innerHTML = '<div class="chat-del-box" role="dialog" aria-modal="true" style="text-align:left">' +
+                '<div class="ic" style="background:rgba(22,163,74,.15);color:#16a34a"><i class="fas fa-user-plus"></i></div>' +
+                '<h3 style="text-align:center">' + (renaming ? 'নাম বদলান' : 'চ্যাটে যোগ করুন') + '</h3>' +
+                '<p style="text-align:center">' + esc(e) + '<br>নাম লিখে দিলেই তিনি চ্যাটের সদস্য হয়ে যাবেন। মেসেজে এই নামই বড় করে দেখাবে, নিচে জিমেইলের কিছু অংশ লুকানো থাকবে (' + esc(chatMaskEmail(e)) + ')।</p>' +
+                '<input type="text" id="chatAddNameInput" class="chat-name-input" placeholder="নাম লিখুন" value="' + esc(currentName || '') + '" onkeydown="if(event.key===\'Enter\')chatSaveMemberFromBox(\'' + esc(e) + '\',' + (renaming ? 'true' : 'false') + ')">' +
+                '<div class="err" id="chatMemberErr"></div>' +
+                '<div class="chat-del-btns">' +
+                '<button class="chat-del-cancel" id="chatMemberCancel" onclick="chatCloseMemberBox()">বাতিল</button>' +
+                '<button class="chat-add-go" id="chatMemberGo" onclick="chatSaveMemberFromBox(\'' + esc(e) + '\',' + (renaming ? 'true' : 'false') + ')">' + (renaming ? 'সংরক্ষণ করুন' : 'যোগ করুন') + '</button>' +
+                '</div></div>';
+            ov.addEventListener('click', function (ev) { if (ev.target === ov) chatCloseMemberBox(); });
+            document.body.appendChild(ov);
+            const inp = document.getElementById('chatAddNameInput');
+            if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {} }
+        }
+        async function chatSaveMemberFromBox(email, renaming) {
+            const inp = document.getElementById('chatAddNameInput');
+            const name = (inp && inp.value ? inp.value : '').trim();
+            const errBox = document.getElementById('chatMemberErr');
+            const go = document.getElementById('chatMemberGo');
+            const cancel = document.getElementById('chatMemberCancel');
+            if (!name) {
+                if (errBox) { errBox.textContent = 'আগে নামটা লিখুন।'; errBox.style.display = 'block'; }
+                if (inp) inp.focus();
+                return;
+            }
+            if (go) { go.disabled = true; go.textContent = 'সার্ভারে তোলা হচ্ছে...'; }
+            if (cancel) cancel.disabled = true;
+            if (inp) inp.disabled = true;
+            if (errBox) errBox.style.display = 'none';
+            try {
+                await chatWriteMemberVerified(email, name);
+                chatMemberBoxDone(renaming ? 'নাম বদলে গেছে: ' + name : 'চ্যাটে যোগ হয়েছে: ' + name);
+            } catch (err) {
+                console.error(err);
+                if (go) { go.disabled = false; go.textContent = 'আবার চেষ্টা করুন'; }
+                if (cancel) cancel.disabled = false;
+                if (inp) inp.disabled = false;
+                if (errBox) {
+                    errBox.textContent = 'সার্ভারে ওঠেনি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।';
+                    errBox.style.display = 'block';
+                }
+            }
+        }
+        function chatAskRemoveMember(email, name) {
+            if (!isAdmin()) { alert('চ্যাট থেকে বাদ দেওয়ার ক্ষমতা শুধু কর্তৃপক্ষের।'); return; }
+            const e = String(email || '').toLowerCase();
+            const label = (name && String(name).trim()) ? String(name).trim() : chatMaskEmail(e);
+            chatCloseMemberBox();
+            const ov = document.createElement('div');
+            ov.className = 'chat-del-overlay';
+            ov.id = 'chatMemberOverlay';
+            ov.innerHTML = '<div class="chat-del-box" role="alertdialog" aria-modal="true">' +
+                '<div class="ic"><i class="fas fa-user-minus"></i></div>' +
+                '<h3>চ্যাট থেকে বাদ দেবেন?</h3>' +
+                '<p>"' + esc(label) + '" (' + esc(chatMaskEmail(e)) + ') আর চ্যাটে ঢুকতে বা বার্তা পাঠাতে পারবেন না। আগের বার্তা মুছবে না। আবার যোগ করতে চাইলে "কে কখন ঢুকেছে" তালিকা থেকে যোগ করা যাবে।</p>' +
+                '<div class="err" id="chatMemberErr"></div>' +
+                '<div class="chat-del-btns">' +
+                '<button class="chat-del-cancel" id="chatMemberCancel" onclick="chatCloseMemberBox()">বাতিল</button>' +
+                '<button class="chat-del-go" id="chatMemberGo" onclick="chatRemoveMemberFromBox(\'' + esc(e) + '\', decodeURIComponent(\'' + encodeURIComponent(label) + '\'))">হ্যাঁ, বাদ দিন</button>' +
+                '</div></div>';
+            ov.addEventListener('click', function (ev) { if (ev.target === ov) chatCloseMemberBox(); });
+            document.body.appendChild(ov);
+        }
+        async function chatRemoveMemberFromBox(email, label) {
+            const go = document.getElementById('chatMemberGo');
+            const cancel = document.getElementById('chatMemberCancel');
+            const errBox = document.getElementById('chatMemberErr');
+            if (go) { go.disabled = true; go.textContent = 'বাদ দেওয়া হচ্ছে...'; }
+            if (cancel) cancel.disabled = true;
+            if (errBox) errBox.style.display = 'none';
+            try {
+                await chatRemoveMemberVerified(email);
+                chatMemberBoxDone('চ্যাট থেকে বাদ দেওয়া হয়েছে: ' + label);
+            } catch (err) {
+                console.error(err);
+                if (go) { go.disabled = false; go.textContent = 'আবার চেষ্টা করুন'; }
+                if (cancel) cancel.disabled = false;
+                if (errBox) {
+                    errBox.textContent = 'বাদ দেওয়া যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।';
+                    errBox.style.display = 'block';
                 }
             }
         }
@@ -7592,11 +7769,27 @@
         function chatEsc(t) { return escapeBellHtml(t == null ? '' : t); }
         function chatKey(email) { return String(email || '').toLowerCase().replace(/\./g, '_'); }
         function chatMyEmail() { const u = auth.currentUser; return u && u.email ? u.email.toLowerCase() : ''; }
+        // জিমেইলের কিছু অংশ লুকিয়ে দেখানো: mkj***@gmail.com (পুরো জিমেইল মেসেজে দেখাবে না)
+        function chatMaskEmail(email) {
+            const e = String(email || '').toLowerCase();
+            const at = e.indexOf('@');
+            if (at < 1) return e;
+            const local = e.slice(0, at);
+            const head = local.length <= 3 ? local.slice(0, 1) : local.slice(0, 3);
+            return head + '***' + e.slice(at);
+        }
         function chatMemberName(email) {
             const e = String(email || '').toLowerCase();
             if (chatState.memberMap[e] && chatState.memberMap[e].name) return chatState.memberMap[e].name;
-            if (e === ADMIN_EMAIL) return 'মোহতামিম সাহেব (অ্যাডমিন)';
-            return e;
+            return chatMaskEmail(e);
+        }
+        // পুরনো বার্তায় নামের জায়গায় পুরো জিমেইল থাকলেও লুকিয়ে দেখাবে
+        function chatSenderDisplay(email, storedName) {
+            const e = String(email || '').toLowerCase();
+            if (chatState.memberMap[e] && chatState.memberMap[e].name) return chatState.memberMap[e].name;
+            const n = String(storedName || '').trim();
+            if (n && n.indexOf('@') === -1) return n;
+            return chatMaskEmail(e || n);
         }
         // ফোনের push: অনুমতি থাকলে FCM token নিয়ে chatMembers doc-এ জমা রাখা হয়,
         // যাতে অ্যাপ বন্ধ থাকলেও Worker থেকে নোটিফিকেশন পাঠানো যায়।
@@ -7641,10 +7834,10 @@
             } catch (err) { console.error('push notify', err); }
         }
         function chatMyName() {
+            // নাম শুধু অ্যাডমিন বসাবেন; নিজে নাম বসানোর ব্যবস্থা নেই
             const saved = chatState.memberMap[chatState.me];
             if (saved && saved.name) return saved.name;
-            try { const n = localStorage.getItem('madrasaChatName'); if (n) return n; } catch (e) {}
-            return chatMemberName(chatState.me);
+            return chatMaskEmail(chatState.me);
         }
         function chatSoundOn() { try { return localStorage.getItem('madrasaChatSound') !== '0'; } catch (e) { return true; } }
         function chatBeep() {
@@ -7946,7 +8139,7 @@
                 return '<button class="chat-row" onclick="chatSendPhotoToPerson(\'' + chatEsc(m.email) + '\')">' +
                     chatAvatarHtml(name, chatPhotoFor(m.email)) +
                     '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(name) + '</span>' +
-                    '<div class="chat-row-last">' + chatEsc(m.email) + '</div></span></button>';
+                    '<div class="chat-row-last">' + chatEsc(chatMaskEmail(m.email)) + '</div></span></button>';
             }).join('');
             root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('ছবি কাকে পাঠাবেন?', true) +
                 (chatPendingPhoto ? '<div style="text-align:center;padding:.8rem"><img src="' + chatPendingPhoto.data + '" style="max-height:180px;max-width:90%;border-radius:.8rem" alt=""></div>' : '') +
@@ -8154,8 +8347,9 @@
         function chatPresenceSubHtml(c) {
             if (c.type === 'group') return bnNum((c.members || []).length) + ' জন সদস্য';
             const other = chatOtherEmail(c);
+            const masked = chatMaskEmail(other);
             const cached = chatPresenceCache[other];
-            if (cached && Date.now() - cached.at < 60000) return cached.text;
+            if (cached && Date.now() - cached.at < 60000) return masked + (cached.text ? ' · ' + cached.text : '');
             if (!cached || !cached.fetching) {
                 chatPresenceCache[other] = { text: cached ? cached.text : '', at: cached ? cached.at : 0, fetching: true };
                 db.collection('presence').doc(other).get().then(function (snap) {
@@ -8168,12 +8362,12 @@
                     }
                     chatPresenceCache[other] = { text: text, at: Date.now(), fetching: false };
                     const el = document.getElementById('chatPresenceSub');
-                    if (el && chatState.view === 'chat') el.textContent = text;
+                    if (el && chatState.view === 'chat') el.textContent = masked + (text ? ' · ' + text : '');
                 }).catch(function () {
                     chatPresenceCache[other] = { text: '', at: Date.now(), fetching: false };
                 });
             }
-            return cached ? cached.text : '';
+            return masked + (cached && cached.text ? ' · ' + cached.text : '');
         }
         // চ্যাট চেপে ধরলে অপশন: পিন, শব্দ বন্ধ, না-পড়া চিহ্ন, তালিকা থেকে মোছা (per-device)
         chatState.selectedId = '';
@@ -8412,7 +8606,7 @@
             }).map(function (c) {
                 const name = chatDisplayName(c);
                 const unread = Number((c.unread || {})[k] || 0);
-                const last = c.lastMessage ? ((c.type === 'group' && c.lastSenderName ? c.lastSenderName + ': ' : '') + c.lastMessage) : 'এখনো কোনো বার্তা নেই';
+                const last = c.lastMessage ? ((c.type === 'group' && c.lastSender ? chatSenderDisplay(c.lastSender, c.lastSenderName) + ': ' : '') + c.lastMessage) : 'এখনো কোনো বার্তা নেই';
                 return '<button class="chat-row" style="' + (chatState.selectedId === c.id ? 'background:rgba(var(--th-accent-rgb),.25)' : '') + '" onclick="chatRowClicked(\'' + c.id + '\')" onpointerdown="chatRowPressStart(event,\'' + c.id + '\')" onpointerup="chatRowPressCancel()" onpointerleave="chatRowPressCancel()" onpointermove="chatRowPressMove(event)" oncontextmenu="event.preventDefault()">' +
                     chatChatAvatarHtml(c) +
                     '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(name) + '</span>' +
@@ -8423,6 +8617,7 @@
                     (unread ? '<span class="chat-unread"' + (chatIsMuted(c.id) ? ' style="background:#6b7280"' : '') + '>' + bnNum(unread) + '</span>' : '') + '</div></span></button>';
             }).join('');
             const menuItems = [
+                ['সব সদস্য', "chatSetView('new')", 'fa-address-book'],
                 ['নতুন গ্রুপ', "chatSetView('group')", 'fa-users']
             ];
             if (isAdmin()) menuItems.push(['সদস্য অনুমোদন', "chatSetView('members')", 'fa-user-check']);
@@ -8436,8 +8631,8 @@
                 '<span class="chat-menu-wrap"><button class="chat-icon-btn" title="মেনু" onclick="chatMenuToggle(\'list\',event)"><i class="fas fa-ellipsis-vertical"></i></button>' +
                 (chatState.menu === 'list' ? chatMenuHtml(menuItems) : '') + '</span></div>') +
                 '<div class="chat-search"><input type="search" placeholder="খুঁজুন..." value="' + chatEsc(chatState.search) + '" oninput="chatSearchChanged(this.value)"></div>' +
-                '<div class="chat-list">' + (rows || '<div class="chat-empty">এখনো কোনো চ্যাট নেই।<br>নিচের সবুজ বোতামে চেপে কারো সঙ্গে কথা শুরু করুন।</div>') + '</div>' +
-                '<button class="chat-fab" title="নতুন চ্যাট" onclick="chatSetView(\'new\')"><i class="fas fa-comment-dots"></i></button>' +
+                '<div class="chat-list">' + (rows || '<div class="chat-empty">এখনো কোনো চ্যাট নেই।<br>নিচের সবুজ বোতামে চেপে সব সদস্যের প্রোফাইল দেখুন, যাঁকে চান তাঁকে মেসেজ করুন।</div>') + '</div>' +
+                '<button class="chat-fab" title="সব সদস্য" onclick="chatSetView(\'new\')"><i class="fas fa-comment-dots"></i></button>' +
                 '</div>';
         }
         function chatSearchChanged(v) {
@@ -8463,10 +8658,11 @@
                 return '<button class="chat-row" onclick="startDirectChat(\'' + chatEsc(m.email) + '\')">' +
                     chatAvatarHtml(name, chatPhotoFor(m.email)) +
                     '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(name) + '</span>' +
-                    '<div class="chat-row-last">' + chatEsc(m.email) + '</div></span></button>';
+                    '<div class="chat-row-last">' + chatEsc(chatMaskEmail(m.email)) + '</div></span></button>';
             }).join('');
-            root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('নতুন চ্যাট', true) +
-                '<div class="chat-list">' + (rows || '<div class="chat-empty">অনুমোদিত সদস্য এখনো যোগ করা হয়নি।' + (isAdmin() ? '<br>"সদস্য অনুমোদন" থেকে শিক্ষকদের ইমেইল যোগ করুন।' : '') + '</div>') + '</div></div>';
+            root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('সব সদস্য', true) +
+                '<div class="chat-note" style="padding:.6rem 1rem 0">সবার প্রোফাইল এখানে আছে। যাঁকে মেসেজ করতে চান, তাঁর নামে চাপ দিন।</div>' +
+                '<div class="chat-list">' + (rows || '<div class="chat-empty">অনুমোদিত সদস্য এখনো যোগ করা হয়নি।' + (isAdmin() ? '<br>"কে কখন ঢুকেছে" তালিকা থেকে "চ্যাটে যোগ করুন" চাপ দিয়ে শিক্ষকদের যোগ করুন।' : '') + '</div>') + '</div></div>';
         }
         async function startDirectChat(otherEmail) {
             const other = String(otherEmail).toLowerCase();
@@ -8493,7 +8689,7 @@
             const people = chatAllPeople();
             const checks = people.map(function (m) {
                 return '<label class="chat-member-check"><input type="checkbox" class="chat-group-member" value="' + chatEsc(m.email) + '">' +
-                    '<span><b>' + chatEsc(chatMemberName(m.email)) + '</b><br><span class="chat-note">' + chatEsc(m.email) + '</span></span></label>';
+                    '<span><b>' + chatEsc(chatMemberName(m.email)) + '</b><br><span class="chat-note">' + chatEsc(chatMaskEmail(m.email)) + '</span></span></label>';
             }).join('');
             root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('নতুন গ্রুপ', true) +
                 '<div class="chat-form"><div><label>গ্রুপের নাম</label><input type="text" id="chatGroupName" placeholder="যেমন: সব শিক্ষক"></div>' +
@@ -8556,7 +8752,7 @@
                     if (key !== lastDateKey) { lastDateKey = key; chip = '<div class="chat-date-chip">' + chatDateLabel(ms) + '</div>'; }
                 }
                 return chip + '<div class="chat-bubble ' + (mine ? 'mine' : 'theirs') + '">' +
-                    (c.type === 'group' && !mine ? '<div class="chat-sender">' + chatEsc(m.senderName || chatMemberName(m.senderEmail)) + '</div>' : '') +
+                    (c.type === 'group' && !mine ? '<div class="chat-sender">' + chatEsc(chatSenderDisplay(m.senderEmail, m.senderName)) + '</div>' : '') +
                     chatMsgBodyHtml(m) +
                     '<div class="chat-msg-time">' + chatTimeText(ms) + (mine ? ' <span style="color:#53bdeb;font-weight:700">✓✓</span>' : '') + '</div></div>';
             }).join('');
@@ -8642,14 +8838,14 @@
             root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('সেটিংস', true) +
                 '<div class="chat-set-scroll">' +
                 '<div class="chat-profile">' +
-                '<label style="cursor:pointer" title="ছবি বদলান">' + chatAvatarHtml(chatMyName(), chatPhotoFor(chatState.me), 68) +
-                '<input type="file" accept="image/*" style="display:none" onchange="saveChatPhoto(this)"></label>' +
+                (isAdmin()
+                    ? '<label style="cursor:pointer" title="ছবি বদলান">' + chatAvatarHtml(chatMyName(), chatPhotoFor(chatState.me), 68) +
+                      '<input type="file" accept="image/*" style="display:none" onchange="saveChatPhoto(this)"></label>'
+                    : chatAvatarHtml(chatMyName(), chatPhotoFor(chatState.me), 68)) +
                 '<span style="flex:1;min-width:0"><div style="font-size:1.2rem;font-weight:800;color:var(--th-text-strong)">' + chatEsc(chatMyName()) + '</div>' +
-                '<div class="chat-note">' + chatEsc(chatState.me) + '<br>ছবিতে চাপ দিলে নিজের ছবি বসানো যাবে</div></span></div>' +
-                '<div style="padding:1rem;border-bottom:1px solid rgba(var(--th-light-rgb),.16)">' +
-                '<label style="font-weight:700;color:var(--th-text-strong)">আপনার নাম (অন্যরা এই নাম দেখবে)</label>' +
-                '<input type="text" id="chatMyNameInput" value="' + chatEsc(chatMyName()) + '" style="width:100%;border-radius:.8rem;padding:.65rem .9rem;border:1px solid rgba(var(--th-light-rgb),.3);margin:.4rem 0 .6rem;background:var(--th-input);color:var(--th-text)">' +
-                '<button class="chat-primary" onclick="saveChatName()">নাম সেভ করুন</button></div>' +
+                '<div class="chat-note">' + chatEsc(chatMaskEmail(chatState.me)) +
+                (isAdmin() ? '<br>ছবিতে চাপ দিলে নিজের ছবি বসানো যাবে<br>নিজের নাম বসাতে বা বদলাতে "কে কখন ঢুকেছে" তালিকায় নিজের জিমেইলের পাশে চাপ দিন'
+                           : '<br>নাম কর্তৃপক্ষ বসিয়েছেন, বদলাতে হলে কর্তৃপক্ষকে বলুন') + '</div></span></div>' +
                 '<div class="chat-set-row" style="cursor:default"><i class="fas fa-bell"></i>' +
                 '<span class="chat-set-main"><span class="chat-set-title">নোটিফিকেশন</span>' +
                 '<div class="chat-set-sub">' + permText + '<br>অ্যাপ বন্ধ থাকলেও নোটিফিকেশন পেতে অ্যাপটা Chrome থেকে ইনস্টল করে অনুমতি দিতে হবে।</div></span>' +
@@ -8668,6 +8864,7 @@
                 '</div></div>';
         }
         async function saveChatPhoto(input) {
+            if (!isAdmin()) { input.value = ''; alert('প্রোফাইল শুধু কর্তৃপক্ষ বদলাতে পারবেন।'); return; }
             const file = input.files && input.files[0];
             input.value = '';
             if (!file) return;
@@ -8682,16 +8879,7 @@
                 alert('ছবি সেভ হয়নি। আরেকটা ছবি চেষ্টা করুন।');
             }
         }
-        async function saveChatName() {
-            const name = (document.getElementById('chatMyNameInput').value || '').trim();
-            if (!name) { alert('নাম লিখুন।'); return; }
-            try { localStorage.setItem('madrasaChatName', name); } catch (e) {}
-            try {
-                await db.collection('chatMembers').doc(chatState.me).set(
-                    { email: chatState.me, name: name, addedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-                alert('নাম সেভ হয়েছে।');
-            } catch (err) { console.error(err); alert('নাম এই ফোনে সেভ হয়েছে, তবে সার্ভারে সেভ হয়নি। (' + (err.code || err.message) + ')'); }
-        }
+        function saveChatName() { alert('নাম শুধু কর্তৃপক্ষ বসাতে বা বদলাতে পারবেন।'); }
         function saveChatSound(on) { try { localStorage.setItem('madrasaChatSound', on ? '1' : '0'); } catch (e) {} if (on) chatBeep(); }
         async function askChatNotificationPermission() {
             try {
@@ -8707,34 +8895,33 @@
         }
         function renderChatMembers(root) {
             const rows = chatState.members.slice().sort(function (a, b) { return a.email.localeCompare(b.email); }).map(function (m) {
-                return '<div class="chat-row" style="cursor:default">' + chatAvatarHtml(m.name || m.email, chatPhotoFor(m.email)) +
-                    '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(m.name || m.email) + '</span>' +
-                    '<div class="chat-row-last">' + chatEsc(m.email) + '</div></span>' +
-                    '<button class="chat-danger" onclick="removeChatMember(\'' + chatEsc(m.email) + '\')">বাদ দিন</button></div>';
+                return '<div class="chat-row" style="cursor:default">' + chatAvatarHtml(chatMemberName(m.email), chatPhotoFor(m.email)) +
+                    '<span class="chat-row-main"><span class="chat-row-name">' + chatEsc(chatMemberName(m.email)) + '</span>' +
+                    '<div class="chat-row-last">' + chatEsc(chatMaskEmail(m.email)) + '</div></span>' +
+                    '<button class="chat-action-btn" onclick="chatAskAddMember(\'' + chatEsc(m.email) + '\', decodeURIComponent(\'' + encodeURIComponent(m.name || '') + '\'))">নাম বদলান</button>' +
+                    (m.email === ADMIN_EMAIL ? '' : '<button class="chat-danger" onclick="chatAskRemoveMember(\'' + chatEsc(m.email) + '\', decodeURIComponent(\'' + encodeURIComponent(m.name || '') + '\'))">বাদ দিন</button>') + '</div>';
             }).join('');
             root.innerHTML = '<div class="chat-shell">' + chatHeadHtml('সদস্য অনুমোদন', true) +
-                '<div class="chat-form"><div class="chat-note">যে শিক্ষকদের চ্যাটে ঢুকতে দেবেন, তাঁদের অ্যাপে লগইন করা ইমেইলটা এখানে যোগ করুন। তালিকায় না থাকলে কেউ চ্যাট দেখতে বা লিখতে পারবে না।</div>' +
+                '<div class="chat-form"><div class="chat-note">সহজ উপায়: প্রশাসন → "কে কখন ঢুকেছে" তালিকায় প্রতিটা জিমেইলের পাশে "চ্যাটে যোগ করুন" চাপ দিয়ে নাম লিখলেই যোগ হয়ে যাবে। এখান থেকেও নাম ও ইমেইল লিখে যোগ করা যায়। তালিকায় না থাকলে কেউ চ্যাট দেখতে বা লিখতে পারবে না। মেসেজে নাম বড় করে দেখাবে, নিচে জিমেইলের কিছু অংশ লুকানো থাকবে।</div>' +
                 '<div><label>শিক্ষকের নাম</label><input type="text" id="chatMemberName" placeholder="নাম লিখুন"></div>' +
                 '<div><label>শিক্ষকের ইমেইল</label><input type="email" id="chatMemberEmail" placeholder="teacher@gmail.com"></div>' +
                 '<button class="chat-primary" onclick="addChatMember()">সদস্য যোগ করুন</button></div>' +
                 '<div class="chat-list">' + (rows || '<div class="chat-empty">এখনো কোনো সদস্য যোগ করা হয়নি।</div>') + '</div></div>';
         }
         async function addChatMember() {
+            if (!isAdmin()) { alert('সদস্য যোগের ক্ষমতা শুধু কর্তৃপক্ষের।'); return; }
             const name = (document.getElementById('chatMemberName').value || '').trim();
             const email = (document.getElementById('chatMemberEmail').value || '').trim().toLowerCase();
             if (!name || !email || email.indexOf('@') === -1) { alert('নাম ও ঠিক ইমেইল লিখুন।'); return; }
             try {
-                await db.collection('chatMembers').doc(email).set({
-                    email: email, name: name, addedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-                alert('সদস্য যোগ হয়েছে: ' + name);
+                await chatWriteMemberVerified(email, name);
+                showSavedToast('চ্যাটে যোগ হয়েছে: ' + name);
                 renderChat();
-            } catch (err) { console.error(err); alert('যোগ করা যায়নি। (' + (err.code || err.message) + ')'); }
+            } catch (err) { console.error(err); alert('যোগ করা যায়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।'); }
         }
-        async function removeChatMember(email) {
-            if (!confirm(email + ' কে চ্যাট থেকে বাদ দেবেন?')) return;
-            try { await db.collection('chatMembers').doc(email).delete(); renderChat(); }
-            catch (err) { console.error(err); alert('বাদ দেওয়া যায়নি। (' + (err.code || err.message) + ')'); }
+        function removeChatMember(email) {
+            const rec = chatState.memberMap[String(email || '').toLowerCase()];
+            chatAskRemoveMember(email, rec ? rec.name : '');
         }
         // PWA: ব্রাউজার থেকে ইনস্টল + নোটিফিকেশনের service worker
         window.addEventListener('beforeinstallprompt', function (ev) {
@@ -8752,7 +8939,7 @@
         }
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('sw.js?v=70', { updateViaCache: 'none' }).catch(function (err) { console.error('SW', err); });
+                navigator.serviceWorker.register('sw.js?v=75', { updateViaCache: 'none' }).catch(function (err) { console.error('SW', err); });
             });
         }
     </script>

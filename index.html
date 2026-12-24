@@ -2272,7 +2272,7 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=86', 'gallery-b.js?v=86', 'gallery-c.js?v=86', 'gallery-d.js?v=86', 'gallery-e.js?v=86'];
+            const files = ['gallery.js?v=87', 'gallery-b.js?v=87', 'gallery-c.js?v=87', 'gallery-d.js?v=87', 'gallery-e.js?v=87'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -2517,7 +2517,7 @@
             __mgTick = setInterval(mgSyncPlayer, 500);
             const swReady = ('serviceWorker' in navigator) && navigator.serviceWorker.controller;
             if (swReady) {
-                e.vid.src = MG_VIDEO.src + '?v=86';
+                e.vid.src = MG_VIDEO.src + '?v=87';
                 e.vid.load();
                 mgPlayNow();
             } else {
@@ -9379,7 +9379,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=86', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=87', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});

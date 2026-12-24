@@ -908,7 +908,22 @@
         .mg-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
         .mg-play span{width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding-left:5px}
         .mg-vid-badge{position:absolute;top:.5rem;right:.5rem;background:rgba(0,0,0,.65);color:#fff;font-size:.8rem;font-weight:700;padding:.15rem .55rem;border-radius:999px}
-        #mgLightVideo{width:min(96vw,900px);aspect-ratio:16/9;border:0;border-radius:.8rem;background:#000;display:none}
+        .mg-vid-wrap img{object-fit:contain;background:#000}
+        #mgPlayer{display:none;width:min(96vw,920px);box-sizing:border-box;background:linear-gradient(160deg,#1c1430,#0d0a18);border:2px solid rgba(212,175,55,.9);border-radius:1.1rem;padding:.55rem;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+        #mgPlayer.mg-open{display:block}
+        #mgVidStage{position:relative;background:#000;border-radius:.75rem;overflow:hidden}
+        #mgLightVideo{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;display:block}
+        #mgBigPlay{position:absolute;inset:0;margin:auto;width:78px;height:78px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:1.8rem;cursor:pointer;display:none;align-items:center;justify-content:center;padding-left:6px}
+        #mgVidLoading{position:absolute;left:50%;bottom:.7rem;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;font-weight:700;font-size:.92rem;padding:.35rem .9rem;border-radius:999px;display:none;align-items:center;gap:.5rem;white-space:nowrap}
+        #mgVidLoading .mg-spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:mgSpin .8s linear infinite}
+        @keyframes mgSpin{to{transform:rotate(360deg)}}
+        #mgVidBar{display:flex;align-items:center;gap:.6rem;padding:.6rem .25rem .2rem}
+        .mg-vid-btn{flex:0 0 auto;width:50px;height:50px;border-radius:50%;border:0;background:var(--th-accent,#7c3aed);color:#fff;font-size:1.15rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+        .mg-vid-btn:active{transform:scale(.94)}
+        #mgVidTime{color:#fff;font-weight:800;font-size:.95rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+        #mgSeek{flex:1 1 auto;min-width:60px;height:34px;accent-color:#d4af37;cursor:pointer}
+        #mgPlayer:fullscreen{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000}
+        #mgPlayer:fullscreen #mgLightVideo{max-height:calc(100vh - 96px)}
         #mgLightCap{color:#fff;font-weight:700;margin-top:.9rem;text-align:center;font-size:1.05rem}
         #mgLightClose{position:absolute;top:1rem;right:1rem;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.3rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
         .stat-card { border-radius:1.25rem; box-shadow:0 12px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.25); }
@@ -2256,7 +2271,7 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=82', 'gallery-b.js?v=82', 'gallery-c.js?v=82', 'gallery-d.js?v=82', 'gallery-e.js?v=82'];
+            const files = ['gallery.js?v=83', 'gallery-b.js?v=83', 'gallery-c.js?v=83', 'gallery-d.js?v=83', 'gallery-e.js?v=83'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -2268,28 +2283,118 @@
             };
             loadNext();
         }
+        let __mgPlayerReady = false, __mgSeeking = false;
+        function mgBnNum(t) { return String(t).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
+        function mgFmtTime(sec) {
+            if (!isFinite(sec) || sec < 0) sec = 0;
+            const m = Math.floor(sec / 60), ss = Math.floor(sec % 60);
+            return mgBnNum(m + ':' + (ss < 10 ? '0' : '') + ss);
+        }
+        function mgPlayerEls() {
+            return {
+                player: document.getElementById('mgPlayer'),
+                vid: document.getElementById('mgLightVideo'),
+                big: document.getElementById('mgBigPlay'),
+                load: document.getElementById('mgVidLoading'),
+                playBtn: document.getElementById('mgPlayBtn'),
+                time: document.getElementById('mgVidTime'),
+                seek: document.getElementById('mgSeek'),
+                fullBtn: document.getElementById('mgFullBtn')
+            };
+        }
+        function mgSyncPlayer() {
+            const e = mgPlayerEls(); if (!e.vid) return;
+            const playing = !e.vid.paused && !e.vid.ended;
+            e.playBtn.innerHTML = '<i class="fas fa-' + (playing ? 'pause' : 'play') + '"></i>';
+            e.playBtn.setAttribute('aria-label', playing ? 'থামান' : 'চালু করুন');
+            e.big.style.display = playing ? 'none' : 'flex';
+            const dur = isFinite(e.vid.duration) ? e.vid.duration : 0;
+            e.time.textContent = mgFmtTime(e.vid.currentTime) + ' / ' + mgFmtTime(dur);
+            if (!__mgSeeking && dur > 0) e.seek.value = Math.round(e.vid.currentTime / dur * 1000);
+        }
+        function mgTogglePlay() {
+            const e = mgPlayerEls(); if (!e.vid) return;
+            if (e.vid.paused || e.vid.ended) {
+                e.load.style.display = 'flex';
+                const pr = e.vid.play();
+                if (pr && pr.catch) pr.catch(function () { e.load.style.display = 'none'; mgSyncPlayer(); });
+            } else { e.vid.pause(); }
+        }
+        function mgInitPlayer() {
+            if (__mgPlayerReady) return; __mgPlayerReady = true;
+            const e = mgPlayerEls(); if (!e.vid) return;
+            e.vid.addEventListener('loadedmetadata', mgSyncPlayer);
+            e.vid.addEventListener('timeupdate', mgSyncPlayer);
+            e.vid.addEventListener('play', mgSyncPlayer);
+            e.vid.addEventListener('pause', mgSyncPlayer);
+            e.vid.addEventListener('ended', mgSyncPlayer);
+            e.vid.addEventListener('playing', function () { e.load.style.display = 'none'; mgSyncPlayer(); });
+            e.vid.addEventListener('canplay', function () { if (!e.vid.paused) e.load.style.display = 'none'; });
+            e.vid.addEventListener('waiting', function () { if (!e.vid.paused) e.load.style.display = 'flex'; });
+            e.vid.addEventListener('error', function () {
+                e.load.innerHTML = 'ভিডিও আসতে দেরি হচ্ছে, আবার চাপ দিন';
+                e.load.style.display = 'flex'; mgSyncPlayer();
+            });
+            e.vid.addEventListener('click', mgTogglePlay);
+            e.big.addEventListener('click', function (ev) { ev.stopPropagation(); mgTogglePlay(); });
+            e.playBtn.addEventListener('click', function (ev) { ev.stopPropagation(); mgTogglePlay(); });
+            e.seek.addEventListener('pointerdown', function () { __mgSeeking = true; });
+            e.seek.addEventListener('input', function () {
+                const dur = e.vid.duration;
+                if (isFinite(dur) && dur > 0) {
+                    e.time.textContent = mgFmtTime(e.seek.value / 1000 * dur) + ' / ' + mgFmtTime(dur);
+                }
+            });
+            e.seek.addEventListener('change', function () {
+                const dur = e.vid.duration;
+                if (isFinite(dur) && dur > 0) e.vid.currentTime = e.seek.value / 1000 * dur;
+                __mgSeeking = false;
+            });
+            e.fullBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                try {
+                    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+                    if (e.player.requestFullscreen) { const r = e.player.requestFullscreen(); if (r && r.catch) r.catch(function () {}); }
+                    else if (e.vid.webkitEnterFullscreen) e.vid.webkitEnterFullscreen();
+                } catch (err) {}
+            });
+        }
+        function mgStopVideo() {
+            const e = mgPlayerEls();
+            if (e.vid) { try { e.vid.pause(); } catch (err) {} e.vid.removeAttribute('src'); e.vid.load(); }
+            if (e.player) e.player.classList.remove('mg-open');
+            if (e.load) { e.load.style.display = 'none'; e.load.innerHTML = '<span class="mg-spin"></span>ভিডিও আসছে...'; }
+        }
         function mgOpenLightbox(fig) {
             const img = fig.querySelector('img'), cap = fig.querySelector('.mg-cap span');
             const lb = document.getElementById('mgLightbox');
-            const fr = document.getElementById('mgLightVideo');
-            fr.style.display = 'none'; fr.src = 'about:blank';
+            mgStopVideo();
             const li = document.getElementById('mgLightImg');
             li.style.display = ''; li.src = img.src;
             document.getElementById('mgLightCap').textContent = cap ? cap.textContent : '';
             lb.style.display = 'flex';
         }
         function mgOpenVideo(fig) {
+            mgInitPlayer();
             const lb = document.getElementById('mgLightbox');
             document.getElementById('mgLightImg').style.display = 'none';
-            const fr = document.getElementById('mgLightVideo');
-            fr.style.display = 'block';
-            fr.src = fig.getAttribute('data-video');
+            const e = mgPlayerEls();
+            const poster = fig.querySelector('img');
+            if (poster) e.vid.poster = poster.src;
+            e.player.classList.add('mg-open');
+            e.load.innerHTML = '<span class="mg-spin"></span>ভিডিও আসছে...';
+            e.load.style.display = 'flex';
+            e.seek.value = 0;
+            e.vid.src = fig.getAttribute('data-video');
+            e.vid.load();
             document.getElementById('mgLightCap').textContent = fig.getAttribute('data-cap') || '';
             lb.style.display = 'flex';
+            mgSyncPlayer();
+            const pr = e.vid.play();
+            if (pr && pr.catch) pr.catch(function () { e.load.style.display = 'none'; mgSyncPlayer(); });
         }
         function mgCloseLightbox() {
-            const fr = document.getElementById('mgLightVideo');
-            if (fr) { fr.src = 'about:blank'; fr.style.display = 'none'; }
+            mgStopVideo();
             document.getElementById('mgLightbox').style.display = 'none';
         }
 
@@ -9142,7 +9247,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=82', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=83', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});
@@ -9152,6 +9257,6 @@
         }
     </script>
 <script src="prayer-v74.js"></script>
-<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><iframe id="mgLightVideo" allow="autoplay; fullscreen" allowfullscreen onclick="event.stopPropagation()"></iframe><div id="mgLightCap"></div></div>
+<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgPlayer" onclick="event.stopPropagation()"><div id="mgVidStage"><video id="mgLightVideo" playsinline preload="auto"></video><button id="mgBigPlay" aria-label="চালু করুন"><i class="fas fa-play"></i></button><div id="mgVidLoading"><span class="mg-spin"></span>ভিডিও আসছে...</div></div><div id="mgVidBar"><button id="mgPlayBtn" class="mg-vid-btn" aria-label="চালু করুন"><i class="fas fa-play"></i></button><span id="mgVidTime">০:০০ / ০:০০</span><input id="mgSeek" type="range" min="0" max="1000" value="0" aria-label="ভিডিও এগানো-পেছানো"><button id="mgFullBtn" class="mg-vid-btn" aria-label="বড় করে দেখুন"><i class="fas fa-expand"></i></button></div></div><div id="mgLightCap"></div></div>
 </body>
     </html>

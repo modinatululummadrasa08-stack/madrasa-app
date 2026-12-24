@@ -2255,6 +2255,7 @@
             const render = function () {
                 if (!window.MADRASA_GALLERY) { if (body) body.innerHTML = '<p style="text-align:center;padding:2rem">ছবি আসেনি, ইন্টারনেট ঠিক করে আবার চেষ্টা করুন।</p>'; return; }
                 __mgLoaded = true;
+                try { const pc = document.createElement('link'); pc.rel = 'preconnect'; pc.href = 'https://drive.usercontent.google.com'; document.head.appendChild(pc); } catch (e) {}
                 let html = '';
                 window.MADRASA_GALLERY.forEach(function (sec) {
                     html += '<div class="mg-sec-head"><div class="mg-sec-bar"></div><div><div class="mg-sec-title">' + sec.title + '</div><div class="mg-sec-sub">' + sec.sub + '</div></div></div>';
@@ -2271,7 +2272,7 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=83', 'gallery-b.js?v=83', 'gallery-c.js?v=83', 'gallery-d.js?v=83', 'gallery-e.js?v=83'];
+            const files = ['gallery.js?v=84', 'gallery-b.js?v=84', 'gallery-c.js?v=84', 'gallery-d.js?v=84', 'gallery-e.js?v=84'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -2354,8 +2355,14 @@
                 ev.stopPropagation();
                 try {
                     if (document.fullscreenElement) { document.exitFullscreen(); return; }
-                    if (e.player.requestFullscreen) { const r = e.player.requestFullscreen(); if (r && r.catch) r.catch(function () {}); }
-                    else if (e.vid.webkitEnterFullscreen) e.vid.webkitEnterFullscreen();
+                    const fallback = function () {
+                        try {
+                            if (e.vid.requestFullscreen) { const r2 = e.vid.requestFullscreen(); if (r2 && r2.catch) r2.catch(function () {}); }
+                            else if (e.vid.webkitEnterFullscreen) e.vid.webkitEnterFullscreen();
+                        } catch (err2) {}
+                    };
+                    if (e.player.requestFullscreen) { const r = e.player.requestFullscreen(); if (r && r.catch) r.catch(fallback); }
+                    else fallback();
                 } catch (err) {}
             });
         }
@@ -9247,7 +9254,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=83', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=84', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});

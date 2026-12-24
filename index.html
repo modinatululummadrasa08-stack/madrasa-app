@@ -913,8 +913,8 @@
         #mgPlayer.mg-open{display:block}
         #mgVidStage{position:relative;background:#000;border-radius:.75rem;overflow:hidden}
         #mgLightVideo{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;display:block}
-        #mgBigPlay{position:absolute;inset:0;margin:auto;width:78px;height:78px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:1.8rem;cursor:pointer;display:none;align-items:center;justify-content:center;padding-left:6px}
-        #mgVidLoading{position:absolute;left:50%;bottom:.7rem;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;font-weight:700;font-size:.92rem;padding:.35rem .9rem;border-radius:999px;display:none;align-items:center;gap:.5rem;white-space:nowrap}
+        #mgBigPlay{z-index:2;position:absolute;inset:0;margin:auto;width:78px;height:78px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:1.8rem;cursor:pointer;display:none;align-items:center;justify-content:center;padding-left:6px}
+        #mgVidLoading{pointer-events:none;z-index:3;position:absolute;left:50%;bottom:.7rem;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;font-weight:700;font-size:.92rem;padding:.35rem .9rem;border-radius:999px;display:none;align-items:center;gap:.5rem;white-space:nowrap}
         #mgVidLoading .mg-spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:mgSpin .8s linear infinite}
         @keyframes mgSpin{to{transform:rotate(360deg)}}
         #mgVidBar{display:flex;align-items:center;gap:.6rem;padding:.6rem .25rem .2rem}
@@ -923,7 +923,7 @@
         #mgVidTime{color:#fff;font-weight:800;font-size:.95rem;white-space:nowrap;font-variant-numeric:tabular-nums}
         #mgSeek{flex:1 1 auto;min-width:60px;height:34px;accent-color:#d4af37;cursor:pointer}
         #mgPlayer:fullscreen{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000}
-        #mgPlayer:fullscreen #mgLightVideo{max-height:calc(100vh - 96px)}
+        #mgPlayer:fullscreen #mgLightVideo{max-height:calc(100vh - 96px)}#mgPlayer.mg-fake-full{position:fixed;inset:0;width:100%;height:100%;z-index:10000;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000}#mgPlayer.mg-fake-full #mgLightVideo{max-height:calc(100vh - 96px)}
         #mgLightCap{color:#fff;font-weight:700;margin-top:.9rem;text-align:center;font-size:1.05rem}
         #mgLightClose{position:absolute;top:1rem;right:1rem;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.3rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
         .stat-card { border-radius:1.25rem; box-shadow:0 12px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.25); }
@@ -2262,7 +2262,7 @@
                     html += '<div class="mg-grid">';
                     sec.imgs.forEach(function (im) {
                         if (im.video) {
-                            html += '<figure class="mg-frame" data-video="' + im.video + '" data-cap="' + im.cap + '" onclick="mgOpenVideo(this)"><div class="mg-vid-wrap"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><div class="mg-play"><span><i class="fas fa-play"></i></span></div><div class="mg-vid-badge"><i class="fas fa-video"></i> ভিডিও</div></div><figcaption class="mg-cap"><i class="fas fa-video"></i><span>' + im.cap + '</span></figcaption></figure>';
+                            html += '<figure class="mg-frame" data-video="' + im.video + '" data-dur="' + (im.dur || '') + '" data-cap="' + im.cap + '" onclick="mgOpenVideo(this)"><div class="mg-vid-wrap"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><div class="mg-play"><span><i class="fas fa-play"></i></span></div><div class="mg-vid-badge"><i class="fas fa-video"></i> ভিডিও</div></div><figcaption class="mg-cap"><i class="fas fa-video"></i><span>' + im.cap + '</span></figcaption></figure>';
                         } else {
                             html += '<figure class="mg-frame" onclick="mgOpenLightbox(this)"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><figcaption class="mg-cap"><i class="fas fa-camera"></i><span>' + im.cap + '</span></figcaption></figure>';
                         }
@@ -2272,7 +2272,7 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=84', 'gallery-b.js?v=84', 'gallery-c.js?v=84', 'gallery-d.js?v=84', 'gallery-e.js?v=84'];
+            const files = ['gallery.js?v=85', 'gallery-b.js?v=85', 'gallery-c.js?v=85', 'gallery-d.js?v=85', 'gallery-e.js?v=85'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -2284,7 +2284,10 @@
             };
             loadNext();
         }
-        let __mgPlayerReady = false, __mgSeeking = false;
+        let __mgPlayerReady = false, __mgSeeking = false, __mgKnownDur = 0, __mgBlobUrl = null, __mgFallbackTried = false, __mgTick = null;
+        // ভিডিও অ্যাপের নিজের ঠিকানা থেকেই টুকরো টুকরো আসে (service worker জোড়া দেয়),
+        // তাই এক চাপেই চালু হয়, টাইমিং ও এগানো-পেছানো সত্যি কাজ করে।
+        const MG_VIDEO = { src: 'vid/hifz-pagri-2026.mp4', size: 48523731, chunk: 1048576, count: 47, dur: 222.9 };
         function mgBnNum(t) { return String(t).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
         function mgFmtTime(sec) {
             if (!isFinite(sec) || sec < 0) sec = 0;
@@ -2303,74 +2306,142 @@
                 fullBtn: document.getElementById('mgFullBtn')
             };
         }
+        function mgDur(e) {
+            const d = e.vid.duration;
+            return (isFinite(d) && d > 0) ? d : (__mgKnownDur || MG_VIDEO.dur);
+        }
         function mgSyncPlayer() {
             const e = mgPlayerEls(); if (!e.vid) return;
             const playing = !e.vid.paused && !e.vid.ended;
             e.playBtn.innerHTML = '<i class="fas fa-' + (playing ? 'pause' : 'play') + '"></i>';
             e.playBtn.setAttribute('aria-label', playing ? 'থামান' : 'চালু করুন');
             e.big.style.display = playing ? 'none' : 'flex';
-            const dur = isFinite(e.vid.duration) ? e.vid.duration : 0;
-            e.time.textContent = mgFmtTime(e.vid.currentTime) + ' / ' + mgFmtTime(dur);
-            if (!__mgSeeking && dur > 0) e.seek.value = Math.round(e.vid.currentTime / dur * 1000);
+            const dur = mgDur(e);
+            e.time.textContent = mgFmtTime(e.vid.currentTime || 0) + ' / ' + mgFmtTime(dur);
+            if (!__mgSeeking && dur > 0) e.seek.value = Math.round((e.vid.currentTime || 0) / dur * 1000);
+        }
+        function mgShowLoading(text) {
+            const e = mgPlayerEls(); if (!e.load) return;
+            e.load.innerHTML = '<span class="mg-spin"></span>' + (text || 'ভিডিও আসছে...');
+            e.load.style.display = 'flex';
+        }
+        function mgHideLoading() {
+            const e = mgPlayerEls(); if (e.load) e.load.style.display = 'none';
+        }
+        function mgPlayNow() {
+            const e = mgPlayerEls(); if (!e.vid) return;
+            if (e.vid.ended) { try { e.vid.currentTime = 0; } catch (err) {} }
+            mgShowLoading();
+            const pr = e.vid.play();
+            if (pr && pr.catch) pr.catch(function () {
+                // সরাসরি পথে না চললে টুকরোগুলো জোড়া দিয়ে চালানোর বিকল্প পথ
+                if (!__mgFallbackTried) { mgBlobFallback(); }
+                else { mgHideLoading(); mgSyncPlayer(); }
+            });
         }
         function mgTogglePlay() {
             const e = mgPlayerEls(); if (!e.vid) return;
-            if (e.vid.paused || e.vid.ended) {
-                e.load.style.display = 'flex';
-                const pr = e.vid.play();
-                if (pr && pr.catch) pr.catch(function () { e.load.style.display = 'none'; mgSyncPlayer(); });
-            } else { e.vid.pause(); }
+            if (e.vid.paused || e.vid.ended) mgPlayNow();
+            else { e.vid.pause(); mgHideLoading(); mgSyncPlayer(); }
+        }
+        function mgChunkUrl(i) {
+            return 'vid/hifz-2026-' + (i < 10 ? '0' : '') + i + '.txt';
+        }
+        // service worker না থাকলে/না চললে: টুকরোগুলো নামিয়ে জোড়া দিয়ে ভিডিও চালু
+        function mgBlobFallback() {
+            if (__mgFallbackTried) return; __mgFallbackTried = true;
+            const e = mgPlayerEls(); if (!e.vid) return;
+            const parts = new Array(MG_VIDEO.count);
+            let done = 0;
+            const step = function (i) {
+                if (i >= MG_VIDEO.count) {
+                    try {
+                        if (__mgBlobUrl) URL.revokeObjectURL(__mgBlobUrl);
+                        __mgBlobUrl = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+                        e.vid.src = __mgBlobUrl;
+                        e.vid.load();
+                        mgPlayNow();
+                    } catch (err) { mgHideLoading(); mgSyncPlayer(); }
+                    return;
+                }
+                mgShowLoading('ভিডিও আসছে... ' + mgBnNum(Math.round(done / MG_VIDEO.count * 100)) + '%');
+                fetch(mgChunkUrl(i)).then(function (r) {
+                    if (!r.ok) throw new Error('chunk');
+                    return r.text();
+                }).then(function (txt) {
+                    const bin = atob(txt.replace(/\s+/g, ''));
+                    const bytes = new Uint8Array(bin.length);
+                    for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+                    parts[i] = bytes; done++;
+                    step(i + 1);
+                }).catch(function () {
+                    mgShowLoading('ভিডিও আসতে দেরি হচ্ছে, ইন্টারনেট ঠিক করে আবার চাপ দিন');
+                    setTimeout(mgHideLoading, 3500); mgSyncPlayer();
+                });
+            };
+            step(0);
+        }
+        function mgToggleFull() {
+            const e = mgPlayerEls(); if (!e.player) return;
+            const fake = e.player.classList.contains('mg-fake-full');
+            if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) {} return; }
+            if (fake) { e.player.classList.remove('mg-fake-full'); return; }
+            const goFake = function () { e.player.classList.add('mg-fake-full'); };
+            try {
+                if (e.player.requestFullscreen) {
+                    const r = e.player.requestFullscreen();
+                    if (r && r.catch) r.catch(goFake);
+                    // কিছু ফোনে fullscreen চুপচাপ ব্যর্থ হয়; তখন নিজস্ব বড় পর্দা
+                    setTimeout(function () {
+                        if (!document.fullscreenElement && e.player.classList.contains('mg-open')) goFake();
+                    }, 600);
+                } else if (e.vid.webkitEnterFullscreen) { e.vid.webkitEnterFullscreen(); }
+                else goFake();
+            } catch (err) { goFake(); }
         }
         function mgInitPlayer() {
             if (__mgPlayerReady) return; __mgPlayerReady = true;
             const e = mgPlayerEls(); if (!e.vid) return;
-            e.vid.addEventListener('loadedmetadata', mgSyncPlayer);
-            e.vid.addEventListener('timeupdate', mgSyncPlayer);
-            e.vid.addEventListener('play', mgSyncPlayer);
-            e.vid.addEventListener('pause', mgSyncPlayer);
-            e.vid.addEventListener('ended', mgSyncPlayer);
-            e.vid.addEventListener('playing', function () { e.load.style.display = 'none'; mgSyncPlayer(); });
-            e.vid.addEventListener('canplay', function () { if (!e.vid.paused) e.load.style.display = 'none'; });
-            e.vid.addEventListener('waiting', function () { if (!e.vid.paused) e.load.style.display = 'flex'; });
-            e.vid.addEventListener('error', function () {
-                e.load.innerHTML = 'ভিডিও আসতে দেরি হচ্ছে, আবার চাপ দিন';
-                e.load.style.display = 'flex'; mgSyncPlayer();
+            ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended', 'seeked'].forEach(function (ev) {
+                e.vid.addEventListener(ev, mgSyncPlayer);
             });
-            e.vid.addEventListener('click', mgTogglePlay);
+            e.vid.addEventListener('playing', function () { mgHideLoading(); mgSyncPlayer(); });
+            e.vid.addEventListener('canplay', function () { if (!e.vid.paused) mgHideLoading(); mgSyncPlayer(); });
+            e.vid.addEventListener('waiting', function () { if (!e.vid.paused) mgShowLoading(); });
+            e.vid.addEventListener('error', function () {
+                if (!__mgFallbackTried && e.player.classList.contains('mg-open')) mgBlobFallback();
+                else { mgHideLoading(); mgSyncPlayer(); }
+            });
+            e.vid.addEventListener('click', function (ev) { ev.stopPropagation(); mgTogglePlay(); });
             e.big.addEventListener('click', function (ev) { ev.stopPropagation(); mgTogglePlay(); });
             e.playBtn.addEventListener('click', function (ev) { ev.stopPropagation(); mgTogglePlay(); });
-            e.seek.addEventListener('pointerdown', function () { __mgSeeking = true; });
+            e.seek.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); __mgSeeking = true; });
+            e.seek.addEventListener('click', function (ev) { ev.stopPropagation(); });
             e.seek.addEventListener('input', function () {
-                const dur = e.vid.duration;
-                if (isFinite(dur) && dur > 0) {
-                    e.time.textContent = mgFmtTime(e.seek.value / 1000 * dur) + ' / ' + mgFmtTime(dur);
+                __mgSeeking = true;
+                const dur = mgDur(e);
+                e.time.textContent = mgFmtTime(e.seek.value / 1000 * dur) + ' / ' + mgFmtTime(dur);
+            });
+            const applySeek = function () {
+                const dur = mgDur(e);
+                if (dur > 0) {
+                    try { e.vid.currentTime = Math.min(dur - 0.2, e.seek.value / 1000 * dur); } catch (err) {}
+                    if (e.vid.paused) mgPlayNow();
                 }
-            });
-            e.seek.addEventListener('change', function () {
-                const dur = e.vid.duration;
-                if (isFinite(dur) && dur > 0) e.vid.currentTime = e.seek.value / 1000 * dur;
                 __mgSeeking = false;
-            });
-            e.fullBtn.addEventListener('click', function (ev) {
-                ev.stopPropagation();
-                try {
-                    if (document.fullscreenElement) { document.exitFullscreen(); return; }
-                    const fallback = function () {
-                        try {
-                            if (e.vid.requestFullscreen) { const r2 = e.vid.requestFullscreen(); if (r2 && r2.catch) r2.catch(function () {}); }
-                            else if (e.vid.webkitEnterFullscreen) e.vid.webkitEnterFullscreen();
-                        } catch (err2) {}
-                    };
-                    if (e.player.requestFullscreen) { const r = e.player.requestFullscreen(); if (r && r.catch) r.catch(fallback); }
-                    else fallback();
-                } catch (err) {}
-            });
+                setTimeout(mgSyncPlayer, 60);
+            };
+            e.seek.addEventListener('change', applySeek);
+            e.seek.addEventListener('pointerup', function () { if (__mgSeeking) applySeek(); });
+            e.fullBtn.addEventListener('click', function (ev) { ev.stopPropagation(); mgToggleFull(); });
         }
         function mgStopVideo() {
             const e = mgPlayerEls();
-            if (e.vid) { try { e.vid.pause(); } catch (err) {} e.vid.removeAttribute('src'); e.vid.load(); }
-            if (e.player) e.player.classList.remove('mg-open');
-            if (e.load) { e.load.style.display = 'none'; e.load.innerHTML = '<span class="mg-spin"></span>ভিডিও আসছে...'; }
+            if (__mgTick) { clearInterval(__mgTick); __mgTick = null; }
+            if (e.vid) { try { e.vid.pause(); } catch (err) {} e.vid.removeAttribute('src'); try { e.vid.load(); } catch (err) {} }
+            if (e.player) { e.player.classList.remove('mg-open'); e.player.classList.remove('mg-fake-full'); }
+            if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) {} }
+            mgHideLoading();
         }
         function mgOpenLightbox(fig) {
             const img = fig.querySelector('img'), cap = fig.querySelector('.mg-cap span');
@@ -2388,17 +2459,24 @@
             const e = mgPlayerEls();
             const poster = fig.querySelector('img');
             if (poster) e.vid.poster = poster.src;
+            __mgKnownDur = parseFloat(fig.getAttribute('data-dur')) || MG_VIDEO.dur;
+            __mgFallbackTried = false;
             e.player.classList.add('mg-open');
-            e.load.innerHTML = '<span class="mg-spin"></span>ভিডিও আসছে...';
-            e.load.style.display = 'flex';
             e.seek.value = 0;
-            e.vid.src = fig.getAttribute('data-video');
-            e.vid.load();
             document.getElementById('mgLightCap').textContent = fig.getAttribute('data-cap') || '';
             lb.style.display = 'flex';
             mgSyncPlayer();
-            const pr = e.vid.play();
-            if (pr && pr.catch) pr.catch(function () { e.load.style.display = 'none'; mgSyncPlayer(); });
+            if (__mgTick) clearInterval(__mgTick);
+            __mgTick = setInterval(mgSyncPlayer, 500);
+            const swReady = ('serviceWorker' in navigator) && navigator.serviceWorker.controller;
+            if (swReady) {
+                e.vid.src = MG_VIDEO.src + '?v=85';
+                e.vid.load();
+                mgPlayNow();
+            } else {
+                // service worker এখনো তৈরি না হলে সরাসরি জোড়া দেওয়ার পথ
+                mgBlobFallback();
+            }
         }
         function mgCloseLightbox() {
             mgStopVideo();
@@ -9254,7 +9332,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=84', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=85', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});

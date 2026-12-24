@@ -3,7 +3,7 @@
 // Firebase Cloud Messaging push নোটিফিকেশন দেখানো
 // (অ্যাপ বন্ধ থাকলেও ডাটা চালু থাকলে বার্তা এলে জানান আসবে)।
 // madrasaOfflineV1 madrasaAuthPersistV4 madrasaPresenceV2
-var SHELL_CACHE = 'madrasa-shell-v84';
+var SHELL_CACHE = 'madrasa-shell-v85';
 var SHELL_FILES = ['./', './index.html', './manifest.json', './icon.svg', './prayer-v74.js'];
 // অ্যাপ চালাতে লাগে এমন বাইরের ফাইল (Tailwind, আইকন, ফন্ট, Firebase SDK):
 // একবার নেটে খুললে এগুলো cache হয়ে থাকে, পরে অফলাইনেও অ্যাপ সাজানো দেখায়।
@@ -33,12 +33,89 @@ function cachePut(request, response) {
     var copy = response.clone();
     caches.open(SHELL_CACHE).then(function (cache) { cache.put(request, copy); }).catch(function () {});
 }
+// ---------- গ্যালারির HD ভিডিও: টুকরো ফাইল জোড়া দিয়ে সরাসরি স্ট্রিম ----------
+// ভিডিওটা vid/ ফোল্ডারে ১ MB করে টুকরো (base64 লেখা) রাখা আছে।
+// ফোন ভিডিও চাইলে এখান থেকে আসল MP4-এর মতোই অংশ অংশ করে দেওয়া হয়,
+// তাই এক চাপে চালু, টাইমিং, এগানো-পেছানো সব সত্যি কাজ করে।
+var MG_VIDEO_PATH = '/vid/hifz-pagri-2026.mp4';
+var MG_VIDEO_SIZE = 48523731;
+var MG_VIDEO_CHUNK = 1048576;
+var MG_VIDEO_COUNT = 47;
+var MG_VIDEO_CACHE = 'madrasa-video-v1';
+function mgChunkUrl(i) {
+    return new URL('vid/hifz-2026-' + (i < 10 ? '0' : '') + i + '.txt', self.location.href).href;
+}
+function mgFetchChunk(i) {
+    var url = mgChunkUrl(i);
+    return caches.open(MG_VIDEO_CACHE).then(function (cache) {
+        return cache.match(url).then(function (hit) {
+            if (hit) return hit.text();
+            return fetch(url).then(function (res) {
+                if (!res.ok) throw new Error('chunk ' + i);
+                var copy = res.clone();
+                cache.put(url, copy).catch(function () {});
+                return res.text();
+            });
+        });
+    }).then(function (txt) {
+        var bin = atob(txt.replace(/\s+/g, ''));
+        var bytes = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        return bytes;
+    });
+}
+function mgVideoResponse(request) {
+    var range = request.headers.get('range');
+    var start = 0, end = MG_VIDEO_SIZE - 1, partial = false;
+    if (range) {
+        var m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+        if (m) {
+            partial = true;
+            if (m[1] === '' && m[2] !== '') {
+                start = Math.max(0, MG_VIDEO_SIZE - parseInt(m[2], 10));
+            } else {
+                start = parseInt(m[1] || '0', 10);
+                if (m[2] !== '') end = Math.min(MG_VIDEO_SIZE - 1, parseInt(m[2], 10));
+            }
+        }
+    }
+    if (start > end || start >= MG_VIDEO_SIZE) {
+        return Promise.resolve(new Response(null, {
+            status: 416,
+            headers: { 'Content-Range': 'bytes */' + MG_VIDEO_SIZE }
+        }));
+    }
+    var pos = start;
+    var stream = new ReadableStream({
+        pull: function (controller) {
+            if (pos > end) { controller.close(); return Promise.resolve(); }
+            var idx = Math.floor(pos / MG_VIDEO_CHUNK);
+            var off = pos - idx * MG_VIDEO_CHUNK;
+            return mgFetchChunk(idx).then(function (bytes) {
+                var take = Math.min(bytes.length - off, end - pos + 1);
+                controller.enqueue(bytes.subarray(off, off + take));
+                pos += take;
+                if (pos > end) controller.close();
+            }).catch(function (err) { controller.error(err); });
+        }
+    });
+    var headers = {
+        'Content-Type': 'video/mp4',
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(end - start + 1),
+        'Cache-Control': 'no-store'
+    };
+    if (partial) headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + MG_VIDEO_SIZE;
+    return Promise.resolve(new Response(stream, { status: partial ? 206 : 200, headers: headers }));
+}
+
 self.addEventListener('fetch', function (event) {
     var request = event.request;
     if (request.method !== 'GET') return; // লেখা/পাঠানো সরাসরি নেটে যাবে
     var url;
     try { url = new URL(request.url); } catch (e) { return; }
     var sameOrigin = url.origin === self.location.origin;
+    if (sameOrigin && url.pathname.endsWith(MG_VIDEO_PATH)) { event.respondWith(mgVideoResponse(request)); return; }
     var isPage = request.mode === 'navigate' ||
         (sameOrigin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')));
     if (isPage) {

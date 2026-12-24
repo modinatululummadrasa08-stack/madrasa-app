@@ -917,14 +917,14 @@
         #mgVidLoading{pointer-events:none;z-index:3;position:absolute;left:50%;bottom:.7rem;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;font-weight:700;font-size:.92rem;padding:.35rem .9rem;border-radius:999px;display:none;align-items:center;gap:.5rem;white-space:nowrap}
         #mgVidLoading .mg-spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:mgSpin .8s linear infinite}
         @keyframes mgSpin{to{transform:rotate(360deg)}}
-        #mgVidBar{display:flex;align-items:center;gap:.6rem;padding:.6rem .25rem .2rem}
-        .mg-vid-btn{flex:0 0 auto;width:50px;height:50px;border-radius:50%;border:0;background:var(--th-accent,#7c3aed);color:#fff;font-size:1.15rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+        #mgVidBar{display:flex;align-items:center;gap:.5rem;padding:.6rem .25rem .2rem}
+        .mg-vid-btn{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:0;background:var(--th-accent,#7c3aed);color:#fff;font-size:1.15rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
         .mg-vid-btn:active{transform:scale(.94)}
         #mgVidTime{color:#fff;font-weight:800;font-size:.95rem;white-space:nowrap;font-variant-numeric:tabular-nums}
-        #mgSeek{flex:1 1 auto;min-width:60px;height:34px;accent-color:#d4af37;cursor:pointer}
+        #mgSeek{flex:1 1 auto;min-width:40px;height:34px;accent-color:#d4af37;cursor:pointer}
         #mgPlayer:fullscreen{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000}
-        #mgPlayer:fullscreen #mgLightVideo{max-height:calc(100vh - 96px)}#mgPlayer.mg-fake-full{position:fixed;inset:0;width:100%;height:100%;z-index:10000;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000}#mgPlayer.mg-fake-full #mgLightVideo{max-height:calc(100vh - 96px)}
-        #mgLightCap{color:#fff;font-weight:700;margin-top:.9rem;text-align:center;font-size:1.05rem}
+        #mgPlayer.mg-fake-full{position:fixed;inset:0;width:100%;height:100%;z-index:10000;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000}
+        .mg-vid-btn.mg-on{background:#d4af37;color:#1c1430}#mgRotateBtn i{transform:rotate(90deg)}#mgPlayer.mg-landscape{position:fixed;top:50%;left:50%;width:100vh;height:100vw;max-width:none;transform:translate(-50%,-50%) rotate(90deg);z-index:10001;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000;padding:0}#mgPlayer:fullscreen #mgVidStage,#mgPlayer.mg-fake-full #mgVidStage,#mgPlayer.mg-landscape #mgVidStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:0}#mgPlayer:fullscreen #mgLightVideo,#mgPlayer.mg-fake-full #mgLightVideo,#mgPlayer.mg-landscape #mgLightVideo{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}#mgLightCap{color:#fff;font-weight:700;margin-top:.9rem;text-align:center;font-size:1.05rem}
         #mgLightClose{position:absolute;top:1rem;right:1rem;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.3rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
         .stat-card { border-radius:1.25rem; box-shadow:0 12px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.25); }
         .stat-card::after { content:""; position:absolute; inset:0; background:linear-gradient(160deg,rgba(255,255,255,.16),transparent 55%); pointer-events:none; }
@@ -2272,7 +2272,7 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=85', 'gallery-b.js?v=85', 'gallery-c.js?v=85', 'gallery-d.js?v=85', 'gallery-e.js?v=85'];
+            const files = ['gallery.js?v=86', 'gallery-b.js?v=86', 'gallery-c.js?v=86', 'gallery-d.js?v=86', 'gallery-e.js?v=86'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -2284,7 +2284,7 @@
             };
             loadNext();
         }
-        let __mgPlayerReady = false, __mgSeeking = false, __mgKnownDur = 0, __mgBlobUrl = null, __mgFallbackTried = false, __mgTick = null;
+        let __mgPlayerReady = false, __mgSeeking = false, __mgKnownDur = 0, __mgBlobUrl = null, __mgFallbackTried = false, __mgTick = null, __mgLandscape = false;
         // ভিডিও অ্যাপের নিজের ঠিকানা থেকেই টুকরো টুকরো আসে (service worker জোড়া দেয়),
         // তাই এক চাপেই চালু হয়, টাইমিং ও এগানো-পেছানো সত্যি কাজ করে।
         const MG_VIDEO = { src: 'vid/hifz-pagri-2026.mp4', size: 48523731, chunk: 1048576, count: 47, dur: 222.9 };
@@ -2303,7 +2303,8 @@
                 playBtn: document.getElementById('mgPlayBtn'),
                 time: document.getElementById('mgVidTime'),
                 seek: document.getElementById('mgSeek'),
-                fullBtn: document.getElementById('mgFullBtn')
+                fullBtn: document.getElementById('mgFullBtn'),
+                rotateBtn: document.getElementById('mgRotateBtn')
             };
         }
         function mgDur(e) {
@@ -2399,6 +2400,41 @@
                 else goFake();
             } catch (err) { goFake(); }
         }
+        function mgSyncRotateBtn() {
+            const e = mgPlayerEls(); if (!e.rotateBtn) return;
+            e.rotateBtn.classList.toggle('mg-on', __mgLandscape);
+            e.rotateBtn.setAttribute('aria-label', __mgLandscape ? 'সোজা করে দেখুন' : 'কাইত করে দেখুন');
+        }
+        function mgExitLandscape() {
+            const e = mgPlayerEls();
+            __mgLandscape = false;
+            if (e.player) e.player.classList.remove('mg-landscape');
+            try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (err) {}
+            if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) {} }
+            mgSyncRotateBtn();
+        }
+        function mgToggleRotate() {
+            const e = mgPlayerEls(); if (!e.player) return;
+            if (__mgLandscape) { mgExitLandscape(); return; }
+            __mgLandscape = true; mgSyncRotateBtn();
+            const cssRotate = function () { if (__mgLandscape) e.player.classList.add('mg-landscape'); };
+            const lockLandscape = function () {
+                try {
+                    if (screen.orientation && screen.orientation.lock) {
+                        const p = screen.orientation.lock('landscape');
+                        if (p && p.catch) p.catch(cssRotate);
+                    } else cssRotate();
+                } catch (err) { cssRotate(); }
+            };
+            if (document.fullscreenElement) { lockLandscape(); return; }
+            try {
+                if (e.player.requestFullscreen) {
+                    const r = e.player.requestFullscreen();
+                    if (r && r.then) r.then(lockLandscape).catch(cssRotate);
+                    else setTimeout(function () { if (document.fullscreenElement) lockLandscape(); else cssRotate(); }, 400);
+                } else cssRotate();
+            } catch (err) { cssRotate(); }
+        }
         function mgInitPlayer() {
             if (__mgPlayerReady) return; __mgPlayerReady = true;
             const e = mgPlayerEls(); if (!e.vid) return;
@@ -2434,12 +2470,23 @@
             e.seek.addEventListener('change', applySeek);
             e.seek.addEventListener('pointerup', function () { if (__mgSeeking) applySeek(); });
             e.fullBtn.addEventListener('click', function (ev) { ev.stopPropagation(); mgToggleFull(); });
+            if (e.rotateBtn) e.rotateBtn.addEventListener('click', function (ev) { ev.stopPropagation(); mgToggleRotate(); });
+            document.addEventListener('fullscreenchange', function () {
+                if (!document.fullscreenElement && __mgLandscape && !e.player.classList.contains('mg-landscape')) {
+                    __mgLandscape = false;
+                    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (err) {}
+                    mgSyncRotateBtn();
+                }
+            });
         }
         function mgStopVideo() {
             const e = mgPlayerEls();
             if (__mgTick) { clearInterval(__mgTick); __mgTick = null; }
             if (e.vid) { try { e.vid.pause(); } catch (err) {} e.vid.removeAttribute('src'); try { e.vid.load(); } catch (err) {} }
-            if (e.player) { e.player.classList.remove('mg-open'); e.player.classList.remove('mg-fake-full'); }
+            __mgLandscape = false;
+            try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (err) {}
+            if (e.player) { e.player.classList.remove('mg-open'); e.player.classList.remove('mg-fake-full'); e.player.classList.remove('mg-landscape'); }
+            mgSyncRotateBtn();
             if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) {} }
             mgHideLoading();
         }
@@ -2470,7 +2517,7 @@
             __mgTick = setInterval(mgSyncPlayer, 500);
             const swReady = ('serviceWorker' in navigator) && navigator.serviceWorker.controller;
             if (swReady) {
-                e.vid.src = MG_VIDEO.src + '?v=85';
+                e.vid.src = MG_VIDEO.src + '?v=86';
                 e.vid.load();
                 mgPlayNow();
             } else {
@@ -9332,7 +9379,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=85', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=86', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});
@@ -9342,6 +9389,6 @@
         }
     </script>
 <script src="prayer-v74.js"></script>
-<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgPlayer" onclick="event.stopPropagation()"><div id="mgVidStage"><video id="mgLightVideo" playsinline preload="auto"></video><button id="mgBigPlay" aria-label="চালু করুন"><i class="fas fa-play"></i></button><div id="mgVidLoading"><span class="mg-spin"></span>ভিডিও আসছে...</div></div><div id="mgVidBar"><button id="mgPlayBtn" class="mg-vid-btn" aria-label="চালু করুন"><i class="fas fa-play"></i></button><span id="mgVidTime">০:০০ / ০:০০</span><input id="mgSeek" type="range" min="0" max="1000" value="0" aria-label="ভিডিও এগানো-পেছানো"><button id="mgFullBtn" class="mg-vid-btn" aria-label="বড় করে দেখুন"><i class="fas fa-expand"></i></button></div></div><div id="mgLightCap"></div></div>
+<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgPlayer" onclick="event.stopPropagation()"><div id="mgVidStage"><video id="mgLightVideo" playsinline preload="auto"></video><button id="mgBigPlay" aria-label="চালু করুন"><i class="fas fa-play"></i></button><div id="mgVidLoading"><span class="mg-spin"></span>ভিডিও আসছে...</div></div><div id="mgVidBar"><button id="mgPlayBtn" class="mg-vid-btn" aria-label="চালু করুন"><i class="fas fa-play"></i></button><span id="mgVidTime">০:০০ / ০:০০</span><input id="mgSeek" type="range" min="0" max="1000" value="0" aria-label="ভিডিও এগানো-পেছানো"><button id="mgRotateBtn" class="mg-vid-btn" aria-label="কাইত করে দেখুন"><i class="fas fa-mobile-screen"></i></button><button id="mgFullBtn" class="mg-vid-btn" aria-label="বড় করে দেখুন"><i class="fas fa-expand"></i></button></div></div><div id="mgLightCap"></div></div>
 </body>
     </html>

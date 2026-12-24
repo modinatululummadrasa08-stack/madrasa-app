@@ -904,6 +904,11 @@
         @media(min-width:768px){.mg-hero img{height:320px}}
         #mgLightbox{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;padding:1rem}
         #mgLightbox img{max-width:100%;max-height:82vh;border-radius:.8rem;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+        .mg-vid-wrap{position:relative}
+        .mg-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+        .mg-play span{width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding-left:5px}
+        .mg-vid-badge{position:absolute;top:.5rem;right:.5rem;background:rgba(0,0,0,.65);color:#fff;font-size:.8rem;font-weight:700;padding:.15rem .55rem;border-radius:999px}
+        #mgLightVideo{width:min(96vw,900px);aspect-ratio:16/9;border:0;border-radius:.8rem;background:#000;display:none}
         #mgLightCap{color:#fff;font-weight:700;margin-top:.9rem;text-align:center;font-size:1.05rem}
         #mgLightClose{position:absolute;top:1rem;right:1rem;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.3rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
         .stat-card { border-radius:1.25rem; box-shadow:0 12px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.25); }
@@ -2240,14 +2245,18 @@
                     html += '<div class="mg-sec-head"><div class="mg-sec-bar"></div><div><div class="mg-sec-title">' + sec.title + '</div><div class="mg-sec-sub">' + sec.sub + '</div></div></div>';
                     html += '<div class="mg-grid">';
                     sec.imgs.forEach(function (im) {
-                        html += '<figure class="mg-frame" onclick="mgOpenLightbox(this)"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><figcaption class="mg-cap"><i class="fas fa-camera"></i><span>' + im.cap + '</span></figcaption></figure>';
+                        if (im.video) {
+                            html += '<figure class="mg-frame" data-video="' + im.video + '" data-cap="' + im.cap + '" onclick="mgOpenVideo(this)"><div class="mg-vid-wrap"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><div class="mg-play"><span><i class="fas fa-play"></i></span></div><div class="mg-vid-badge"><i class="fas fa-video"></i> ভিডিও</div></div><figcaption class="mg-cap"><i class="fas fa-video"></i><span>' + im.cap + '</span></figcaption></figure>';
+                        } else {
+                            html += '<figure class="mg-frame" onclick="mgOpenLightbox(this)"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><figcaption class="mg-cap"><i class="fas fa-camera"></i><span>' + im.cap + '</span></figcaption></figure>';
+                        }
                     });
                     html += '</div>';
                 });
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=81', 'gallery-b.js?v=81', 'gallery-c.js?v=81', 'gallery-d.js?v=81'];
+            const files = ['gallery.js?v=82', 'gallery-b.js?v=82', 'gallery-c.js?v=82', 'gallery-d.js?v=82', 'gallery-e.js?v=82'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -2262,11 +2271,27 @@
         function mgOpenLightbox(fig) {
             const img = fig.querySelector('img'), cap = fig.querySelector('.mg-cap span');
             const lb = document.getElementById('mgLightbox');
-            document.getElementById('mgLightImg').src = img.src;
+            const fr = document.getElementById('mgLightVideo');
+            fr.style.display = 'none'; fr.src = 'about:blank';
+            const li = document.getElementById('mgLightImg');
+            li.style.display = ''; li.src = img.src;
             document.getElementById('mgLightCap').textContent = cap ? cap.textContent : '';
             lb.style.display = 'flex';
         }
-        function mgCloseLightbox() { document.getElementById('mgLightbox').style.display = 'none'; }
+        function mgOpenVideo(fig) {
+            const lb = document.getElementById('mgLightbox');
+            document.getElementById('mgLightImg').style.display = 'none';
+            const fr = document.getElementById('mgLightVideo');
+            fr.style.display = 'block';
+            fr.src = fig.getAttribute('data-video');
+            document.getElementById('mgLightCap').textContent = fig.getAttribute('data-cap') || '';
+            lb.style.display = 'flex';
+        }
+        function mgCloseLightbox() {
+            const fr = document.getElementById('mgLightVideo');
+            if (fr) { fr.src = 'about:blank'; fr.style.display = 'none'; }
+            document.getElementById('mgLightbox').style.display = 'none';
+        }
 
         // ট্যাব সুইচিং ফাংশন
         let currentTab = 'dashboard';
@@ -9117,7 +9142,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=81', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=82', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});
@@ -9127,6 +9152,6 @@
         }
     </script>
 <script src="prayer-v74.js"></script>
-<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgLightCap"></div></div>
+<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><iframe id="mgLightVideo" allow="autoplay; fullscreen" allowfullscreen onclick="event.stopPropagation()"></iframe><div id="mgLightCap"></div></div>
 </body>
     </html>

@@ -904,6 +904,15 @@
         @media(min-width:768px){.mg-hero img{height:320px}}
         #mgLightbox{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;padding:1rem}
         #mgLightbox img{max-width:100%;max-height:82vh;border-radius:.8rem;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+        #mgZoomStage{position:relative;overflow:hidden;max-width:100%;max-height:82vh;border-radius:.8rem;touch-action:none;cursor:zoom-in}
+        #mgZoomStage img{display:block;max-height:82vh;transform-origin:center center;will-change:transform;-webkit-user-drag:none;user-select:none}
+        #mgZoomStage.mg-zoomed{cursor:grab}
+        .mg-dl-btn{position:absolute;top:.55rem;left:.55rem;z-index:3;display:inline-flex;align-items:center;gap:.4rem;border:0;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font-weight:700;font-size:.85rem;padding:.45rem .8rem;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+        .mg-dl-btn:active{transform:scale(.95)}
+        .mg-frame{position:relative}
+        #mgLightDl{position:absolute;top:1rem;left:1rem;z-index:5;display:none;align-items:center;gap:.45rem;border:0;border-radius:999px;background:var(--th-accent,#7c3aed);color:#fff;font-weight:800;font-size:.95rem;padding:.6rem 1.05rem;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+        #mgLightDl:active{transform:scale(.95)}
+        #mgZoomHint{display:none;color:rgba(255,255,255,.85);font-size:.85rem;margin-top:.45rem;text-align:center}
         .mg-vid-wrap{position:relative}
         .mg-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
         .mg-play span{width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding-left:5px}
@@ -2163,6 +2172,13 @@
             if (!s || !s.madrasaNav) s = { madrasaNav: 1, tab: 'dashboard', layer: null, depth: 0 };
             navDepth = s.depth || 0;
             if (s.tab !== currentTab) switchTab(s.tab, true);
+            if (s.layer === 'mg-lightbox') {
+                closeSidebar();
+                if (typeof mgRestoreLightbox === 'function') mgRestoreLightbox(s.mgId);
+                navSyncBackBtn();
+                return;
+            }
+            if (typeof mgHideLightbox === 'function') mgHideLightbox();
             if (s.layer === 'sidebar') {
                 if (typeof closeStudentDetail === 'function') closeStudentDetail(true);
                 if (typeof closeTeacherDetail === 'function') closeTeacherDetail(true);
@@ -2270,14 +2286,15 @@
                 __mgLoaded = true;
                 try { const pc = document.createElement('link'); pc.rel = 'preconnect'; pc.href = 'https://drive.usercontent.google.com'; document.head.appendChild(pc); } catch (e) {}
                 let html = '';
+                let __mgIdx = 0;
                 window.MADRASA_GALLERY.forEach(function (sec) {
                     html += '<div class="mg-sec-head"><div class="mg-sec-bar"></div><div><div class="mg-sec-title">' + sec.title + '</div><div class="mg-sec-sub">' + sec.sub + '</div></div></div>';
                     html += '<div class="mg-grid">';
                     sec.imgs.forEach(function (im) {
                         if (im.video) {
-                            html += '<figure class="mg-frame" data-video="' + im.video + '" data-dur="' + (im.dur || '') + '" data-cap="' + im.cap + '" onclick="mgOpenVideo(this)"><div class="mg-vid-wrap"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><div class="mg-play"><span><i class="fas fa-play"></i></span></div><div class="mg-vid-badge"><i class="fas fa-video"></i> ভিডিও</div></div><figcaption class="mg-cap"><i class="fas fa-video"></i><span>' + im.cap + '</span></figcaption></figure>';
+                            html += '<figure class="mg-frame" data-mg-id="' + (__mgIdx++) + '" data-video="' + im.video + '" data-dur="' + (im.dur || '') + '" data-cap="' + im.cap + '" onclick="mgOpenVideo(this)"><div class="mg-vid-wrap"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><div class="mg-play"><span><i class="fas fa-play"></i></span></div><div class="mg-vid-badge"><i class="fas fa-video"></i> ভিডিও</div></div><figcaption class="mg-cap"><i class="fas fa-video"></i><span>' + im.cap + '</span></figcaption></figure>';
                         } else {
-                            html += '<figure class="mg-frame" onclick="mgOpenLightbox(this)"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><figcaption class="mg-cap"><i class="fas fa-camera"></i><span>' + im.cap + '</span></figcaption></figure>';
+                                                        html += '<figure class="mg-frame" data-mg-id="' + (__mgIdx++) + '" onclick="mgOpenLightbox(this)"><img loading="lazy" src="' + im.src + '" alt="' + im.cap + '"><button type="button" class="mg-dl-btn" aria-label="ছবি ডাউনলোড করুন" onclick="event.stopPropagation();mgDownloadFromFrame(this)"><i class="fas fa-download"></i>ডাউনলোড</button><figcaption class="mg-cap"><i class="fas fa-camera"></i><span>' + im.cap + '</span></figcaption></figure>';
                         }
                     });
                     html += '</div>';
@@ -2503,19 +2520,166 @@
             if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) {} }
             mgHideLoading();
         }
-        function mgOpenLightbox(fig) {
+        let __mgCurrentSrc = '', __mgCurrentCap = '';
+        function mgShowLightbox(fig, fromHistory) {
             const img = fig.querySelector('img'), cap = fig.querySelector('.mg-cap span');
             const lb = document.getElementById('mgLightbox');
             mgStopVideo();
+            const stage = document.getElementById('mgZoomStage');
             const li = document.getElementById('mgLightImg');
-            li.style.display = ''; li.src = img.src;
-            document.getElementById('mgLightCap').textContent = cap ? cap.textContent : '';
+            stage.style.display = ''; li.style.display = ''; li.src = img.src;
+            __mgCurrentSrc = img.src;
+            __mgCurrentCap = cap ? cap.textContent : (fig.getAttribute('data-cap') || '');
+            document.getElementById('mgLightCap').textContent = __mgCurrentCap;
+            document.getElementById('mgLightDl').style.display = 'inline-flex';
+            document.getElementById('mgZoomHint').style.display = 'block';
+            mgInitZoom();
+            mgResetZoom();
             lb.style.display = 'flex';
+            if (!fromHistory) navPush('madrasa-gallery', 'mg-lightbox', { mgId: fig.getAttribute('data-mg-id') });
         }
-        function mgOpenVideo(fig) {
+        function mgOpenLightbox(fig) { mgShowLightbox(fig, false); }
+        function mgRestoreLightbox(mgId) {
+            const fig = document.querySelector('.mg-frame[data-mg-id="' + mgId + '"]');
+            if (!fig) { mgHideLightbox(); return; }
+            if (fig.getAttribute('data-video')) { mgShowVideo(fig, true); }
+            else { mgShowLightbox(fig, true); }
+        }
+        function mgHideLightbox() {
+            const lb = document.getElementById('mgLightbox');
+            if (!lb || lb.style.display === 'none' || !lb.style.display) return;
+            mgStopVideo();
+            lb.style.display = 'none';
+        }
+        // ---------- ছবি ডাউনলোড: নতুন অ্যাপে সরাসরি সেভ, Chrome-এ ডাউনলোড,
+        // পুরনো বানানো অ্যাপে (AppsGeyser) ডাউনলোড অনুমতি নেই বলে
+        // পাঠানোর পথ, না হলে চেপে ধরে সেভের কথা সৎভাবে জানানো হয় ----------
+        function mgPhotoName(cap) {
+            let n = String(cap || 'মাদ্রাসার ছবি').replace(/[\/:*?"<>|]/g, ' ').trim().slice(0, 60);
+            if (!n) n = 'মাদ্রাসার ছবি';
+            return n + '.jpg';
+        }
+        function mgDataParts(src) {
+            const comma = src.indexOf(',');
+            return { mime: (src.slice(5, comma).split(';')[0] || 'image/jpeg'), b64: src.slice(comma + 1) };
+        }
+        async function mgDownloadPhoto(src, cap) {
+            if (!src) return;
+            const name = mgPhotoName(cap);
+            const parts = mgDataParts(src);
+            if (window.MadrasaNative && MadrasaNative.saveBase64) {
+                MadrasaNative.saveBase64(name, parts.mime, parts.b64);
+                return;
+            }
+            const bin = atob(parts.b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const blob = new Blob([bytes], { type: parts.mime });
+            const ua = navigator.userAgent || '';
+            const isWebView = /; wv\)/.test(ua) || /AppsGeyser/i.test(ua);
+            if (isWebView) {
+                if (navigator.share && navigator.canShare) {
+                    const file = new File([blob], name, { type: parts.mime });
+                    if (navigator.canShare({ files: [file] })) {
+                        try { await navigator.share({ files: [file], title: name }); return; }
+                        catch (err) { if (err && err.name === 'AbortError') return; }
+                    }
+                }
+                try { showSavedToast('এই পুরনো অ্যাপে সরাসরি ডাউনলোড হয় না। ছবিটা খুলে চেপে ধরে সেভ করুন, অথবা নতুন অ্যাপ/Chrome-এ ডাউনলোড করুন।'); } catch (e) {}
+                return;
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+            try { showSavedToast('ছবি ডাউনলোড হচ্ছে। ফোনের গ্যালারি/Download ফোল্ডারে দেখুন।'); } catch (e) {}
+        }
+        function mgDownloadFromFrame(btn) {
+            const fig = btn.closest('.mg-frame');
+            const img = fig ? fig.querySelector('img') : null;
+            const cap = fig ? fig.querySelector('.mg-cap span') : null;
+            if (img) mgDownloadPhoto(img.src, cap ? cap.textContent : '');
+        }
+        function mgDownloadCurrent() { mgDownloadPhoto(__mgCurrentSrc, __mgCurrentCap); }
+        // ---------- ছবি জুম: দুই আঙুলে বড়, টেনে সরানো, দুইবার চাপে বড়/ছোট ----------
+        let __mgZoom = { scale: 1, x: 0, y: 0 }, __mgPointers = new Map(), __mgPinch = null, __mgLastTap = 0;
+        function mgApplyZoom() {
+            const li = document.getElementById('mgLightImg');
+            const stage = document.getElementById('mgZoomStage');
+            if (!li) return;
+            li.style.transform = 'translate(' + __mgZoom.x + 'px,' + __mgZoom.y + 'px) scale(' + __mgZoom.scale + ')';
+            if (stage) stage.classList.toggle('mg-zoomed', __mgZoom.scale > 1.01);
+        }
+        function mgResetZoom() { __mgZoom = { scale: 1, x: 0, y: 0 }; __mgPointers.clear(); __mgPinch = null; mgApplyZoom(); }
+        function mgClampPan() {
+            const stage = document.getElementById('mgZoomStage');
+            if (!stage) return;
+            const mx = stage.clientWidth * (__mgZoom.scale - 1) / 2 + 40;
+            const my = stage.clientHeight * (__mgZoom.scale - 1) / 2 + 40;
+            __mgZoom.x = Math.max(-mx, Math.min(mx, __mgZoom.x));
+            __mgZoom.y = Math.max(-my, Math.min(my, __mgZoom.y));
+        }
+        let __mgZoomReady = false;
+        function mgInitZoom() {
+            if (__mgZoomReady) return;
+            const stage = document.getElementById('mgZoomStage');
+            if (!stage) return;
+            __mgZoomReady = true;
+            stage.addEventListener('pointerdown', function (ev) {
+                stage.setPointerCapture(ev.pointerId);
+                __mgPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                if (__mgPointers.size === 2) {
+                    const pts = Array.from(__mgPointers.values());
+                    __mgPinch = { d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), scale: __mgZoom.scale };
+                }
+            });
+            stage.addEventListener('pointermove', function (ev) {
+                if (!__mgPointers.has(ev.pointerId)) return;
+                const prev = __mgPointers.get(ev.pointerId);
+                __mgPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                if (__mgPointers.size === 2 && __mgPinch) {
+                    const pts = Array.from(__mgPointers.values());
+                    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                    if (__mgPinch.d > 0) __mgZoom.scale = Math.max(1, Math.min(4, __mgPinch.scale * d / __mgPinch.d));
+                    if (__mgZoom.scale <= 1.01) { __mgZoom.x = 0; __mgZoom.y = 0; }
+                    mgClampPan(); mgApplyZoom();
+                } else if (__mgPointers.size === 1 && __mgZoom.scale > 1.01) {
+                    __mgZoom.x += ev.clientX - prev.x;
+                    __mgZoom.y += ev.clientY - prev.y;
+                    mgClampPan(); mgApplyZoom();
+                }
+            });
+            const endPointer = function (ev) {
+                const wasSingle = __mgPointers.size === 1;
+                __mgPointers.delete(ev.pointerId);
+                if (__mgPointers.size < 2) __mgPinch = null;
+                if (wasSingle && ev.type === 'pointerup') {
+                    const now = Date.now();
+                    if (now - __mgLastTap < 320) {
+                        __mgZoom.scale = __mgZoom.scale > 1.01 ? 1 : 2.2;
+                        if (__mgZoom.scale === 1) { __mgZoom.x = 0; __mgZoom.y = 0; }
+                        mgClampPan(); mgApplyZoom();
+                        __mgLastTap = 0;
+                    } else __mgLastTap = now;
+                }
+            };
+            stage.addEventListener('pointerup', endPointer);
+            stage.addEventListener('pointercancel', endPointer);
+            stage.addEventListener('wheel', function (ev) {
+                ev.preventDefault();
+                __mgZoom.scale = Math.max(1, Math.min(4, __mgZoom.scale * (ev.deltaY < 0 ? 1.12 : 0.89)));
+                if (__mgZoom.scale <= 1.01) { __mgZoom.x = 0; __mgZoom.y = 0; }
+                mgClampPan(); mgApplyZoom();
+            }, { passive: false });
+        }
+        function mgShowVideo(fig, fromHistory) {
             mgInitPlayer();
             const lb = document.getElementById('mgLightbox');
             document.getElementById('mgLightImg').style.display = 'none';
+            document.getElementById('mgZoomStage').style.display = 'none';
+            document.getElementById('mgLightDl').style.display = 'none';
+            document.getElementById('mgZoomHint').style.display = 'none';
             const e = mgPlayerEls();
             const poster = fig.querySelector('img');
             if (poster) e.vid.poster = poster.src;
@@ -2525,6 +2689,7 @@
             e.seek.value = 0;
             document.getElementById('mgLightCap').textContent = fig.getAttribute('data-cap') || '';
             lb.style.display = 'flex';
+            if (!fromHistory) navPush('madrasa-gallery', 'mg-lightbox', { mgId: fig.getAttribute('data-mg-id') });
             mgSyncPlayer();
             if (__mgTick) clearInterval(__mgTick);
             __mgTick = setInterval(mgSyncPlayer, 500);
@@ -2538,9 +2703,11 @@
                 mgBlobFallback();
             }
         }
+        function mgOpenVideo(fig) { mgShowVideo(fig, false); }
         function mgCloseLightbox() {
-            mgStopVideo();
-            document.getElementById('mgLightbox').style.display = 'none';
+            const s = navState();
+            if (s && s.layer === 'mg-lightbox') { history.back(); return; }
+            mgHideLightbox();
         }
 
         // ট্যাব সুইচিং ফাংশন
@@ -9414,6 +9581,6 @@
     })();
     </script>
     <script src="prayer-v88.js"></script>
-<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><img id="mgLightImg" alt=""><div id="mgPlayer" onclick="event.stopPropagation()"><div id="mgVidStage"><video id="mgLightVideo" playsinline preload="auto"></video><button id="mgBigPlay" aria-label="চালু করুন"><i class="fas fa-play"></i></button><div id="mgVidLoading"><span class="mg-spin"></span>ভিডিও আসছে...</div></div><div id="mgVidBar"><button id="mgPlayBtn" class="mg-vid-btn" aria-label="চালু করুন"><i class="fas fa-play"></i></button><span id="mgVidTime">০:০০ / ০:০০</span><input id="mgSeek" type="range" min="0" max="1000" value="0" aria-label="ভিডিও এগানো-পেছানো"><button id="mgRotateBtn" class="mg-vid-btn" aria-label="কাইত করে দেখুন"><i class="fas fa-mobile-screen"></i></button><button id="mgFullBtn" class="mg-vid-btn" aria-label="বড় করে দেখুন"><i class="fas fa-expand"></i></button></div></div><div id="mgLightCap"></div></div>
+<div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><button type="button" id="mgLightDl" onclick="event.stopPropagation();mgDownloadCurrent()"><i class="fas fa-download"></i>ডাউনলোড করুন</button><div id="mgZoomStage" onclick="event.stopPropagation()"><img id="mgLightImg" alt="" draggable="false"></div><div id="mgPlayer" onclick="event.stopPropagation()"><div id="mgVidStage"><video id="mgLightVideo" playsinline preload="auto"></video><button id="mgBigPlay" aria-label="চালু করুন"><i class="fas fa-play"></i></button><div id="mgVidLoading"><span class="mg-spin"></span>ভিডিও আসছে...</div></div><div id="mgVidBar"><button id="mgPlayBtn" class="mg-vid-btn" aria-label="চালু করুন"><i class="fas fa-play"></i></button><span id="mgVidTime">০:০০ / ০:০০</span><input id="mgSeek" type="range" min="0" max="1000" value="0" aria-label="ভিডিও এগানো-পেছানো"><button id="mgRotateBtn" class="mg-vid-btn" aria-label="কাইত করে দেখুন"><i class="fas fa-mobile-screen"></i></button><button id="mgFullBtn" class="mg-vid-btn" aria-label="বড় করে দেখুন"><i class="fas fa-expand"></i></button></div></div><div id="mgLightCap"></div><div id="mgZoomHint">দুই আঙুলে জুম করুন, টেনে সরান</div></div>
 </body>
     </html>

@@ -625,7 +625,7 @@
         .student-detail-close { background:transparent; border:1.5px solid rgba(var(--th-light-rgb),.55); color:var(--th-soft); }
 
         /* ===== শিক্ষার্থীর বিস্তারিত তথ্য: প্রিন্ট ফর্ম (জামিলের অনুমোদিত নকশা) ===== */
-        .sdf-paper { position:relative; background:#ffffff; color:#1a2b3c; border:3px solid #0a2a43; outline:1.5px solid #b8860b; outline-offset:-9px; padding:20px 18px 14px; box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        .sdf-paper { position:relative; background:#ffffff; color:#0d2136; font-weight:600; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; border:3px solid #0a2a43; outline:1.5px solid #b8860b; outline-offset:-9px; padding:20px 18px 14px; box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
         .sdf-corner { position:absolute; width:9px; height:9px; background:#fff; border:1.5px solid #b8860b; transform:rotate(45deg); z-index:2; }
         .sdf-corner.tl { top:5px; left:5px; } .sdf-corner.tr { top:5px; right:5px; }
         .sdf-corner.bl { bottom:5px; left:5px; } .sdf-corner.br { bottom:5px; right:5px; }
@@ -645,16 +645,16 @@
         .sdf-sec { margin-top:10px; }
         .sdf-sec-bar { background:#0a2a43; color:#fff; font-weight:800; font-size:.98rem; line-height:1.5; padding:.34rem .7rem; border-left:5px solid #d4a017; }
         .sdf-sec-bar .sdf-num { color:#f2c94c; margin-right:.45rem; }
-        .sdf-letter { border:1px solid #cfdce8; border-top:none; padding:.6rem .75rem; font-size:.9rem; line-height:1.75; text-align:justify; }
+        .sdf-letter { border:1px solid #b9cbdc; border-top:none; padding:.65rem .8rem; font-size:.98rem; font-weight:600; color:#0d2136; line-height:1.8; text-align:justify; }
         .sdf-table { width:100%; border-collapse:collapse; table-layout:fixed; }
-        .sdf-table td { border:1px solid #cfdce8; padding:.38rem .55rem; font-size:.88rem; line-height:1.55; vertical-align:top; word-break:break-word; }
+        .sdf-table td { border:1px solid #b9cbdc; padding:.45rem .6rem; font-size:.98rem; font-weight:700; color:#0d2136; line-height:1.6; vertical-align:top; word-break:break-word; }
         .sdf-table td.sdf-label { background:#eef4fa; color:#0a2a43; font-weight:800; width:24%; }
         .sdf-table td.sdf-value { width:26%; }
         .sdf-table td.sdf-value-full { width:76%; }
         .sdf-check { display:inline-block; margin-right:1.4rem; white-space:nowrap; }
         .sdf-box { display:inline-block; width:1.02em; height:1.02em; line-height:1.02em; text-align:center; border:1.5px solid #0a2a43; border-radius:2px; margin-right:.4em; font-weight:900; color:#0a2a43; vertical-align:-.12em; background:#fff; }
-        .sdf-dots { letter-spacing:.14em; color:#5a7186; }
-        .sdf-foot { text-align:center; color:#5a7186; font-size:.85rem; margin-top:12px; }
+        .sdf-dots { letter-spacing:.14em; color:#33506b; font-weight:700; }
+        .sdf-foot { text-align:center; color:#33506b; font-weight:700; font-size:.92rem; margin-top:12px; }
         .student-detail-print { background:#0a2a43; border:1.5px solid #d4a017; color:#fff; }
         .student-detail-pdf { background:#065f46; border:1.5px solid #d4a017; color:#fff; }
         .student-detail-share { background:var(--th-accent); border:1.5px solid var(--th-accent); color:#fff; }
@@ -684,9 +684,9 @@
             .sdf-madrasa { font-size:1.22rem; }
             .sdf-logo { width:60px; height:60px; }
             .sdf-head::before, .sdf-head::after { display:none; }
-            .sdf-table td { font-size:.78rem; padding:.32rem .4rem; }
-            .sdf-letter { font-size:.82rem; }
-            .sdf-meta { font-size:.85rem; }
+            .sdf-table td { font-size:.95rem; padding:.45rem .5rem; line-height:1.6; }
+            .sdf-letter { font-size:.95rem; line-height:1.8; }
+            .sdf-meta { font-size:.95rem; }
         }
         @page { size:A4; margin:7mm; }
         @media print {
@@ -9590,7 +9590,7 @@
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
                     if (hadController && !swReloaded) { swReloaded = true; location.reload(); }
                 });
-                navigator.serviceWorker.register('sw.js?v=88', { updateViaCache: 'none' }).then(function (reg) {
+                navigator.serviceWorker.register('sw.js?v=91', { updateViaCache: 'none' }).then(function (reg) {
                     reg.update().catch(function () {});
                     document.addEventListener('visibilitychange', function () {
                         if (!document.hidden) reg.update().catch(function () {});

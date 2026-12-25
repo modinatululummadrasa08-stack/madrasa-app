@@ -896,7 +896,7 @@
         @media(min-width:640px){.mg-grid{grid-template-columns:1fr 1fr}}
         @media(min-width:1100px){.mg-grid{grid-template-columns:1fr 1fr 1fr}}
         .mg-frame{background:linear-gradient(145deg,var(--th-card2),var(--th-card3));border:1px solid rgba(var(--th-light-rgb),.25);border-radius:1.1rem;padding:.55rem;box-shadow:0 10px 26px rgba(0,0,0,.30);cursor:pointer}
-        .mg-frame img{width:100%;height:230px;object-fit:cover;border-radius:.75rem;display:block}
+        .mg-frame img{width:100%;height:auto;object-fit:contain;border-radius:.75rem;display:block;background:rgba(0,0,0,.25)}
         .mg-cap{display:flex;align-items:center;gap:.5rem;padding:.65rem .35rem .3rem;color:var(--th-text);font-weight:700;font-size:.98rem;line-height:1.35}
         .mg-cap i{color:var(--th-accent)}
         .mg-hero{position:relative;border-radius:1.4rem;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.35)}
@@ -2302,7 +2302,7 @@
                 if (body) body.innerHTML = html;
             };
             if (window.MADRASA_GALLERY) { render(); return; }
-            const files = ['gallery.js?v=87', 'gallery-b.js?v=87', 'gallery-c.js?v=87', 'gallery-d.js?v=87', 'gallery-e.js?v=87'];
+            const files = ['gallery.js?v=90', 'gallery-b.js?v=90', 'gallery-c.js?v=90', 'gallery-d.js?v=90', 'gallery-e.js?v=90', 'gallery-f.js?v=90'];
             let fi = 0;
             const loadNext = function () {
                 if (fi >= files.length) { render(); return; }
@@ -2520,7 +2520,9 @@
             if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) {} }
             mgHideLoading();
         }
-        let __mgCurrentSrc = '', __mgCurrentCap = '';
+        let __mgCurrentSrc = '', __mgCurrentCap = '', __mgCurrentId = '';
+        function mgHdUrl(id) { return 'hd/' + (Number(id) < 10 ? '0' : '') + id + '.txt?v=90'; }
+        function mgFetchHd(id) { if (!window.fetch) return Promise.reject(new Error('hd')); return fetch(mgHdUrl(id)).then(function (r) { if (!r.ok) throw new Error('hd'); return r.text(); }).then(function (t) { return 'data:image/webp;base64,' + t.replace(/\s+/g, ''); }); }
         function mgShowLightbox(fig, fromHistory) {
             const img = fig.querySelector('img'), cap = fig.querySelector('.mg-cap span');
             const lb = document.getElementById('mgLightbox');
@@ -2529,6 +2531,11 @@
             const li = document.getElementById('mgLightImg');
             stage.style.display = ''; li.style.display = ''; li.src = img.src;
             __mgCurrentSrc = img.src;
+            __mgCurrentId = fig.getAttribute('data-mg-id') || '';
+            const __hdId = __mgCurrentId;
+            mgFetchHd(__hdId).then(function (hdSrc) {
+                if (__mgCurrentId === __hdId && lb.style.display === 'flex') { li.src = hdSrc; __mgCurrentSrc = hdSrc; }
+            }).catch(function () {});
             __mgCurrentCap = cap ? cap.textContent : (fig.getAttribute('data-cap') || '');
             document.getElementById('mgLightCap').textContent = __mgCurrentCap;
             document.getElementById('mgLightDl').style.display = 'inline-flex';
@@ -2565,8 +2572,26 @@
         }
         async function mgDownloadPhoto(src, cap) {
             if (!src) return;
-            const name = mgPhotoName(cap);
+            if (src.indexOf('data:image/webp') === 0) {
+                try {
+                    src = await new Promise(function (resolve, reject) {
+                        const im = new Image();
+                        im.onload = function () {
+                            try {
+                                const cv = document.createElement('canvas');
+                                cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+                                cv.getContext('2d').drawImage(im, 0, 0);
+                                resolve(cv.toDataURL('image/jpeg', 0.92));
+                            } catch (e) { reject(e); }
+                        };
+                        im.onerror = reject;
+                        im.src = src;
+                    });
+                } catch (e) { /* রূপান্তর না হলে আসলটাই যাবে */ }
+            }
             const parts = mgDataParts(src);
+            let name = mgPhotoName(cap);
+            if (parts.mime === 'image/webp') name = name.replace(/\.jpg$/, '.webp');
             if (window.MadrasaNative && MadrasaNative.saveBase64) {
                 MadrasaNative.saveBase64(name, parts.mime, parts.b64);
                 return;
@@ -2599,9 +2624,15 @@
             const fig = btn.closest('.mg-frame');
             const img = fig ? fig.querySelector('img') : null;
             const cap = fig ? fig.querySelector('.mg-cap span') : null;
-            if (img) mgDownloadPhoto(img.src, cap ? cap.textContent : '');
+            const capText = cap ? cap.textContent : '';
+            mgFetchHd(fig.getAttribute('data-mg-id')).then(function (hdSrc) { mgDownloadPhoto(hdSrc, capText); })
+                .catch(function () { if (img) mgDownloadPhoto(img.src, capText); });
         }
-        function mgDownloadCurrent() { mgDownloadPhoto(__mgCurrentSrc, __mgCurrentCap); }
+        function mgDownloadCurrent() {
+            if (__mgCurrentSrc.indexOf('data:image/webp') === 0) { mgDownloadPhoto(__mgCurrentSrc, __mgCurrentCap); return; }
+            mgFetchHd(__mgCurrentId).then(function (hdSrc) { mgDownloadPhoto(hdSrc, __mgCurrentCap); })
+                .catch(function () { mgDownloadPhoto(__mgCurrentSrc, __mgCurrentCap); });
+        }
         // ---------- ছবি জুম: দুই আঙুলে বড়, টেনে সরানো, দুইবার চাপে বড়/ছোট ----------
         let __mgZoom = { scale: 1, x: 0, y: 0 }, __mgPointers = new Map(), __mgPinch = null, __mgLastTap = 0;
         function mgApplyZoom() {

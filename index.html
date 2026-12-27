@@ -7824,7 +7824,12 @@
             const box = document.getElementById('mod-hr-payroll');
             if (!box) return;
             box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">শিক্ষক ও স্টাফের বেতন</h3><p class="acc-hint">লোড হচ্ছে...</p></div>';
-            try { await accLoad(false); } catch (e) { console.error(e); }
+            // নেট/সার্ভার আটকে গেলেও পেজ খালি থাকবে না: নির্দিষ্ট সময় পর যা আছে তাই দিয়ে পেজ সাজবে
+            const withTimeout = function (p, ms) { return Promise.race([p, new Promise(function (res) { setTimeout(res, ms); })]); };
+            try { await withTimeout(accLoad(false), 8000); } catch (e) { console.error(e); }
+            if (!allTeachers.length && typeof loadTeachers === 'function') {
+                try { await withTimeout(loadTeachers(), 8000); } catch (e) { console.error(e); }
+            }
             const month = accMonth();
             const people = allTeachers.slice().sort(function (a, b) {
                 const ta = teacherType(a.data), tb = teacherType(b.data);
@@ -8020,7 +8025,13 @@
             if (m.special === 'reports') return renderReports(box);
             if (m.special === 'results') return renderResults(box);
             if (key === 'hr-directory' && typeof renderTeacherAdd === 'function') return renderTeacherAdd(box);
-            if (typeof ACC_TABS !== 'undefined' && ACC_TABS[key]) return ACC_TABS[key]();
+            if (typeof ACC_TABS !== 'undefined' && ACC_TABS[key]) {
+                try { return await ACC_TABS[key](); } catch (e) {
+                    console.error(e);
+                    box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(m.title) + '</h3><p class="acc-hint">পেজটা খুলতে সমস্যা হয়েছে। আবার চেষ্টা করুন।</p><button type="button" class="acc-btn acc-view-keep" onclick="loadModule(\'' + key + '\')">আবার চেষ্টা করুন</button></div>';
+                    return;
+                }
+            }
             let html = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"><h3 class="text-lg font-bold text-gray-800 mb-4">' + esc(m.title) + '</h3>';
             html += '<form id="modform-' + key + '" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" onsubmit="return saveModule(event,\'' + key + '\')">';
             m.fields.forEach(function (f, i) {

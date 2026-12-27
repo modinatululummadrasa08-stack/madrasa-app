@@ -6294,9 +6294,19 @@
             if (box) { box.classList.add('hidden'); box.classList.remove('student-detail-overlay'); }
             document.body.style.overflow = teacherDetailPrevOverflow;
         }
-        function showTeacherDetail(id, fromHistory, mode) {
+        // বিস্তারিত তথ্যে বেতন: চোখের আইকনে শুধু অ্যাডমিন চাপ দিলেই খুলবে
+        function teacherToggleSalary(id) {
+            if (!isAdmin()) { try { accState.salaryVisible = false; } catch (e) {} alert('বেতন শুধু অ্যাডমিন দেখতে পারবেন।'); return; }
+            accState.salaryVisible = !accState.salaryVisible;
+            showTeacherDetail(id, true, 'view', true);
+        }
+        function isSalaryKey(key) {
+            return ['মাসিক বেতন', 'বেতন', 'বেতনের পরিমাণ', 'salary', 'monthlySalary'].indexOf(key) !== -1;
+        }
+        function showTeacherDetail(id, fromHistory, mode, keepSalary) {
             // এডিট বক্সে নয় — "শিক্ষক যোগ করুন"-এর মতো পেজে খুলবে (জামিলের নির্দেশ)
             if (mode === 'edit') { openTeacherEdit(id, fromHistory); return; }
+            if (!keepSalary) { try { accState.salaryVisible = false; } catch (e) {} }
             const editMode = false;
             const t = allTeachers.find(function (x) { return x.id === id; });
             const box = document.getElementById('teacherDetail');
@@ -6335,6 +6345,17 @@
                 wrap.className = 'student-detail-field';
                 const label = document.createElement('label');
                 label.textContent = teacherDetailLabel(key, t.data);
+                if (isSalaryKey(key)) {
+                    const shown = (typeof accSalaryShown === 'function') && accSalaryShown();
+                    const eye = document.createElement('button');
+                    eye.type = 'button';
+                    eye.className = 'acc-eye-btn acc-view-keep';
+                    eye.title = shown ? 'বেতন লুকান' : 'বেতন দেখুন (শুধু অ্যাডমিন)';
+                    eye.setAttribute('aria-label', shown ? 'বেতন লুকান' : 'বেতন দেখুন');
+                    eye.innerHTML = '<i class="fa-solid ' + (shown ? 'fa-eye' : 'fa-eye-slash') + '"></i>';
+                    eye.onclick = function (ev) { ev.stopPropagation(); teacherToggleSalary(id); };
+                    label.appendChild(eye);
+                }
                 wrap.appendChild(label);
                 if (editMode && teacherDetailLabel(key, t.data) === 'ধরন') {
                     const sel = document.createElement('select');
@@ -6359,6 +6380,7 @@
                     val.className = 'student-detail-value';
                     let raw = t.data[key];
                     if (teacherDetailLabel(key, t.data) === 'ধরন') raw = teacherType(t.data);
+                    if (isSalaryKey(key) && !((typeof accSalaryShown === 'function') && accSalaryShown())) raw = '••••••';
                     val.textContent = raw === true ? 'হ্যাঁ' : (raw === false ? 'না' : (raw || '—'));
                     if (teacherDetailLabel(key, t.data) === 'যোগদানের তারিখ' && raw && typeof formatStudentDate === 'function') {
                         const fmt = formatStudentDate(raw);

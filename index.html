@@ -815,6 +815,8 @@
         .acc-badge-bad { background:rgba(220,38,38,.16); color:var(--th-danger-text); border-color:rgba(248,113,113,.55); }
         .acc-salary-box { display:flex; align-items:center; gap:.4rem; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
         .acc-salary { width:8.5rem; }
+        .acc-eye-btn { display:inline-flex; align-items:center; justify-content:center; width:2.4rem; height:2.4rem; margin-left:.5rem; border-radius:999px; border:1.5px solid rgba(var(--th-accent-rgb),.55); background:rgba(var(--th-accent-rgb),.12); color:var(--th-accent); font-size:1.05rem; cursor:pointer; vertical-align:middle; }
+        .acc-eye-btn:hover { background:rgba(var(--th-accent-rgb),.24); }
         @media (max-width:767px) {
             .acc-row { flex-wrap:wrap; }
             .acc-row-side { white-space:normal; }
@@ -7029,7 +7031,7 @@
         const ACC_MONTHS_BN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
         const ACC_FUNDS = ['যাকাত','লিল্লাহ','নির্মাণ','এতিম তহবিল','অন্যান্য'];
         const accData = { fees: [], online: [], manual: [], donations: [], payroll: [], loaded: false };
-        const accState = { month: '', collectStudentId: '', onlineStudentId: '', duesJamat: '', payPersonId: '', collectSearch: '', onlineSearch: '', salarySearch: '' };
+        const accState = { month: '', collectStudentId: '', onlineStudentId: '', duesJamat: '', payPersonId: '', collectSearch: '', onlineSearch: '', salarySearch: '', salaryVisible: false };
         function accCurrentMonthKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
         function accMonth() { if (!accState.month) accState.month = accCurrentMonthKey(); return accState.month; }
         function accMonthLabel(key) {
@@ -7048,6 +7050,18 @@
             return html;
         }
         function accMoney(n) { return toBn(Math.round(Number(n) || 0).toLocaleString('en-IN')) + ' টাকা'; }
+        // বেতন লুকানো: চোখের আইকনে শুধু অ্যাডমিন চাপ দিলেই খুলবে, অন্যরা চাপ দিলেও খুলবে না
+        function accSalaryShown() { return !!accState.salaryVisible && isAdmin(); }
+        function accMaskMoney(n) { return accSalaryShown() ? accMoney(n) : '••••••'; }
+        function accEyeBtnHtml(page) {
+            const shown = accSalaryShown();
+            return '<button type="button" class="acc-eye-btn acc-view-keep" title="' + (shown ? 'বেতন লুকান' : 'বেতন দেখুন (শুধু অ্যাডমিন)') + '" aria-label="' + (shown ? 'বেতন লুকান' : 'বেতন দেখুন') + '" onclick="accToggleSalary(\'' + page + '\')"><i class="fa-solid ' + (shown ? 'fa-eye' : 'fa-eye-slash') + '"></i></button>';
+        }
+        function accToggleSalary(page) {
+            if (!isAdmin()) { accState.salaryVisible = false; alert('বেতন শুধু অ্যাডমিন দেখতে পারবেন।'); return; }
+            accState.salaryVisible = !accState.salaryVisible;
+            if (page === 'ledger') renderAccLedgerPage(); else renderAccPayroll();
+        }
         function accDateOf(d) {
             const raw = d.date || d['তারিখ'] || d.createdAt || '';
             if (raw && typeof raw.toDate === 'function') return raw.toDate();
@@ -7495,14 +7509,14 @@
             const rowsHtml = monthRows.length ? monthRows.map(function (r) {
                 return '<div class="acc-row"><span class="acc-row-main">' + (r.date ? toBn(r.date.getDate()) + ' ' + ACC_MONTHS_BN[r.date.getMonth()] + ' | ' : '') +
                     esc(r.head) + (r.detail ? ' | ' + esc(r.detail) : '') + ' <span class="acc-src">(' + esc(r.source) + ')</span></span>' +
-                    '<span class="acc-row-side"><b class="' + (r.type === 'আয়' ? 'acc-ok' : 'acc-danger') + '">' + (r.type === 'আয়' ? '+' : '−') + accMoney(r.amount) + '</b>' +
+                    '<span class="acc-row-side"><b class="' + (r.type === 'আয়' ? 'acc-ok' : 'acc-danger') + '">' + (r.type === 'আয়' ? '+' : '−') + (r.source === 'শিক্ষক ও স্টাফের বেতন' ? accMaskMoney(r.amount) : accMoney(r.amount)) + '</b>' +
                     (isAdmin() && r.manual ? ' <button type="button" class="acc-del" onclick="accDeleteManual(\'' + r.id + '\')">মুছুন</button>' : '') + '</span></div>';
             }).join('') : '<p class="acc-hint">এই মাসে কোনো আয়-ব্যয় নেই।</p>';
             box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
-                '<h3 class="text-lg font-bold text-gray-800 mb-4">আয়-ব্যয়</h3>' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">আয়-ব্যয়' + accEyeBtnHtml('ledger') + '</h3>' +
                 '<p class="acc-hint">খোরাকি আদায়, অনুমোদিত অনলাইন পেমেন্ট, দান আর শিক্ষক/স্টাফের বেতন এখানে নিজে থেকে ওঠে। অন্য আয় বা খরচ নিচে হাতে লিখুন।</p>' +
                 accMonthBar('accSetMonth') +
-                accSummaryCards([['মোট আয় (' + accMonthLabel(month) + ')', accMoney(mIn), 'acc-ok'], ['মোট ব্যয়', accMoney(mOut), 'acc-danger'], ['হাতে আছে (সব মিলিয়ে)', accMoney(balance)]]) +
+                accSummaryCards([['মোট আয় (' + accMonthLabel(month) + ')', accMoney(mIn), 'acc-ok'], ['মোট ব্যয়', accMaskMoney(mOut), 'acc-danger'], ['হাতে আছে (সব মিলিয়ে)', accMaskMoney(balance)]]) +
                 '<h4 class="acc-h4">অন্য আয় / খরচ লিখুন</h4>' +
                 '<div class="acc-form">' +
                 '<select id="accManualType" class="acc-input"><option>ব্যয়</option><option>আয়</option></select>' +
@@ -7553,7 +7567,7 @@
                 return '<tr><td>' + (r.date ? toBn(r.date.getDate()) + ' ' + ACC_MONTHS_BN[r.date.getMonth()] + ' ' + toBn(r.date.getFullYear()) : '') + '</td>' +
                     '<td>' + esc(r.head) + (r.detail ? ' — ' + esc(r.detail) : '') + '</td>' +
                     '<td style="text-align:right">' + (r.type === 'আয়' ? accMoney(r.amount) : '') + '</td>' +
-                    '<td style="text-align:right">' + (r.type === 'ব্যয়' ? accMoney(r.amount) : '') + '</td></tr>';
+                    '<td style="text-align:right">' + (r.type === 'ব্যয়' ? (r.source === 'শিক্ষক ও স্টাফের বেতন' ? accMaskMoney(r.amount) : accMoney(r.amount)) : '') + '</td></tr>';
             }).join('');
             const w = window.open('', '_blank');
             if (!w) { alert('প্রিন্টের পেজ খোলা যায়নি। ব্রাউজারে পপ-আপ অনুমতি দিয়ে আবার চেষ্টা করুন।'); return; }
@@ -7562,8 +7576,8 @@
                 '<h2>মদিনাতুল উলুম মাদ্রাসা বাঁশখালী</h2><p style="text-align:center;margin:2px">হাজীগাঁও, পুকুরিয়া, বাঁশখালী, চট্টগ্রাম</p>' +
                 '<h3>আয়-ব্যয় — ' + esc(accMonthLabel(month)) + '</h3>' +
                 '<table><tr><th>তারিখ</th><th>বিবরণ</th><th>আয়</th><th>ব্যয়</th></tr>' + trs +
-                '<tr><th colspan="2" style="text-align:right">মোট</th><th style="text-align:right">' + accMoney(mIn) + '</th><th style="text-align:right">' + accMoney(mOut) + '</th></tr></table>' +
-                '<p>মাসের অবশিষ্ট: <b>' + accMoney(mIn - mOut) + '</b></p></body></html>');
+                '<tr><th colspan="2" style="text-align:right">মোট</th><th style="text-align:right">' + accMoney(mIn) + '</th><th style="text-align:right">' + accMaskMoney(mOut) + '</th></tr></table>' +
+                '<p>মাসের অবশিষ্ট: <b>' + accMaskMoney(mIn - mOut) + '</b></p></body></html>');
             w.document.close(); w.focus(); w.print();
         }
 
@@ -7810,9 +7824,9 @@
                 const rest = Math.max(sal - paid, 0);
                 selHtml = '<div class="acc-panel"><p class="acc-panel-title">' + esc(teacherName(sel.data)) + ' | ' + esc(teacherType(sel.data)) +
                     (teacherSerial(sel.data) ? ' | ক্রমিক ' + toBn(teacherSerial(sel.data)) : '') + '</p>' +
-                    '<p class="acc-line">মাসিক বেতন: <b>' + (sal ? accMoney(sal) : 'বসানো নেই') + '</b> | এই মাসে দেওয়া: <b>' + accMoney(paid) + '</b> | বাকি: <b>' + accMoney(rest) + '</b></p>' +
+                    '<p class="acc-line">মাসিক বেতন: <b>' + (accSalaryShown() ? (sal ? accMoney(sal) : 'বসানো নেই') : '••••••') + '</b> | এই মাসে দেওয়া: <b>' + accMaskMoney(paid) + '</b> | বাকি: <b>' + accMaskMoney(rest) + '</b></p>' +
                     '<div class="acc-form">' +
-                    '<input id="accPayAmount" type="number" min="1" class="acc-input" placeholder="টাকার পরিমাণ" value="' + (rest || '') + '">' +
+                    '<input id="accPayAmount" type="number" min="1" class="acc-input" placeholder="টাকার পরিমাণ" value="' + (accSalaryShown() ? (rest || '') : '') + '">' +
                     '<input id="accPayDate" type="date" class="acc-input" value="' + todayISO() + '">' +
                     '<input id="accPayNote" type="text" class="acc-input" placeholder="মন্তব্য (অগ্রিম হলে লিখুন)">' +
                     '<button type="button" class="acc-btn" onclick="accSavePayroll(this)">বেতন সংরক্ষণ করুন</button></div>' +
@@ -7827,8 +7841,8 @@
                 return '<div class="acc-row acc-person"><span class="acc-row-main">' +
                     (teacherSerial(t.data) ? toBn(teacherSerial(t.data)) + '. ' : '') + esc(teacherName(t.data)) +
                     ' | ' + esc(teacherType(t.data)) + (teacherRole(t.data) ? ' | ' + esc(teacherRole(t.data)) : '') +
-                    '<br><span class="acc-src">এই মাসে দেওয়া ' + accMoney(paid) + (sal ? ' | বাকি ' + accMoney(rest) : ' | বেতনের পরিমাণ বসানো নেই') + '</span></span>' +
-                    '<span class="acc-salary-box"><input id="accSal-' + t.id + '" type="number" min="0" class="acc-input acc-salary" placeholder="মাসিক বেতন" value="' + (sal || '') + '">' +
+                    '<br><span class="acc-src">এই মাসে দেওয়া ' + accMaskMoney(paid) + (accSalaryShown() ? (sal ? ' | বাকি ' + accMoney(rest) : ' | বেতনের পরিমাণ বসানো নেই') : ' | বাকি ••••••') + '</span></span>' +
+                    '<span class="acc-salary-box"><input id="accSal-' + t.id + '" type="' + (accSalaryShown() ? 'number' : 'text') + '" min="0" class="acc-input acc-salary" placeholder="মাসিক বেতন" value="' + (accSalaryShown() ? (sal || '') : '••••••') + '"' + (accSalaryShown() ? '' : ' readonly') + '>' +
                     '<button type="button" class="acc-mini" onclick="accSaveSalary(\'' + t.id + '\', this)">বসান</button>' +
                     '<button type="button" class="acc-mini acc-mini-main" onclick="accPickPerson(\'' + t.id + '\')">বেতন দিন</button></span></div>';
             }).join('') : '<p class="acc-hint">কেউ পাওয়া যায়নি।</p>';
@@ -7838,13 +7852,13 @@
                 return '<div class="acc-row"><span class="acc-row-main">' + esc(p.personName || p['নাম'] || p['স্টাফের নাম'] || '') +
                     (p.personType ? ' | ' + esc(p.personType) : '') + (p.kind === 'অগ্রিম' ? ' | অগ্রিমসহ' : '') +
                     (accDateText(p) ? ' | ' + accDateText(p) : '') + (p.note ? ' | ' + esc(p.note) : '') + '</span>' +
-                    '<span class="acc-row-side"><b>' + accMoney(accPayrollAmount(p)) + '</b>' +
+                    '<span class="acc-row-side"><b>' + accMaskMoney(accPayrollAmount(p)) + '</b>' +
                     (isAdmin() ? ' <button type="button" class="acc-del" onclick="accDeletePayroll(\'' + p.id + '\')">মুছুন</button>' : '') + '</span></div>';
             }).join('') : '<p class="acc-hint">এই মাসে এখনো কাউকে বেতন দেওয়া হয়নি।</p>';
             box.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">' +
-                '<h3 class="text-lg font-bold text-gray-800 mb-4">শিক্ষক ও স্টাফের বেতন</h3>' +
+                '<h3 class="text-lg font-bold text-gray-800 mb-4">শিক্ষক ও স্টাফের বেতন' + accEyeBtnHtml('payroll') + '</h3>' +
                 accMonthBar('accSetMonth') +
-                accSummaryCards([['মোট মাসিক বেতন', accMoney(totalSalary)], ['এই মাসে দেওয়া', accMoney(totalPaid)], ['বাকি', accMoney(Math.max(totalSalary - totalPaid, 0)), 'acc-danger']]) +
+                accSummaryCards([['মোট মাসিক বেতন', accMaskMoney(totalSalary)], ['এই মাসে দেওয়া', accMaskMoney(totalPaid)], ['বাকি', accMaskMoney(Math.max(totalSalary - totalPaid, 0)), 'acc-danger']]) +
                 (noSalary ? '<p class="acc-hint">' + toBn(noSalary) + ' জনের মাসিক বেতনের পরিমাণ এখনো বসানো নেই। নিচের তালিকায় পরিমাণ লিখে "বসান" চাপলেই বসে যাবে।</p>' : '') +
                 accSalaryImportBoxHtml() +
                 selHtml +
@@ -7875,6 +7889,7 @@
         }
         async function accSaveSalary(id, btn) {
             if (!adminOnlyGuard()) return;
+            if (!accSalaryShown()) { alert('আগে চোখের আইকনে চাপ দিয়ে বেতন খুলুন।'); return; }
             const input = document.getElementById('accSal-' + id);
             const amount = Number(input.value) || 0;
             setBtnBusy(btn, true, 'বসানো হচ্ছে...');
@@ -7889,6 +7904,7 @@
         }
         async function accSavePayroll(btn) {
             if (!adminOnlyGuard()) return;
+            if (!accSalaryShown()) { alert('আগে চোখের আইকনে চাপ দিয়ে বেতন খুলুন।'); return; }
             const sel = allTeachers.find(function (t) { return t.id === accState.payPersonId; });
             if (!sel) { alert('আগে তালিকা থেকে নাম বেছে নিন।'); return; }
             const amount = Number(document.getElementById('accPayAmount').value) || 0;

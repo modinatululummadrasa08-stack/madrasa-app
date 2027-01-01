@@ -166,7 +166,8 @@
         if (nowMin < day.fajr) {
             var tahStart = prevDay ? prevDay.tahajjud - 1440 : day.tahajjud - 1440;
             s.current = nowMin < tahStart ? 'এশা' : 'তাহাজ্জুদ';
-            s.highlight = 0; s.nextIdx = 0; s.nextAt = day.fajr;
+            // তাহাজ্জুদ এশার ওয়াক্তের মধ্যেই শামিল, তাই এশাই চিহ্নিত
+            s.highlight = 4; s.nextIdx = 0; s.nextAt = day.fajr;
         } else if (nowMin < day.sunrise) {
             s.current = 'ফজর'; s.highlight = 0; s.nextIdx = 1; s.nextAt = day.dhuhr;
         } else if (nowMin < day.dhuhr) {
@@ -181,7 +182,8 @@
         } else if (nowMin < day.isha) {
             s.current = 'মাগরিব'; s.highlight = 3; s.nextIdx = 4; s.nextAt = day.isha;
         } else {
-            s.current = 'এশা'; s.highlight = 4; s.nextIdx = 0; s.nextAt = day.nextFajr + 1440;
+            s.current = nowMin < day.tahajjud ? 'এশা' : 'তাহাজ্জুদ';
+            s.highlight = 4; s.nextIdx = 0; s.nextAt = day.nextFajr + 1440;
         }
         s.remaining = s.nextAt - nowMin;
         return s;
@@ -274,7 +276,8 @@
         if (nowMin < day.asr) return ['এখন যোহরের ওয়াক্ত চলছে', day.dhuhr, day.asr];
         if (nowMin < day.maghrib) return ['এখন আসরের ওয়াক্ত চলছে', day.asr, day.maghrib];
         if (nowMin < day.isha) return ['এখন মাগরিবের ওয়াক্ত চলছে', day.maghrib, day.isha];
-        return ['এখন এশার ওয়াক্ত চলছে', day.isha, day.tahajjud];
+        if (nowMin < day.tahajjud) return ['এখন এশার ওয়াক্ত চলছে', day.isha, day.tahajjud];
+        return ['এখন তাহাজ্জুদের ওয়াক্ত চলছে', day.tahajjud, day.nextFajr + 1440];
     }
     function renderBannerBtn() {
         var main = document.getElementById('bannerPrayerMain');
@@ -320,7 +323,7 @@
             line('যোহর', bnTime(day.dhuhr, true), cur === 'যোহর', cur === 'যোহর') +
             line('আসর', bnTime(day.asr, true), cur === 'আসর', cur === 'আসর') +
             line('মাগরিব', bnTime(day.maghrib, true), cur === 'মাগরিব', cur === 'মাগরিব') +
-            line('এশা', bnTime(day.isha, true), cur === 'এশা', cur === 'এশা') +
+            line('এশা', bnTime(day.isha, true), cur === 'এশা' || cur === 'তাহাজ্জুদ', cur === 'এশা') +
             line('তাহাজ্জুদ', bnTime(day.tahajjud, true) + ' থেকে', cur === 'তাহাজ্জুদ', cur === 'তাহাজ্জুদ') +
             line('আউয়াবিন', 'মাগরিবের পর', false, false) +
             '<div class="pr-two">' +

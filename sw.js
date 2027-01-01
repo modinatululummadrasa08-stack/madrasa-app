@@ -3,7 +3,7 @@
 // Firebase Cloud Messaging push নোটিফিকেশন দেখানো
 // (অ্যাপ বন্ধ থাকলেও ডাটা চালু থাকলে বার্তা এলে জানান আসবে)।
 // madrasaOfflineV1 madrasaAuthPersistV4 madrasaPresenceV2
-var SHELL_CACHE = 'madrasa-shell-v97';
+var SHELL_CACHE = 'madrasa-shell-v98';
 var SHELL_FILES = ['./', './index.html', './manifest.json', './icon.svg', './prayer-v97.js'];
 // অ্যাপ চালাতে লাগে এমন বাইরের ফাইল (Tailwind, আইকন, ফন্ট, Firebase SDK):
 // একবার নেটে খুললে এগুলো cache হয়ে থাকে, পরে অফলাইনেও অ্যাপ সাজানো দেখায়।
@@ -116,6 +116,21 @@ self.addEventListener('fetch', function (event) {
     try { url = new URL(request.url); } catch (e) { return; }
     var sameOrigin = url.origin === self.location.origin;
     if (sameOrigin && url.pathname.endsWith(MG_VIDEO_PATH)) { event.respondWith(mgVideoResponse(request)); return; }
+    if (sameOrigin && url.pathname.indexOf('/quran/') !== -1) {
+        // কোরআন শরীফের প্যাক: একবার এলে ফোনে জমা থাকবে, অফলাইনেও পড়া যাবে
+        event.respondWith(
+            caches.open('madrasa-quran-v1').then(function (cache) {
+                return cache.match(request, { ignoreSearch: true }).then(function (cached) {
+                    if (cached) return cached;
+                    return fetch(request).then(function (response) {
+                        if (response && response.status === 200) cache.put(request, response.clone());
+                        return response;
+                    });
+                });
+            })
+        );
+        return;
+    }
     var isPage = request.mode === 'navigate' ||
         (sameOrigin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')));
     if (isPage) {

@@ -957,6 +957,50 @@
         :root[data-theme="light"] .quick-btn i { color:var(--th-accent-dark); }
         :root[data-theme="light"] #mainScroll { background-image:radial-gradient(900px 520px at 85% -5%, rgba(var(--th-accent-rgb),.07), transparent 60%), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none'><g stroke='%237c3aed' stroke-opacity='.055' stroke-width='1.1'><circle cx='0' cy='0' r='44'/><circle cx='120' cy='0' r='44'/><circle cx='0' cy='120' r='44'/><circle cx='120' cy='120' r='44'/><circle cx='60' cy='60' r='44'/><path d='M60 14 L106 60 L60 106 L14 60 Z'/></g><g stroke='%23d97706' stroke-opacity='.05' stroke-width='1'><circle cx='60' cy='60' r='20'/><circle cx='60' cy='60' r='7'/></g></g></svg>") !important; background-size:auto,120px 120px !important; background-position:center top,center top !important; background-repeat:no-repeat,repeat !important; }
 
+        /* কোরআন শরীফ (এমদাদিয়া লাইব্রেরি) */
+        .quran-home-card{position:relative;border-radius:1.4rem;overflow:hidden;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.35);border:1px solid rgba(var(--th-light-rgb),.45);background:linear-gradient(120deg,var(--th-accent-dark),var(--th-accent) 60%,var(--th-accent-dark));display:flex;align-items:stretch;min-height:150px}
+        .quran-home-card:before{content:"";position:absolute;inset:0;background:radial-gradient(420px 200px at 85% 0%,rgba(255,215,130,.28),transparent 60%);pointer-events:none}
+        .quran-home-cover{flex:0 0 auto;width:104px;background:#fff;display:flex;align-items:center;justify-content:center;padding:.55rem 0 .55rem .7rem}
+        .quran-home-cover img{height:138px;width:auto;max-width:96px;object-fit:contain;border-radius:.35rem;box-shadow:0 6px 18px rgba(0,0,0,.45);border:1px solid rgba(0,0,0,.25)}
+        .quran-home-body{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:1rem 1.1rem;color:#fff}
+        .quran-home-title{font-size:1.6rem;font-weight:800;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+        .quran-home-sub{font-size:.93rem;opacity:.95;line-height:1.45}
+        .quran-home-last{font-size:.85rem;opacity:.9;margin-top:.15rem}
+        .quran-home-btn{align-self:flex-start;margin-top:.55rem;background:#fff;color:var(--th-accent-dark);font-weight:800;padding:.45rem 1.1rem;border-radius:999px;font-size:.92rem;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+        @media (min-width:768px){.quran-home-cover{width:132px}.quran-home-cover img{height:170px;max-width:118px}.quran-home-title{font-size:1.9rem}}
+        .quran-wrap{max-width:760px;margin:0 auto}
+        .quran-hero{border-radius:1.4rem;overflow:hidden;border:1px solid rgba(var(--th-light-rgb),.45);background:linear-gradient(120deg,var(--th-accent-dark),var(--th-accent) 60%,var(--th-accent-dark));color:#fff;padding:1.1rem 1.2rem;box-shadow:0 14px 34px rgba(0,0,0,.3);text-align:center;position:relative}
+        .quran-hero:before{content:"";position:absolute;inset:0;background:radial-gradient(420px 200px at 85% 0%,rgba(255,215,130,.28),transparent 60%);pointer-events:none}
+        .quran-hero-title{position:relative;font-size:1.7rem;font-weight:800;line-height:1.3;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+        .quran-hero-sub{position:relative;font-size:.95rem;opacity:.95}
+        .quran-tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;align-items:stretch}
+        .quran-btn{background:var(--th-accent);color:#fff;font-weight:700;border:0;border-radius:999px;padding:.55rem 1.05rem;font-size:.95rem;cursor:pointer;box-shadow:0 6px 16px rgba(var(--th-accent-rgb),.4)}
+        .quran-btn:active{transform:scale(.97)}
+        .quran-btn-soft{background:var(--th-card2);color:var(--th-text);border:1px solid rgba(var(--th-light-rgb),.4);box-shadow:none}
+        .quran-pagejump{display:flex;gap:.4rem;flex:1;min-width:170px}
+        .quran-pagejump input{flex:1;min-width:0;background:var(--th-input);color:var(--th-text);border:1px solid rgba(var(--th-light-rgb),.45);border-radius:999px;padding:.55rem .95rem;font-size:1rem;text-align:center;outline:none}
+        .quran-pagejump input::placeholder{color:var(--th-placeholder)}
+        .quran-index{display:none;margin-top:.9rem;background:var(--th-card);border:1px solid rgba(var(--th-light-rgb),.35);border-radius:1.2rem;padding:.8rem;max-height:52vh;overflow-y:auto}
+        .quran-index.open{display:block}
+        .quran-index-head{font-weight:800;color:var(--th-text-strong);text-align:center;margin-bottom:.6rem;font-size:1.05rem}
+        .quran-surah-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.45rem}
+        .quran-surah-btn{display:flex;justify-content:space-between;align-items:center;gap:.4rem;background:var(--th-card2);color:var(--th-text);border:1px solid rgba(var(--th-light-rgb),.3);border-radius:.8rem;padding:.5rem .7rem;font-size:.95rem;cursor:pointer;text-align:left}
+        .quran-surah-btn:active{background:var(--th-accent);color:#fff}
+        .quran-surah-btn .qp{font-size:.8rem;opacity:.75;white-space:nowrap}
+        .quran-stage{margin-top:.9rem;background:#fff;border-radius:1rem;overflow:auto;box-shadow:0 14px 34px rgba(0,0,0,.35);border:1px solid rgba(var(--th-light-rgb),.4);-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+        .quran-stage img{display:block;width:100%;height:auto;margin:0 auto}
+        .quran-stage.zoomed img{width:200%;max-width:none}
+        .quran-loading{padding:3.2rem 1rem;text-align:center;color:#444;font-size:1.05rem}
+        .quran-spin{display:inline-block;width:26px;height:26px;border:3px solid rgba(var(--th-accent-rgb),.25);border-top-color:var(--th-accent);border-radius:50%;animation:quranSpin .8s linear infinite;vertical-align:-6px;margin-right:.5rem}
+        @keyframes quranSpin{to{transform:rotate(360deg)}}
+        .quran-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.9rem}
+        .quran-nav-btn{flex:1;background:var(--th-accent);color:#fff;font-weight:800;border:0;border-radius:999px;padding:.8rem .6rem;font-size:1.02rem;cursor:pointer;box-shadow:0 6px 16px rgba(var(--th-accent-rgb),.4)}
+        .quran-nav-btn:active{transform:scale(.97)}
+        .quran-nav-btn:disabled{opacity:.4;box-shadow:none}
+        .quran-pos{text-align:center;color:var(--th-text);font-weight:700;line-height:1.35;min-width:118px}
+        .quran-pos .qs{color:var(--th-soft);font-size:.92rem}
+        .quran-hint{text-align:center;color:var(--th-muted);font-size:.85rem;margin-top:.55rem}
+        .quran-slider{width:100%;margin-top:.7rem;accent-color:var(--th-accent)}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1401,6 +1445,16 @@
                                 <span class="mg-home-btn"><i class="fas fa-images"></i> ছবিগুলো দেখুন</span>
                             </div>
                         </div>
+                        <!-- কোরআন শরীফ কার্ড -->
+                        <div class="quran-home-card" onclick="switchTab('quran-sharif')" role="button" aria-label="কোরআন শরীফ পড়ুন">
+                            <div class="quran-home-cover"><img src="data:image/png;base64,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" alt="নূরানী হাফেজী কোরআন শরীফ, এমদাদিয়া লাইব্রেরি"></div>
+                            <div class="quran-home-body">
+                                <div class="quran-home-title">কোরআন শরীফ</div>
+                                <div class="quran-home-sub">এমদাদিয়া লাইব্রেরির নূরানী হাফেজী কোরআন শরীফ, ১৫ লাইন</div>
+                                <div class="quran-home-last" id="quranHomeLast"></div>
+                                <span class="quran-home-btn"><i class="fas fa-book-open"></i> পড়ুন</span>
+                            </div>
+                        </div>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                             <div class="stat-card relative overflow-hidden p-5 text-white cursor-pointer hover:scale-[1.02] transition" onclick="switchTab('student-profiles')" style="background:linear-gradient(135deg,#004B6B,#0a67a4)">
                                 <div class="flex items-start justify-between relative">
@@ -1453,6 +1507,39 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- কোরআন শরীফ -->
+                <div id="tab-quran-sharif" class="tab-content hidden">
+                    <div class="quran-wrap">
+                        <div class="quran-hero">
+                            <div class="quran-hero-title">কোরআন শরীফ</div>
+                            <div class="quran-hero-sub">এমদাদিয়া লাইব্রেরি, চকবাজার, ঢাকা — নূরানী হাফেজী কোরআন শরীফ, ১৫ লাইন</div>
+                        </div>
+                        <div class="quran-tools">
+                            <button type="button" class="quran-btn acc-view-keep" onclick="quranToggleIndex()"><i class="fas fa-list"></i> সূরা সূচী</button>
+                            <button type="button" class="quran-btn quran-btn-soft acc-view-keep" onclick="quranGoPage(613)">সূচীপত্র</button>
+                            <div class="quran-pagejump">
+                                <input id="quranPageInput" type="text" inputmode="numeric" placeholder="পৃষ্ঠা নম্বর" aria-label="পৃষ্ঠা নম্বর" onkeydown="if(event.key==='Enter')quranJumpInput()">
+                                <button type="button" class="quran-btn acc-view-keep" onclick="quranJumpInput()">যান</button>
+                            </div>
+                        </div>
+                        <div class="quran-index" id="quranIndex">
+                            <div class="quran-index-head">সূরা সূচী — সূরার নামে চাপ দিলে সেই পৃষ্ঠা খুলবে</div>
+                            <div class="quran-surah-grid" id="quranSurahGrid"></div>
+                        </div>
+                        <div class="quran-stage" id="quranStage">
+                            <div class="quran-loading" id="quranLoading"><span class="quran-spin"></span>পৃষ্ঠা আসছে...</div>
+                            <img id="quranPageImg" alt="কোরআন শরীফের পৃষ্ঠা" draggable="false" style="display:none">
+                        </div>
+                        <input class="quran-slider" id="quranSlider" type="range" min="1" max="614" step="1" value="1" aria-label="পৃষ্ঠা বাছাই" oninput="quranSliderMove(this.value)">
+                        <div class="quran-bar">
+                            <button type="button" class="quran-nav-btn acc-view-keep" id="quranNextBtn" onclick="quranStep(1)"><i class="fas fa-chevron-left"></i> পরের পৃষ্ঠা</button>
+                            <div class="quran-pos"><div id="quranPosPage">পৃষ্ঠা ১ / ৬১৪</div><div class="qs" id="quranPosSurah"></div></div>
+                            <button type="button" class="quran-nav-btn acc-view-keep" id="quranPrevBtn" onclick="quranStep(-1)">আগের পৃষ্ঠা <i class="fas fa-chevron-right"></i></button>
+                        </div>
+                        <div class="quran-hint">আঙুল টেনে পৃষ্ঠা উল্টান, দুইবার চাপ দিলে বড় হবে। শেষ পড়া পৃষ্ঠা মনে থাকবে, ইনশাআল্লাহ।</div>
+                    </div>
+                </div>
 
                     <!-- এক নজরে আমাদের মাদ্রাসা -->
                 <div id="tab-madrasa-gallery" class="tab-content hidden">
@@ -2821,6 +2908,7 @@
 
             if (tabName === 'student-admission' && typeof showAdmissionChooser === 'function') showAdmissionChooser();
             if (tabName === 'madrasa-gallery' && typeof loadMadrasaGallery === 'function') loadMadrasaGallery();
+            if (tabName === 'quran-sharif' && typeof loadQuranSharif === 'function') loadQuranSharif();
             if (tabName === 'prayer' && typeof renderPrayerPage === 'function') renderPrayerPage();
             if (tabName === 'dashboard' && typeof renderPrayerHome === 'function') renderPrayerHome();
             if (!fromHistory && tabName === 'teacher-profiles' && window.showTeacherChooser) showTeacherChooser();
@@ -3590,7 +3678,7 @@
                 const onclick = el.getAttribute('onclick') || '';
                 const keep =
                     el.classList.contains('adm-nav') || el.classList.contains('acc-view-keep') ||
-                    el.closest('#sidebar') || el.closest('header') || el.closest('#themePicker') || el.closest('#bellWrap') || el.closest('#tab-comm-chat') ||
+                    el.closest('#sidebar') || el.closest('header') || el.closest('#themePicker') || el.closest('#bellWrap') || el.closest('#tab-comm-chat') || el.closest('#tab-quran-sharif') ||
                     (el.closest('#studentList') && !el.classList.contains('student-card-action')) ||
                     (el.closest('#teacherList') && !el.classList.contains('student-card-action')) ||
                     el.id === 'studentSearch' || el.id === 'teacherSearch' || el.id === 'idcardStudent' || el.closest('#studentClassChips') ||
@@ -9663,5 +9751,225 @@
     </script>
     <script src="prayer-v97.js"></script>
 <div id="mgLightbox" onclick="mgCloseLightbox()"><div id="mgLightClose">✕</div><button type="button" id="mgLightDl" onclick="event.stopPropagation();mgDownloadCurrent()"><i class="fas fa-download"></i>ডাউনলোড করুন</button><div id="mgZoomStage" onclick="event.stopPropagation()"><img id="mgLightImg" alt="" draggable="false"></div><div id="mgPlayer" onclick="event.stopPropagation()"><div id="mgVidStage"><video id="mgLightVideo" playsinline preload="auto"></video><button id="mgBigPlay" aria-label="চালু করুন"><i class="fas fa-play"></i></button><div id="mgVidLoading"><span class="mg-spin"></span>ভিডিও আসছে...</div></div><div id="mgVidBar"><button id="mgPlayBtn" class="mg-vid-btn" aria-label="চালু করুন"><i class="fas fa-play"></i></button><span id="mgVidTime">০:০০ / ০:০০</span><input id="mgSeek" type="range" min="0" max="1000" value="0" aria-label="ভিডিও এগানো-পেছানো"><button id="mgRotateBtn" class="mg-vid-btn" aria-label="কাইত করে দেখুন"><i class="fas fa-mobile-screen"></i></button><button id="mgFullBtn" class="mg-vid-btn" aria-label="বড় করে দেখুন"><i class="fas fa-expand"></i></button></div></div><div id="mgLightCap"></div><div id="mgZoomHint">দুই আঙুলে জুম করুন, টেনে সরান</div></div>
+<script>
+        // ---------- কোরআন শরীফ: এমদাদিয়া লাইব্রেরির নূরানী হাফেজী (১৫ লাইন) ----------
+        // পুরো মুসহাফ একই স্ক্যানের ৬১৪ পৃষ্ঠা (প্রচ্ছদ ১, সূরা ফাতিহা ২, শেষ পৃষ্ঠা ৬১১,
+        // খতমের দোয়া ৬১২, সূচীপত্র ৬১৩-৬১৪)। পৃষ্ঠাগুলো quran/ ফোল্ডারে প্যাক ফাইলে থাকে,
+        // দরকারের প্যাকটাই আসে, একবার এলে ফোনে জমা থাকে (অফলাইনেও পড়া যায়)।
+        var QURAN_TOTAL = 614;
+        var QURAN_PACK_SIZE = 24;
+        var QURAN_SURAHS = [
+            ['ফাতিহা',2],['বাকারা',3],['আলে ইমরান',51],['নিসা',78],['মায়িদা',107],['আনআম',129],
+            ['আরাফ',152],['আনফাল',178],['তওবা',188],['ইউনুস',209],['হুদ',222],['ইউসুফ',236],
+            ['রাদ',250],['ইবরাহিম',256],['হিজর',262],['নাহল',268],['বনী ইসরাইল',283],['কাহাফ',294],
+            ['মারইয়াম',306],['ত্বোয়া-হা',313],['আম্বিয়া',323],['হজ্জ',332],['মুমিনুন',343],['নূর',351],
+            ['ফুরকান',360],['শুআরা',367],['নামল',377],['কাসাস',386],['আনকাবুত',397],['রুম',405],
+            ['লুকমান',412],['সাজদা',416],['আহযাব',419],['সাবা',429],['ফাতির',435],['ইয়াসিন',441],
+            ['সাফফাত',446],['সোয়াদ',453],['যুমার',459],['মুমিন',468],['হা-মীম সাজদা',478],['শূরা',484],
+            ['যুখরুফ',490],['দুখান',496],['জাসিয়া',499],['আহকাফ',503],['মুহাম্মদ',507],['ফাতহ',512],
+            ['হুজুরাত',516],['কাফ',519],['যারিয়াত',521],['তূর',524],['নাজম',527],['কামার',529],
+            ['রাহমান',532],['ওয়াকিয়া',535],['হাদীদ',538],['মুজাদালা',543],['হাশর',546],['মুমতাহিনা',550],
+            ['সফ',552],['জুমুআ',554],['মুনাফিকুন',555],['তাগাবুন',557],['তালাক',559],['তাহরীম',561],
+            ['মুলক',563],['কলম',565],['হাক্কা',568],['মাআরিজ',570],['নূহ',572],['জিন',574],
+            ['মুযযাম্মিল',577],['মুদ্দাসসির',579],['কিয়ামা',581],['দাহর',583],['মুরসালাত',585],['নাবা',587],
+            ['নাযিআত',588],['আবাসা',590],['তাকভীর',591],['ইনফিতার',592],['মুতাফফিফীন',593],['ইনশিকাক',595],
+            ['বুরুজ',596],['তারিক',597],['আলা',598],['গাশিয়া',598],['ফাজর',599],['বালাদ',601],
+            ['শামস',601],['লাইল',602],['দোহা',603],['ইনশিরাহ',603],['তীন',604],['আলাক',604],
+            ['কদর',605],['বাইয়্যিনা',605],['যিলযাল',606],['আদিয়াত',606],['কারিয়া',607],['তাকাসুর',607],
+            ['আসর',608],['হুমাযা',608],['ফীল',608],['কুরাইশ',609],['মাউন',609],['কাওসার',609],
+            ['কাফিরুন',609],['নাসর',610],['লাহাব',610],['ইখলাস',610],['ফালাক',611],['নাস',611]
+        ];
+        var QURAN_PARAS = [2,23,43,63,83,103,122,143,163,183,202,223,243,262,283,303,323,343,363,382,403,423,443,463,483,503,523,543,563,587];
+        var __quranPage = 0;
+        var __quranPacks = {};
+        var __quranPackWait = {};
+        var __quranOpened = false;
+        function quranBn(n) {
+            return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; });
+        }
+        function quranSurahOf(page) {
+            if (page <= 1) return 'প্রচ্ছদ';
+            if (page === 612) return 'খতমের দোয়া';
+            if (page >= 613) return 'সূচীপত্র';
+            var name = '';
+            for (var i = 0; i < QURAN_SURAHS.length; i++) {
+                if (QURAN_SURAHS[i][1] <= page) name = 'সূরা ' + QURAN_SURAHS[i][0];
+            }
+            return name;
+        }
+        function quranPackNo(page) { return Math.floor((page - 1) / QURAN_PACK_SIZE); }
+        function quranFetchPack(no, attempt) {
+            if (__quranPacks[no]) return Promise.resolve(__quranPacks[no]);
+            if (__quranPackWait[no]) return __quranPackWait[no];
+            attempt = attempt || 0;
+            var url = 'quran/pack-' + (no < 10 ? '0' : '') + no + '.txt?v=98';
+            var p = fetch(url).then(function (res) {
+                if (!res.ok) throw new Error('pack ' + no);
+                return res.text();
+            }).then(function (txt) {
+                var pages = txt.split('\n').filter(function (x) { return x.length > 100; });
+                if (!pages.length) throw new Error('pack empty');
+                __quranPacks[no] = pages;
+                delete __quranPackWait[no];
+                return pages;
+            }).catch(function (err) {
+                delete __quranPackWait[no];
+                if (attempt < 2) {
+                    return new Promise(function (resolve) { setTimeout(resolve, 700 * (attempt + 1)); })
+                        .then(function () { return quranFetchPack(no, attempt + 1); });
+                }
+                throw err;
+            });
+            __quranPackWait[no] = p;
+            return p;
+        }
+        function quranShowPage(page) {
+            page = Math.max(1, Math.min(QURAN_TOTAL, page | 0));
+            __quranPage = page;
+            var img = document.getElementById('quranPageImg');
+            var loading = document.getElementById('quranLoading');
+            var stage = document.getElementById('quranStage');
+            if (stage) { stage.classList.remove('zoomed'); stage.scrollTop = 0; stage.scrollLeft = 0; }
+            document.getElementById('quranPosPage').textContent = 'পৃষ্ঠা ' + quranBn(page) + ' / ' + quranBn(QURAN_TOTAL);
+            document.getElementById('quranPosSurah').textContent = quranSurahOf(page);
+            document.getElementById('quranPrevBtn').disabled = page <= 1;
+            document.getElementById('quranNextBtn').disabled = page >= QURAN_TOTAL;
+            var slider = document.getElementById('quranSlider');
+            if (slider && +slider.value !== page) slider.value = page;
+            try { localStorage.setItem('madrasaQuranLastPage', String(page)); } catch (e) {}
+            quranUpdateHomeLast();
+            if (img) img.style.display = 'none';
+            if (loading) {
+                loading.style.display = 'block';
+                loading.innerHTML = '<span class="quran-spin"></span>পৃষ্ঠা ' + quranBn(page) + ' আসছে...';
+            }
+            var no = quranPackNo(page);
+            var idx = (page - 1) % QURAN_PACK_SIZE;
+            quranFetchPack(no).then(function (pages) {
+                if (__quranPage !== page) return;
+                if (!pages[idx]) throw new Error('page missing');
+                img.onload = function () {
+                    if (__quranPage !== page) return;
+                    img.style.display = 'block';
+                    if (loading) loading.style.display = 'none';
+                };
+                img.onerror = function () { quranPageError(page); };
+                img.alt = 'কোরআন শরীফ, পৃষ্ঠা ' + quranBn(page) + ', ' + quranSurahOf(page);
+                img.src = 'data:image/webp;base64,' + pages[idx];
+                // পাশের প্যাক আগেই এনে রাখা, যাতে পৃষ্ঠা উল্টাতে দেরি না হয়
+                if (page < QURAN_TOTAL) quranFetchPack(quranPackNo(page + 1)).catch(function () {});
+                if (page > 1) quranFetchPack(quranPackNo(page - 1)).catch(function () {});
+            }).catch(function () {
+                if (__quranPage === page) quranPageError(page);
+            });
+        }
+        function quranPageError(page) {
+            var img = document.getElementById('quranPageImg');
+            var loading = document.getElementById('quranLoading');
+            if (img) img.style.display = 'none';
+            if (loading) {
+                loading.style.display = 'block';
+                loading.innerHTML = 'পৃষ্ঠাটা আসেনি। ইন্টারনেট ঠিক আছে কিনা দেখুন।<br><br>' +
+                    '<button type="button" class="quran-btn acc-view-keep" onclick="quranShowPage(' + page + ')">আবার চেষ্টা করুন</button>';
+            }
+        }
+        function quranGoPage(page) {
+            var idx = document.getElementById('quranIndex');
+            if (idx) idx.classList.remove('open');
+            quranShowPage(page);
+            var stage = document.getElementById('quranStage');
+            if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function quranStep(dir) { quranShowPage(__quranPage + dir); }
+        var __quranSliderTimer = null;
+        function quranSliderMove(v) {
+            document.getElementById('quranPosPage').textContent = 'পৃষ্ঠা ' + quranBn(+v) + ' / ' + quranBn(QURAN_TOTAL);
+            document.getElementById('quranPosSurah').textContent = quranSurahOf(+v);
+            clearTimeout(__quranSliderTimer);
+            __quranSliderTimer = setTimeout(function () { quranShowPage(+v); }, 350);
+        }
+        function quranJumpInput() {
+            var el = document.getElementById('quranPageInput');
+            var raw = (el.value || '').replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
+            var n = parseInt(raw.replace(/[^0-9]/g, ''), 10);
+            if (!n || n < 1 || n > QURAN_TOTAL) {
+                el.value = '';
+                el.placeholder = '১ থেকে ' + quranBn(QURAN_TOTAL) + ' পর্যন্ত লিখুন';
+                el.focus();
+                return;
+            }
+            el.value = '';
+            quranGoPage(n);
+        }
+        function quranToggleIndex() {
+            var idx = document.getElementById('quranIndex');
+            if (idx) idx.classList.toggle('open');
+        }
+        function quranUpdateHomeLast() {
+            var el = document.getElementById('quranHomeLast');
+            if (!el) return;
+            var last = 0;
+            try { last = parseInt(localStorage.getItem('madrasaQuranLastPage') || '0', 10); } catch (e) {}
+            el.textContent = last > 1 ? 'শেষ পড়া: পৃষ্ঠা ' + quranBn(last) + ' (' + quranSurahOf(last) + ')' : '';
+        }
+        function loadQuranSharif() {
+            if (!__quranOpened) {
+                __quranOpened = true;
+                var grid = document.getElementById('quranSurahGrid');
+                if (grid && !grid.children.length) {
+                    grid.innerHTML = QURAN_SURAHS.map(function (s, i) {
+                        return '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(' + s[1] + ')">' +
+                            '<span>' + quranBn(i + 1) + '. সূরা ' + s[0] + '</span><span class="qp">পৃষ্ঠা ' + quranBn(s[1]) + '</span></button>';
+                    }).join('') +
+                    '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(612)"><span>খতমের দোয়া</span><span class="qp">পৃষ্ঠা ৬১২</span></button>' +
+                    '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(613)"><span>সূচীপত্র</span><span class="qp">পৃষ্ঠা ৬১৩</span></button>' +
+                    '<div class="quran-index-head" style="grid-column:1/-1;margin-top:.7rem">পারা সূচী</div>' +
+                    QURAN_PARAS.map(function (pg, i) {
+                        return '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(' + pg + ')">' +
+                            '<span>পারা ' + quranBn(i + 1) + '</span><span class="qp">পৃষ্ঠা ' + quranBn(pg) + '</span></button>';
+                    }).join('');
+                }
+                var stage = document.getElementById('quranStage');
+                if (stage) {
+                    var startX = null, startY = null, lastTap = 0;
+                    stage.addEventListener('touchstart', function (e) {
+                        if (e.touches.length === 1) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }
+                    }, { passive: true });
+                    stage.addEventListener('touchend', function (e) {
+                        if (startX === null || stage.classList.contains('zoomed')) { startX = null; return; }
+                        var t = e.changedTouches[0];
+                        var dx = t.clientX - startX, dy = t.clientY - startY;
+                        startX = null;
+                        // আরবি বইয়ের মতো: ডান দিকে টানলে পরের পৃষ্ঠা, বাম দিকে টানলে আগের পৃষ্ঠা
+                        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+                            quranStep(dx > 0 ? 1 : -1);
+                            return;
+                        }
+                        var now = Date.now();
+                        if (now - lastTap < 320 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+                            stage.classList.toggle('zoomed');
+                            lastTap = 0;
+                        } else {
+                            lastTap = now;
+                        }
+                    }, { passive: true });
+                    stage.addEventListener('dblclick', function () { stage.classList.toggle('zoomed'); });
+                }
+                document.addEventListener('keydown', function (e) {
+                    if (typeof currentTab === 'undefined' || currentTab !== 'quran-sharif') return;
+                    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+                    if (e.key === 'ArrowLeft') quranStep(1);
+                    if (e.key === 'ArrowRight') quranStep(-1);
+                });
+            }
+            var start = 1;
+            try {
+                var last = parseInt(localStorage.getItem('madrasaQuranLastPage') || '0', 10);
+                if (last >= 1 && last <= QURAN_TOTAL) start = last;
+            } catch (e) {}
+            quranShowPage(start);
+        }
+        quranUpdateHomeLast();
+    </script>
 </body>
     </html>

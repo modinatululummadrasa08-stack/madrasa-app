@@ -1004,9 +1004,9 @@
         /* পুরা স্ক্রিন পাঠক: ট্যাপে উপরে-নিচে বার, মাঝখানে শুধু পৃষ্ঠা */
         #tab-quran-sharif{position:fixed;inset:0;z-index:4000;background:#fff;padding:0!important;margin:0}
         .quran-reader{position:absolute;inset:0;background:#fff;overflow:hidden}
-        #tab-quran-sharif .quran-stage{position:absolute;inset:0;margin:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:#fff;touch-action:none}
-        #tab-quran-sharif .quran-stage.zoomed{overflow:auto;touch-action:pan-x pan-y}
-        #tab-quran-sharif .quran-stage img{width:100%;height:100%;object-fit:contain;background:#fff;will-change:transform}
+        #tab-quran-sharif .quran-stage{position:absolute;inset:0;margin:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:#fff;touch-action:none;display:flex;align-items:center;justify-content:center}
+        #tab-quran-sharif .quran-stage.zoomed{overflow:auto;touch-action:pan-x pan-y;display:block}
+        #tab-quran-sharif .quran-stage img{width:min(117.6vw,67.5vh);height:auto;max-width:none;flex:0 0 auto;background:#fff;will-change:transform}
         #tab-quran-sharif .quran-stage.zoomed img{width:200%;height:auto;max-width:none}
         #tab-quran-sharif .quran-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
         @keyframes quranTurnNext{from{transform:translateX(-70px);opacity:.35}to{transform:translateX(0);opacity:1}}

@@ -9850,6 +9850,27 @@
         var __quranTurnDir = 0;
         var __quranParaSel = 1;
         var __quranPreloaded = {};
+        var __quranShownPage = 0;
+        var __quranPrefetching = false;
+        // পুরো কোরআন শরীফ পিছনে পিছনে ফোনে নামিয়ে রাখা হয়, যাতে ডাটা অফ থাকলেও
+        // সব পৃষ্ঠা স্ক্রল হয়। একবার নামলে cache থেকে আসে, আবার নামে না।
+        function quranPrefetchAll() {
+            if (__quranPrefetching || !navigator.onLine) return;
+            __quranPrefetching = true;
+            var total = Math.ceil(QURAN_TOTAL / QURAN_PACK_SIZE);
+            var no = 0;
+            function next() {
+                if (no >= total) { __quranPrefetching = false; return; }
+                if (!navigator.onLine) { __quranPrefetching = false; return; }
+                var url = 'quran/pack-' + (no < 10 ? '0' : '') + no + '.txt?v=98';
+                no++;
+                fetch(url).then(function (r) { return r.ok ? r.text() : null; })
+                    .catch(function () { return null; })
+                    .then(function () { setTimeout(next, 60); });
+            }
+            next();
+        }
+        window.addEventListener('online', quranPrefetchAll);
         function quranBn(n) {
             return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; });
         }
@@ -9921,7 +9942,7 @@
         function quranTrackSet(dx, animate) {
             var track = document.getElementById('quranTrack');
             if (!track) return;
-            track.style.transition = animate ? 'transform .3s cubic-bezier(.22,.9,.28,1)' : 'none';
+            track.style.transition = animate ? 'transform .22s cubic-bezier(.22,.9,.28,1)' : 'none';
             track.style.transform = 'translate3d(calc(-50% + ' + dx + 'px),0,0)';
         }
         function quranNeighbor(imgId, page) {
@@ -9980,6 +10001,7 @@
                     img.classList.remove('quran-turn-next', 'quran-turn-prev');
                     if (__quranTurnDir) { void img.offsetWidth; img.classList.add(__quranTurnDir > 0 ? 'quran-turn-next' : 'quran-turn-prev'); __quranTurnDir = 0; }
                     img.style.visibility = 'visible';
+                    __quranShownPage = page;
                     if (loading) loading.style.display = 'none';
                 };
                 img.alt = 'কোরআন শরীফ, পৃষ্ঠা ' + quranBn(page) + ', ' + quranSurahOf(page);
@@ -9998,7 +10020,7 @@
                     if (probe.decode) probe.decode().catch(function () {});
                 }
                 // পাশের পৃষ্ঠা আগেই তৈরি করে রাখা, যাতে উল্টাতে আটকে না যায়
-                [page + 1, page - 1].forEach(function (np) {
+                [page + 1, page - 1, page + 2, page - 2, page + 3, page - 3].forEach(function (np) {
                     if (np < 1 || np > QURAN_TOTAL || __quranPreloaded[np]) return;
                     quranFetchPack(quranPackNo(np)).then(function (pk) {
                         var data = pk[(np - 1) % QURAN_PACK_SIZE];
@@ -10008,7 +10030,7 @@
                         __quranPreloaded[np] = im;
                         if (im.decode) im.decode().catch(function () {});
                         Object.keys(__quranPreloaded).forEach(function (k) {
-                            if (Math.abs(+k - __quranPage) > 2) delete __quranPreloaded[k];
+                            if (Math.abs(+k - __quranPage) > 4) delete __quranPreloaded[k];
                         });
                     }).catch(function () {});
                 });
@@ -10017,15 +10039,19 @@
             });
         }
         function quranPageError(page) {
+            // পৃষ্ঠা ফোনে না থাকলে আগের পৃষ্ঠাই থাকে, স্ক্রিন আটকে যায় না।
+            // নেট এলে পিছনে নামিয়ে রাখা হয়, তখন ওই পৃষ্ঠাও খুলবে।
             clearTimeout(window.__quranLoadingTimer);
-            var img = document.getElementById('quranPageImg');
             var loading = document.getElementById('quranLoading');
-            if (img) img.style.visibility = 'hidden';
-            if (loading) {
-                loading.style.display = 'block';
-                loading.innerHTML = 'পৃষ্ঠাটা আসেনি। ইন্টারনেট ঠিক আছে কিনা দেখুন।<br><br>' +
-                    '<button type="button" class="quran-btn acc-view-keep" onclick="quranShowPage(' + page + ')">আবার চেষ্টা করুন</button>';
+            if (loading) loading.style.display = 'none';
+            if (__quranShownPage && __quranShownPage !== page) {
+                __quranPage = __quranShownPage;
+                quranTrackSet(0, false);
+                quranSetNeighbors();
+                quranTopUpdate(__quranShownPage);
             }
+            quranPrefetchAll();
+            if (typeof showRefreshToast === 'function') showRefreshToast('এই পৃষ্ঠাটা এখনো ফোনে নামেনি, নেট চালু হলে নেমে যাবে');
         }
         function quranGoPage(page) {
             quranToggleIndex(false);
@@ -10142,6 +10168,20 @@
                     var img = document.getElementById('quranPageImg');
                     var pId = null, startX = 0, startY = 0, lastX = 0, lastT = 0, vel = 0;
                     var dragging = false, curDx = 0, animating = false, dragRaf = 0;
+                    var pendingDir = 0, pendingTimer = null;
+                    function finishTurn() {
+                        if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
+                        animating = false;
+                        if (!pendingDir) { quranTrackSet(0, false); return; }
+                        var dir = pendingDir; pendingDir = 0;
+                        var nb = document.getElementById(dir > 0 ? 'quranNextImg' : 'quranPrevImg');
+                        if (nb && nb.getAttribute('src') && img) {
+                            img.src = nb.getAttribute('src');
+                            img.style.visibility = 'visible';
+                        }
+                        __quranTurnDir = 0;
+                        quranShowPage(__quranPage + dir);
+                    }
                     var lastTap = 0, tapTimer = null;
                     function pageW() { return (img && img.offsetWidth) || stage.clientWidth || 1; }
                     function effDx(dx) {
@@ -10165,7 +10205,10 @@
                         }
                     }
                     stage.addEventListener('pointerdown', function (e) {
-                        if (animating || pId !== null) return;
+                        if (pId !== null) return;
+                        // দ্রুত টানলে আগের উল্টানো সঙ্গে সঙ্গে শেষ করে নতুন টান ধরা হয়,
+                        // যাতে প্রতিটা টানেই পৃষ্ঠা যায়, আটকে না থাকে।
+                        if (animating) finishTurn();
                         if (e.pointerType === 'mouse' && e.button !== 0) return;
                         pId = e.pointerId;
                         startX = lastX = e.clientX; startY = e.clientY;
@@ -10205,23 +10248,14 @@
                         dragging = false;
                         var dir = 0;
                         if (!cancelled) {
-                            if (curDx > 60 || (curDx > 25 && vel > 0.45)) dir = 1;
-                            else if (curDx < -60 || (curDx < -25 && vel < -0.45)) dir = -1;
+                            if (curDx > 50 || (curDx > 18 && vel > 0.3)) dir = 1;
+                            else if (curDx < -50 || (curDx < -18 && vel < -0.3)) dir = -1;
                         }
                         if (dir && (__quranPage + dir < 1 || __quranPage + dir > QURAN_TOTAL)) dir = 0;
                         animating = true;
+                        pendingDir = dir;
                         quranTrackSet(dir ? dir * pageW() : 0, true);
-                        setTimeout(function () {
-                            animating = false;
-                            if (!dir) { quranTrackSet(0, false); return; }
-                            var nb = document.getElementById(dir > 0 ? 'quranNextImg' : 'quranPrevImg');
-                            if (nb && nb.getAttribute('src') && img) {
-                                img.src = nb.getAttribute('src');
-                                img.style.visibility = 'visible';
-                            }
-                            __quranTurnDir = 0;
-                            quranShowPage(__quranPage + dir);
-                        }, 310);
+                        pendingTimer = setTimeout(finishTurn, 230);
                     }
                     stage.addEventListener('pointerup', function (e) { endPointer(e, false); });
                     stage.addEventListener('pointercancel', function (e) { endPointer(e, true); });
@@ -10240,6 +10274,7 @@
                 if (last >= 1 && last <= QURAN_TOTAL) start = last;
             } catch (e) {}
             quranShowPage(start);
+            setTimeout(quranPrefetchAll, 800);
         }
         quranUpdateHomeLast();
     </script>

@@ -1001,6 +1001,56 @@
         .quran-pos .qs{color:var(--th-soft);font-size:.92rem}
         .quran-hint{text-align:center;color:var(--th-muted);font-size:.85rem;margin-top:.55rem}
         .quran-slider{width:100%;margin-top:.7rem;accent-color:var(--th-accent)}
+        /* পুরা স্ক্রিন পাঠক: ট্যাপে উপরে-নিচে বার, মাঝখানে শুধু পৃষ্ঠা */
+        #tab-quran-sharif{position:fixed;inset:0;z-index:4000;background:#fff;padding:0!important;margin:0}
+        .quran-reader{position:absolute;inset:0;background:#fff;overflow:hidden}
+        #tab-quran-sharif .quran-stage{position:absolute;inset:0;margin:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:#fff;touch-action:none}
+        #tab-quran-sharif .quran-stage.zoomed{overflow:auto;touch-action:pan-x pan-y}
+        #tab-quran-sharif .quran-stage img{width:100%;height:100%;object-fit:contain;background:#fff;will-change:transform}
+        #tab-quran-sharif .quran-stage.zoomed img{width:200%;height:auto;max-width:none}
+        #tab-quran-sharif .quran-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+        @keyframes quranTurnNext{from{transform:translateX(-70px);opacity:.35}to{transform:translateX(0);opacity:1}}
+        @keyframes quranTurnPrev{from{transform:translateX(70px);opacity:.35}to{transform:translateX(0);opacity:1}}
+        .quran-turn-next{animation:quranTurnNext .28s ease-out}
+        .quran-turn-prev{animation:quranTurnPrev .28s ease-out}
+        .quran-topbar{position:absolute;top:0;left:0;right:0;z-index:5;background:#fff;display:flex;align-items:center;gap:.4rem;padding:.55rem .8rem calc(.55rem + env(safe-area-inset-top,0px));padding-top:calc(.55rem + env(safe-area-inset-top,0px));box-shadow:0 2px 14px rgba(0,0,0,.10);transform:translateY(-115%);transition:transform .25s ease}
+        .quran-bottombar{position:absolute;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.97);border-radius:1.1rem 1.1rem 0 0;box-shadow:0 -3px 18px rgba(0,0,0,.12);padding:1.15rem 1.1rem calc(1rem + env(safe-area-inset-bottom,0px));transform:translateY(115%);transition:transform .25s ease}
+        .quran-reader.bars-on .quran-topbar,.quran-reader.bars-on .quran-bottombar{transform:translateY(0)}
+        .quran-back{background:none;border:0;font-size:1.35rem;color:#14532d;cursor:pointer;padding:.35rem .5rem;line-height:1}
+        .quran-top-title{background:none;border:0;text-align:left;cursor:pointer;padding:.15rem .2rem;color:#1f2937;font-family:inherit}
+        .quran-top-surah{font-size:1.22rem;font-weight:600;line-height:1.25}
+        .quran-top-surah .qcaret{font-size:.8rem;color:#6b7280;margin-left:.35rem}
+        .quran-top-sub{font-size:.92rem;color:#6b7280;line-height:1.3}
+        .quran-scrub-bubble{position:absolute;bottom:calc(100% + .45rem);left:50%;transform:translate(-50%,6px);background:#065f46;color:#fff;font-weight:700;font-size:.98rem;padding:.42rem .95rem;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+        .quran-bottombar.scrubbing .quran-scrub-bubble{opacity:1;transform:translate(-50%,0)}
+        #tab-quran-sharif .quran-slider{-webkit-appearance:none;appearance:none;width:100%;height:15px;border-radius:999px;margin:0;outline:none;background:linear-gradient(to left,#7fc8a9 var(--fill,0%),#d9ede2 var(--fill,0%));cursor:pointer}
+        #tab-quran-sharif .quran-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:7px;height:38px;border-radius:4px;background:#079a5b;border:0;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+        #tab-quran-sharif .quran-slider::-moz-range-thumb{width:7px;height:38px;border-radius:4px;background:#079a5b;border:0;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+        .quran-sheet{position:absolute;inset:0;z-index:8;background:#f3f6f4;display:none;flex-direction:column}
+        .quran-sheet.open{display:flex}
+        .quran-sheet-head{background:#079a5b;color:#fff;text-align:center;font-size:1.55rem;font-weight:700;padding:1rem 3rem .95rem;position:relative;border-radius:0 0 1.2rem 1.2rem}
+        .quran-sheet-close{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:1.5rem;cursor:pointer;line-height:1;padding:.3rem}
+        .quran-sheet-tabs{display:flex;background:#fff;border-bottom:1px solid #e5e7eb}
+        .quran-sheet-tab{flex:1;background:none;border:0;font-family:inherit;font-size:1.18rem;padding:.85rem 0;color:#374151;cursor:pointer;border-bottom:3px solid transparent}
+        .quran-sheet-tab.active{color:#079a5b;font-weight:700;border-bottom-color:#079a5b}
+        .quran-sheet-body{flex:1;overflow-y:auto;padding:.9rem .8rem 1.4rem;-webkit-overflow-scrolling:touch}
+        .quran-surah-card{display:flex;align-items:center;gap:1rem;width:100%;text-align:left;background:#fff;border:0;border-radius:1rem;padding:.95rem 1.1rem;margin-bottom:.75rem;box-shadow:0 3px 12px rgba(0,0,0,.07);cursor:pointer;font-family:inherit}
+        .quran-surah-card.active{background:#dcf2e7}
+        .quran-surah-num{flex:0 0 auto;width:52px;height:52px;border:2.5px solid #079a5b;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:#14532d;font-weight:600}
+        .quran-surah-name{font-size:1.28rem;font-weight:600;color:#1f2937;line-height:1.3}
+        .quran-surah-ayah{font-size:.95rem;color:#9ca3af}
+        .quran-para-wrap{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;align-items:start}
+        .quran-para-col{background:#fff;border-radius:1rem;box-shadow:0 3px 12px rgba(0,0,0,.07);overflow:hidden}
+        .quran-para-col-head{background:#dcf2e7;text-align:center;font-size:1.15rem;font-weight:700;color:#14532d;padding:.85rem .4rem}
+        .quran-para-item{display:block;width:100%;background:none;border:0;font-family:inherit;text-align:center;padding:.95rem .4rem;cursor:pointer;border-radius:.9rem}
+        .quran-para-item.active{background:#cdeedd}
+        .quran-para-name{font-size:1.22rem;font-weight:600;color:#1f2937}
+        .quran-para-item.active .quran-para-name{color:#079a5b}
+        .quran-para-range{font-size:.92rem;color:#9ca3af}
+        .quran-para-pages{display:grid;grid-template-columns:1fr 1fr;padding:.5rem .4rem 1rem}
+        .quran-para-page{background:none;border:0;font-family:inherit;font-size:1.22rem;color:#374151;padding:.75rem 0;cursor:pointer;border-radius:.8rem}
+        .quran-para-page.active{background:#dcf2e7;color:#079a5b;font-weight:700}
+        @media (min-width:768px){.quran-sheet-body{max-width:760px;width:100%;margin:0 auto}.quran-bottombar{padding-left:max(1.1rem,calc(50% - 370px));padding-right:max(1.1rem,calc(50% - 370px))}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1510,34 +1560,38 @@
 
                     <!-- কোরআন শরীফ -->
                 <div id="tab-quran-sharif" class="tab-content hidden">
-                    <div class="quran-wrap">
-                        <div class="quran-hero">
-                            <div class="quran-hero-title">কোরআন শরীফ</div>
-                            <div class="quran-hero-sub">এমদাদিয়া লাইব্রেরি, চকবাজার, ঢাকা — নূরানী হাফেজী কোরআন শরীফ, ১৫ লাইন</div>
-                        </div>
-                        <div class="quran-tools">
-                            <button type="button" class="quran-btn acc-view-keep" onclick="quranToggleIndex()"><i class="fas fa-list"></i> সূরা সূচী</button>
-                            <button type="button" class="quran-btn quran-btn-soft acc-view-keep" onclick="quranGoPage(613)">সূচীপত্র</button>
-                            <div class="quran-pagejump">
-                                <input id="quranPageInput" type="text" inputmode="numeric" placeholder="পৃষ্ঠা নম্বর" aria-label="পৃষ্ঠা নম্বর" onkeydown="if(event.key==='Enter')quranJumpInput()">
-                                <button type="button" class="quran-btn acc-view-keep" onclick="quranJumpInput()">যান</button>
-                            </div>
-                        </div>
-                        <div class="quran-index" id="quranIndex">
-                            <div class="quran-index-head">সূরা সূচী — সূরার নামে চাপ দিলে সেই পৃষ্ঠা খুলবে</div>
-                            <div class="quran-surah-grid" id="quranSurahGrid"></div>
-                        </div>
+                    <div class="quran-reader" id="quranReader">
                         <div class="quran-stage" id="quranStage">
                             <div class="quran-loading" id="quranLoading"><span class="quran-spin"></span>পৃষ্ঠা আসছে...</div>
                             <img id="quranPageImg" alt="কোরআন শরীফের পৃষ্ঠা" draggable="false" style="display:none">
                         </div>
-                        <input class="quran-slider" id="quranSlider" type="range" min="1" max="614" step="1" value="1" aria-label="পৃষ্ঠা বাছাই" oninput="quranSliderMove(this.value)">
-                        <div class="quran-bar">
-                            <button type="button" class="quran-nav-btn acc-view-keep" id="quranNextBtn" onclick="quranStep(1)"><i class="fas fa-chevron-left"></i> পরের পৃষ্ঠা</button>
-                            <div class="quran-pos"><div id="quranPosPage">পৃষ্ঠা ১ / ৬১৪</div><div class="qs" id="quranPosSurah"></div></div>
-                            <button type="button" class="quran-nav-btn acc-view-keep" id="quranPrevBtn" onclick="quranStep(-1)">আগের পৃষ্ঠা <i class="fas fa-chevron-right"></i></button>
+                        <div class="quran-topbar">
+                            <button type="button" class="quran-back acc-view-keep" onclick="quranCloseReader()" aria-label="ফিরে যান"><i class="fas fa-chevron-left"></i></button>
+                            <button type="button" class="quran-top-title acc-view-keep" onclick="quranToggleIndex(true)" aria-label="সূচিপত্র খুলুন">
+                                <div class="quran-top-surah"><span id="quranTopSurah">সূরা আল ফাতিহা</span><span class="qcaret">▼</span></div>
+                                <div class="quran-top-sub" id="quranTopSub">পারা ১ • পৃষ্ঠা ১</div>
+                            </button>
                         </div>
-                        <div class="quran-hint">আঙুল টেনে পৃষ্ঠা উল্টান, দুইবার চাপ দিলে বড় হবে। শেষ পড়া পৃষ্ঠা মনে থাকবে, ইনশাআল্লাহ।</div>
+                        <div class="quran-bottombar" id="quranBottomBar">
+                            <div class="quran-scrub-bubble" id="quranScrubBubble">পৃষ্ঠা ১ • পারা ১</div>
+                            <input class="quran-slider" id="quranSlider" type="range" min="1" max="614" step="1" value="1" dir="rtl" aria-label="পৃষ্ঠা বাছাই">
+                        </div>
+                        <div class="quran-sheet" id="quranIndex">
+                            <div class="quran-sheet-head">সূচীপত্র<button type="button" class="quran-sheet-close acc-view-keep" onclick="quranToggleIndex(false)" aria-label="বন্ধ করুন">✕</button></div>
+                            <div class="quran-sheet-tabs">
+                                <button type="button" class="quran-sheet-tab active acc-view-keep" id="quranTabSurah" onclick="quranIndexTab('surah')">সূরাসমূহ</button>
+                                <button type="button" class="quran-sheet-tab acc-view-keep" id="quranTabPara" onclick="quranIndexTab('para')">পারা</button>
+                            </div>
+                            <div class="quran-sheet-body">
+                                <div id="quranSurahList"></div>
+                                <div id="quranParaWrap" style="display:none">
+                                    <div class="quran-para-wrap">
+                                        <div class="quran-para-col"><div class="quran-para-col-head">পারা সংখ্যা</div><div id="quranParaList"></div></div>
+                                        <div class="quran-para-col"><div class="quran-para-col-head" id="quranParaPagesHead">পারা ১ এর পৃষ্ঠা</div><div class="quran-para-pages" id="quranParaPages"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -9779,11 +9833,14 @@
             ['আসর',608],['হুমাযা',608],['ফীল',608],['কুরাইশ',609],['মাউন',609],['কাওসার',609],
             ['কাফিরুন',609],['নাসর',610],['লাহাব',610],['ইখলাস',610],['ফালাক',611],['নাস',611]
         ];
+        var QURAN_AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
         var QURAN_PARAS = [2,23,43,63,83,103,122,143,163,183,202,223,243,262,283,303,323,343,363,382,403,423,443,463,483,503,523,543,563,587];
         var __quranPage = 0;
         var __quranPacks = {};
         var __quranPackWait = {};
         var __quranOpened = false;
+        var __quranTurnDir = 0;
+        var __quranParaSel = 1;
         function quranBn(n) {
             return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; });
         }
@@ -9796,6 +9853,35 @@
                 if (QURAN_SURAHS[i][1] <= page) name = 'সূরা ' + QURAN_SURAHS[i][0];
             }
             return name;
+        }
+        function quranPrinted(page) { return page >= 2 && page <= 611 ? page - 1 : page; }
+        function quranParaOf(page) {
+            var para = 1;
+            for (var i = 0; i < QURAN_PARAS.length; i++) if (QURAN_PARAS[i] <= page) para = i + 1;
+            return para;
+        }
+        function quranSurahDisplay(name) {
+            if (name.indexOf('আলে ') === 0) return 'সূরা আল ' + name.slice(4);
+            if (name.indexOf('আল') === 0) return 'সূরা ' + name;
+            if (name.charAt(0) === 'ন') return 'সূরা আন ' + name;
+            return 'সূরা আল ' + name;
+        }
+        function quranTopUpdate(page) {
+            var t = document.getElementById('quranTopSurah');
+            var sub = document.getElementById('quranTopSub');
+            if (t) t.textContent = quranSurahOf(page).indexOf('সূরা ') === 0 ? quranSurahDisplay(quranSurahOf(page).slice(5)) : quranSurahOf(page);
+            if (sub) sub.textContent = 'পারা ' + quranBn(quranParaOf(page)) + ' • পৃষ্ঠা ' + quranBn(quranPrinted(page));
+            var slider = document.getElementById('quranSlider');
+            if (slider) {
+                if (+slider.value !== page) slider.value = page;
+                slider.style.setProperty('--fill', ((page - 1) / (QURAN_TOTAL - 1) * 100) + '%');
+            }
+            var bubble = document.getElementById('quranScrubBubble');
+            if (bubble) {
+                bubble.textContent = 'পৃষ্ঠা ' + quranBn(quranPrinted(page)) + ' • পারা ' + quranBn(quranParaOf(page));
+                var pct = (page - 1) / (QURAN_TOTAL - 1) * 100;
+                bubble.style.left = Math.max(14, Math.min(86, 100 - pct)) + '%';
+            }
         }
         function quranPackNo(page) { return Math.floor((page - 1) / QURAN_PACK_SIZE); }
         function quranFetchPack(no, attempt) {
@@ -9830,12 +9916,7 @@
             var loading = document.getElementById('quranLoading');
             var stage = document.getElementById('quranStage');
             if (stage) { stage.classList.remove('zoomed'); stage.scrollTop = 0; stage.scrollLeft = 0; }
-            document.getElementById('quranPosPage').textContent = 'পৃষ্ঠা ' + quranBn(page) + ' / ' + quranBn(QURAN_TOTAL);
-            document.getElementById('quranPosSurah').textContent = quranSurahOf(page);
-            document.getElementById('quranPrevBtn').disabled = page <= 1;
-            document.getElementById('quranNextBtn').disabled = page >= QURAN_TOTAL;
-            var slider = document.getElementById('quranSlider');
-            if (slider && +slider.value !== page) slider.value = page;
+            quranTopUpdate(page);
             try { localStorage.setItem('madrasaQuranLastPage', String(page)); } catch (e) {}
             quranUpdateHomeLast();
             if (img) img.style.display = 'none';
@@ -9850,6 +9931,9 @@
                 if (!pages[idx]) throw new Error('page missing');
                 img.onload = function () {
                     if (__quranPage !== page) return;
+                    img.style.transform = '';
+                    img.classList.remove('quran-turn-next', 'quran-turn-prev');
+                    if (__quranTurnDir) { void img.offsetWidth; img.classList.add(__quranTurnDir > 0 ? 'quran-turn-next' : 'quran-turn-prev'); __quranTurnDir = 0; }
                     img.style.display = 'block';
                     if (loading) loading.style.display = 'none';
                 };
@@ -9874,36 +9958,72 @@
             }
         }
         function quranGoPage(page) {
-            var idx = document.getElementById('quranIndex');
-            if (idx) idx.classList.remove('open');
+            quranToggleIndex(false);
             quranShowPage(page);
-            var stage = document.getElementById('quranStage');
-            if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
-        function quranStep(dir) { quranShowPage(__quranPage + dir); }
+        function quranStep(dir) {
+            var target = __quranPage + dir;
+            if (target < 1 || target > QURAN_TOTAL) return;
+            __quranTurnDir = dir;
+            quranShowPage(target);
+        }
+        function quranCloseReader() {
+            quranToggleIndex(false);
+            var reader = document.getElementById('quranReader');
+            if (reader) reader.classList.remove('bars-on');
+            switchTab('dashboard');
+        }
         var __quranSliderTimer = null;
         function quranSliderMove(v) {
-            document.getElementById('quranPosPage').textContent = 'পৃষ্ঠা ' + quranBn(+v) + ' / ' + quranBn(QURAN_TOTAL);
-            document.getElementById('quranPosSurah').textContent = quranSurahOf(+v);
+            // টানার সময় উপরে ছোট করে পৃষ্ঠা নম্বর আর পারা দেখায়
+            quranTopUpdate(+v);
+            var bar = document.getElementById('quranBottomBar');
+            if (bar) bar.classList.add('scrubbing');
             clearTimeout(__quranSliderTimer);
             __quranSliderTimer = setTimeout(function () { quranShowPage(+v); }, 350);
         }
-        function quranJumpInput() {
-            var el = document.getElementById('quranPageInput');
-            var raw = (el.value || '').replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
-            var n = parseInt(raw.replace(/[^0-9]/g, ''), 10);
-            if (!n || n < 1 || n > QURAN_TOTAL) {
-                el.value = '';
-                el.placeholder = '১ থেকে ' + quranBn(QURAN_TOTAL) + ' পর্যন্ত লিখুন';
-                el.focus();
-                return;
-            }
-            el.value = '';
-            quranGoPage(n);
+        function quranSliderDone(v) {
+            clearTimeout(__quranSliderTimer);
+            quranShowPage(+v);
+            setTimeout(function () {
+                var bar = document.getElementById('quranBottomBar');
+                if (bar) bar.classList.remove('scrubbing');
+            }, 650);
         }
-        function quranToggleIndex() {
+        function quranToggleIndex(open) {
             var idx = document.getElementById('quranIndex');
-            if (idx) idx.classList.toggle('open');
+            if (!idx) return;
+            if (open) { quranMarkIndex(); idx.classList.add('open'); }
+            else idx.classList.remove('open');
+        }
+        function quranIndexTab(which) {
+            document.getElementById('quranTabSurah').classList.toggle('active', which === 'surah');
+            document.getElementById('quranTabPara').classList.toggle('active', which === 'para');
+            document.getElementById('quranSurahList').style.display = which === 'surah' ? 'block' : 'none';
+            document.getElementById('quranParaWrap').style.display = which === 'para' ? 'block' : 'none';
+            if (which === 'para') quranSelectPara(quranParaOf(__quranPage || 2));
+        }
+        function quranParaRange(i) {
+            var from = QURAN_PARAS[i - 1];
+            var to = i < 30 ? QURAN_PARAS[i] - 1 : 611;
+            return [from, to];
+        }
+        function quranSelectPara(i) {
+            __quranParaSel = i;
+            var items = document.querySelectorAll('.quran-para-item');
+            items.forEach(function (el, k) { el.classList.toggle('active', k === i - 1); });
+            document.getElementById('quranParaPagesHead').textContent = 'পারা ' + quranBn(i) + ' এর পৃষ্ঠা';
+            var r = quranParaRange(i);
+            var html = '';
+            for (var pg = r[0]; pg <= r[1]; pg++) {
+                html += '<button type="button" class="quran-para-page acc-view-keep' + (pg === __quranPage ? ' active' : '') + '" onclick="quranGoPage(' + pg + ')">' + quranBn(quranPrinted(pg)) + '</button>';
+            }
+            document.getElementById('quranParaPages').innerHTML = html;
+        }
+        function quranMarkIndex() {
+            var cards = document.querySelectorAll('.quran-surah-card');
+            var cur = quranSurahOf(__quranPage || 2);
+            cards.forEach(function (el) { el.classList.toggle('active', el.getAttribute('data-surah') === cur); });
         }
         function quranUpdateHomeLast() {
             var el = document.getElementById('quranHomeLast');
@@ -9913,46 +10033,85 @@
             el.textContent = last > 1 ? 'শেষ পড়া: পৃষ্ঠা ' + quranBn(last) + ' (' + quranSurahOf(last) + ')' : '';
         }
         function loadQuranSharif() {
+            var reader = document.getElementById('quranReader');
+            if (reader) reader.classList.remove('bars-on');
             if (!__quranOpened) {
                 __quranOpened = true;
-                var grid = document.getElementById('quranSurahGrid');
-                if (grid && !grid.children.length) {
-                    grid.innerHTML = QURAN_SURAHS.map(function (s, i) {
-                        return '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(' + s[1] + ')">' +
-                            '<span>' + quranBn(i + 1) + '. সূরা ' + s[0] + '</span><span class="qp">পৃষ্ঠা ' + quranBn(s[1]) + '</span></button>';
+                var list = document.getElementById('quranSurahList');
+                if (list && !list.children.length) {
+                    list.innerHTML = QURAN_SURAHS.map(function (s, i) {
+                        return '<button type="button" class="quran-surah-card acc-view-keep" data-surah="সূরা ' + s[0] + '" onclick="quranGoPage(' + s[1] + ')">' +
+                            '<span class="quran-surah-num">' + quranBn(i + 1) + '</span>' +
+                            '<span><span class="quran-surah-name">' + quranSurahDisplay(s[0]) + '</span><br>' +
+                            '<span class="quran-surah-ayah">' + quranBn(QURAN_AYAHS[i]) + ' টি আয়াত</span></span></button>';
                     }).join('') +
-                    '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(612)"><span>খতমের দোয়া</span><span class="qp">পৃষ্ঠা ৬১২</span></button>' +
-                    '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(613)"><span>সূচীপত্র</span><span class="qp">পৃষ্ঠা ৬১৩</span></button>' +
-                    '<div class="quran-index-head" style="grid-column:1/-1;margin-top:.7rem">পারা সূচী</div>' +
-                    QURAN_PARAS.map(function (pg, i) {
-                        return '<button type="button" class="quran-surah-btn acc-view-keep" onclick="quranGoPage(' + pg + ')">' +
-                            '<span>পারা ' + quranBn(i + 1) + '</span><span class="qp">পৃষ্ঠা ' + quranBn(pg) + '</span></button>';
+                    '<button type="button" class="quran-surah-card acc-view-keep" onclick="quranGoPage(612)"><span class="quran-surah-num">✦</span><span><span class="quran-surah-name">খতমের দোয়া</span><br><span class="quran-surah-ayah">পৃষ্ঠা ৬১২</span></span></button>' +
+                    '<button type="button" class="quran-surah-card acc-view-keep" onclick="quranGoPage(613)"><span class="quran-surah-num">☰</span><span><span class="quran-surah-name">সূচীপত্র</span><br><span class="quran-surah-ayah">পৃষ্ঠা ৬১৩</span></span></button>';
+                    document.getElementById('quranParaList').innerHTML = QURAN_PARAS.map(function (pg, i) {
+                        var r = quranParaRange(i + 1);
+                        return '<button type="button" class="quran-para-item acc-view-keep" onclick="quranSelectPara(' + (i + 1) + ')">' +
+                            '<div class="quran-para-name">পারা ' + quranBn(i + 1) + '</div>' +
+                            '<div class="quran-para-range">পৃষ্ঠা ' + quranBn(quranPrinted(r[0])) + '-' + quranBn(quranPrinted(r[1])) + '</div></button>';
                     }).join('');
+                }
+                var slider = document.getElementById('quranSlider');
+                if (slider) {
+                    slider.addEventListener('input', function () { quranSliderMove(this.value); });
+                    slider.addEventListener('change', function () { quranSliderDone(this.value); });
+                    slider.addEventListener('pointerdown', function () {
+                        var bar = document.getElementById('quranBottomBar');
+                        if (bar) bar.classList.add('scrubbing');
+                        quranTopUpdate(+this.value);
+                    });
                 }
                 var stage = document.getElementById('quranStage');
                 if (stage) {
-                    var startX = null, startY = null, lastTap = 0;
+                    var startX = null, startY = null, lastTap = 0, tapTimer = null, dragging = false;
+                    var img = document.getElementById('quranPageImg');
                     stage.addEventListener('touchstart', function (e) {
-                        if (e.touches.length === 1) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }
+                        if (e.touches.length === 1) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; dragging = false; }
+                    }, { passive: true });
+                    stage.addEventListener('touchmove', function (e) {
+                        if (startX === null || stage.classList.contains('zoomed') || e.touches.length !== 1) return;
+                        var dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+                        if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                            dragging = true;
+                            if (img) { img.style.transition = 'none'; img.style.transform = 'translateX(' + dx + 'px)'; img.style.boxShadow = (dx > 0 ? '-18px' : '18px') + ' 0 32px rgba(0,0,0,.25)'; }
+                        }
                     }, { passive: true });
                     stage.addEventListener('touchend', function (e) {
-                        if (startX === null || stage.classList.contains('zoomed')) { startX = null; return; }
+                        if (startX === null) return;
                         var t = e.changedTouches[0];
                         var dx = t.clientX - startX, dy = t.clientY - startY;
                         startX = null;
-                        // আরবি বইয়ের মতো: ডান দিকে টানলে পরের পৃষ্ঠা, বাম দিকে টানলে আগের পৃষ্ঠা
-                        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-                            quranStep(dx > 0 ? 1 : -1);
+                        if (img) { img.style.transition = 'transform .22s ease'; img.style.boxShadow = ''; }
+                        // পৃষ্ঠা টান দিলে উল্টাবে: ডান দিকে টানলে পরের পৃষ্ঠা, বাম দিকে আগের পৃষ্ঠা
+                        if (!stage.classList.contains('zoomed') && Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                            if (img) img.style.transform = 'translateX(' + (dx > 0 ? '105%' : '-105%') + ')';
+                            var dir = dx > 0 ? 1 : -1;
+                            setTimeout(function () { quranStep(dir); }, 190);
                             return;
                         }
+                        if (img) img.style.transform = '';
+                        if (dragging) { dragging = false; return; }
+                        if (Math.abs(dx) > 14 || Math.abs(dy) > 14) return;
                         var now = Date.now();
-                        if (now - lastTap < 320 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+                        if (now - lastTap < 320) {
+                            clearTimeout(tapTimer);
                             stage.classList.toggle('zoomed');
                             lastTap = 0;
                         } else {
                             lastTap = now;
+                            tapTimer = setTimeout(function () {
+                                // একবার ট্যাপে উপরে-নিচের বার খোলে, আবার ট্যাপে লুকায়
+                                if (reader) reader.classList.toggle('bars-on');
+                            }, 330);
                         }
                     }, { passive: true });
+                    stage.addEventListener('click', function (e) {
+                        if (e.pointerType === 'touch' || 'ontouchstart' in window) return;
+                        if (reader) reader.classList.toggle('bars-on');
+                    });
                     stage.addEventListener('dblclick', function () { stage.classList.toggle('zoomed'); });
                 }
                 document.addEventListener('keydown', function (e) {
@@ -9960,6 +10119,7 @@
                     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
                     if (e.key === 'ArrowLeft') quranStep(1);
                     if (e.key === 'ArrowRight') quranStep(-1);
+                    if (e.key === 'Escape') quranCloseReader();
                 });
             }
             var start = 1;

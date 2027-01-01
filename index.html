@@ -1008,6 +1008,10 @@
         #tab-quran-sharif .quran-stage.zoomed{overflow:auto;touch-action:pan-x pan-y;display:block}
         #tab-quran-sharif .quran-stage img{width:min(117.6vw,67.5vh);height:auto;max-width:none;flex:0 0 auto;background:#fff;will-change:transform;transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
         #tab-quran-sharif .quran-stage.zoomed img{width:200%;height:auto;max-width:none}
+        .quran-track{position:absolute;top:0;bottom:0;left:50%;display:flex;align-items:center;will-change:transform;transform:translate3d(-50%,0,0)}
+        .quran-track img{flex:0 0 auto;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+        #tab-quran-sharif .quran-stage.zoomed .quran-track{position:static;transform:none!important}
+        #tab-quran-sharif .quran-stage.zoomed #quranNextImg,#tab-quran-sharif .quran-stage.zoomed #quranPrevImg{display:none}
         #tab-quran-sharif .quran-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
         @keyframes quranTurnNext{from{transform:translateX(-70px);opacity:.35}to{transform:translateX(0);opacity:1}}
         @keyframes quranTurnPrev{from{transform:translateX(70px);opacity:.35}to{transform:translateX(0);opacity:1}}
@@ -1563,7 +1567,11 @@
                     <div class="quran-reader" id="quranReader">
                         <div class="quran-stage" id="quranStage">
                             <div class="quran-loading" id="quranLoading"><span class="quran-spin"></span>পৃষ্ঠা আসছে...</div>
-                            <img id="quranPageImg" alt="কোরআন শরীফের পৃষ্ঠা" draggable="false" style="display:none">
+                            <div class="quran-track" id="quranTrack">
+                                <img id="quranNextImg" alt="" draggable="false" style="visibility:hidden">
+                                <img id="quranPageImg" alt="কোরআন শরীফের পৃষ্ঠা" draggable="false" style="visibility:hidden">
+                                <img id="quranPrevImg" alt="" draggable="false" style="visibility:hidden">
+                            </div>
                         </div>
                         <div class="quran-topbar">
                             <button type="button" class="quran-back acc-view-keep" onclick="quranCloseReader()" aria-label="ফিরে যান"><i class="fas fa-chevron-left"></i></button>
@@ -9910,6 +9918,30 @@
             __quranPackWait[no] = p;
             return p;
         }
+        function quranTrackSet(dx, animate) {
+            var track = document.getElementById('quranTrack');
+            if (!track) return;
+            track.style.transition = animate ? 'transform .3s cubic-bezier(.22,.9,.28,1)' : 'none';
+            track.style.transform = 'translate3d(calc(-50% + ' + dx + 'px),0,0)';
+        }
+        function quranNeighbor(imgId, page) {
+            var el = document.getElementById(imgId);
+            if (!el) return;
+            el.setAttribute('data-page', String(page));
+            if (page < 1 || page > QURAN_TOTAL) { el.removeAttribute('src'); el.style.visibility = 'hidden'; return; }
+            quranFetchPack(quranPackNo(page)).then(function (pages) {
+                if (el.getAttribute('data-page') !== String(page)) return;
+                var data = pages[(page - 1) % QURAN_PACK_SIZE];
+                if (!data) return;
+                var src = 'data:image/webp;base64,' + data;
+                if (el.getAttribute('src') !== src) el.src = src;
+                el.style.visibility = 'visible';
+            }).catch(function () {});
+        }
+        function quranSetNeighbors() {
+            quranNeighbor('quranNextImg', __quranPage + 1);
+            quranNeighbor('quranPrevImg', __quranPage - 1);
+        }
         function quranShowPage(page) {
             page = Math.max(1, Math.min(QURAN_TOTAL, page | 0));
             __quranPage = page;
@@ -9917,12 +9949,14 @@
             var loading = document.getElementById('quranLoading');
             var stage = document.getElementById('quranStage');
             if (stage) { stage.classList.remove('zoomed'); stage.scrollTop = 0; stage.scrollLeft = 0; }
+            quranTrackSet(0, false);
+            quranSetNeighbors();
             quranTopUpdate(page);
             try { localStorage.setItem('madrasaQuranLastPage', String(page)); } catch (e) {}
             quranUpdateHomeLast();
             // নতুন পৃষ্ঠা তৈরি না হওয়া পর্যন্ত আগের পৃষ্ঠাই থাকে, যাতে ঝলক/আটকে যাওয়া না হয়
             var hadPage = !!(img && img.getAttribute('src'));
-            if (img && !hadPage) img.style.display = 'none';
+            if (img && !hadPage) img.style.visibility = 'hidden';
             if (loading) {
                 loading.style.display = 'none';
                 clearTimeout(window.__quranLoadingTimer);
@@ -9945,7 +9979,7 @@
                     img.style.transform = '';
                     img.classList.remove('quran-turn-next', 'quran-turn-prev');
                     if (__quranTurnDir) { void img.offsetWidth; img.classList.add(__quranTurnDir > 0 ? 'quran-turn-next' : 'quran-turn-prev'); __quranTurnDir = 0; }
-                    img.style.display = 'block';
+                    img.style.visibility = 'visible';
                     if (loading) loading.style.display = 'none';
                 };
                 img.alt = 'কোরআন শরীফ, পৃষ্ঠা ' + quranBn(page) + ', ' + quranSurahOf(page);
@@ -9986,7 +10020,7 @@
             clearTimeout(window.__quranLoadingTimer);
             var img = document.getElementById('quranPageImg');
             var loading = document.getElementById('quranLoading');
-            if (img) img.style.display = 'none';
+            if (img) img.style.visibility = 'hidden';
             if (loading) {
                 loading.style.display = 'block';
                 loading.innerHTML = 'পৃষ্ঠাটা আসেনি। ইন্টারনেট ঠিক আছে কিনা দেখুন।<br><br>' +
@@ -10102,50 +10136,25 @@
                 }
                 var stage = document.getElementById('quranStage');
                 if (stage) {
-                    var startX = null, startY = null, lastTap = 0, tapTimer = null, dragging = false;
+                    // পৃষ্ঠা টানার সিস্টেম: আঙুলের সঙ্গে পৃষ্ঠা সরে, পাশের পৃষ্ঠা পাশাপাশি
+                    // দেখা যায়, ছেড়ে দিলে যেদিকে টানা হয়েছে ওইদিকের পৃষ্ঠাটাই খোলে।
+                    // ডান দিকে টানলে পরের পৃষ্ঠা, বাম দিকে টানলে আগের পৃষ্ঠা।
                     var img = document.getElementById('quranPageImg');
-                    stage.addEventListener('touchstart', function (e) {
-                        if (e.touches.length === 1) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; dragging = false; }
-                    }, { passive: true });
-                    stage.addEventListener('touchmove', function (e) {
-                        if (startX === null || stage.classList.contains('zoomed') || e.touches.length !== 1) return;
-                        var dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
-                        if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                            dragging = true;
-                            if (img) {
-                                img.style.transition = 'none';
-                                img.style.boxShadow = (dx > 0 ? '-18px' : '18px') + ' 0 32px rgba(0,0,0,.25)';
-                                window.__quranDragX = dx;
-                                if (!window.__quranDragRaf) {
-                                    window.__quranDragRaf = requestAnimationFrame(function () {
-                                        window.__quranDragRaf = 0;
-                                        img.style.transform = 'translate3d(' + window.__quranDragX + 'px,0,0)';
-                                    });
-                                }
-                            }
-                        }
-                    }, { passive: true });
-                    stage.addEventListener('touchend', function (e) {
-                        if (startX === null) return;
-                        var t = e.changedTouches[0];
-                        var dx = t.clientX - startX, dy = t.clientY - startY;
-                        startX = null;
-                        if (window.__quranDragRaf) { cancelAnimationFrame(window.__quranDragRaf); window.__quranDragRaf = 0; }
-                        if (img) { img.style.transition = 'transform .3s cubic-bezier(.22,.9,.28,1)'; img.style.boxShadow = ''; }
-                        // পৃষ্ঠা টান দিলে উল্টাবে: ডান দিকে টানলে পরের পৃষ্ঠা, বাম দিকে আগের পৃষ্ঠা
-                        if (!stage.classList.contains('zoomed') && Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                            if (img) img.style.transform = 'translateX(' + (dx > 0 ? '105%' : '-105%') + ')';
-                            var dir = dx > 0 ? 1 : -1;
-                            setTimeout(function () { quranStep(dir); }, 190);
-                            return;
-                        }
-                        if (img) img.style.transform = '';
-                        if (dragging) { dragging = false; return; }
-                        if (Math.abs(dx) > 14 || Math.abs(dy) > 14) return;
+                    var pId = null, startX = 0, startY = 0, lastX = 0, lastT = 0, vel = 0;
+                    var dragging = false, curDx = 0, animating = false, dragRaf = 0;
+                    var lastTap = 0, tapTimer = null;
+                    function pageW() { return (img && img.offsetWidth) || stage.clientWidth || 1; }
+                    function effDx(dx) {
+                        var w = pageW();
+                        if ((__quranPage >= QURAN_TOTAL && dx > 0) || (__quranPage <= 1 && dx < 0)) return dx * 0.35;
+                        return Math.max(-w, Math.min(w, dx));
+                    }
+                    function tapAt() {
                         var now = Date.now();
                         if (now - lastTap < 320) {
                             clearTimeout(tapTimer);
                             stage.classList.toggle('zoomed');
+                            if (!stage.classList.contains('zoomed')) quranTrackSet(0, false);
                             lastTap = 0;
                         } else {
                             lastTap = now;
@@ -10154,12 +10163,68 @@
                                 if (reader) reader.classList.toggle('bars-on');
                             }, 330);
                         }
-                    }, { passive: true });
-                    stage.addEventListener('click', function (e) {
-                        if (e.pointerType === 'touch' || 'ontouchstart' in window) return;
-                        if (reader) reader.classList.toggle('bars-on');
+                    }
+                    stage.addEventListener('pointerdown', function (e) {
+                        if (animating || pId !== null) return;
+                        if (e.pointerType === 'mouse' && e.button !== 0) return;
+                        pId = e.pointerId;
+                        startX = lastX = e.clientX; startY = e.clientY;
+                        lastT = performance.now(); vel = 0;
+                        dragging = false; curDx = 0;
                     });
-                    stage.addEventListener('dblclick', function () { stage.classList.toggle('zoomed'); });
+                    stage.addEventListener('pointermove', function (e) {
+                        if (e.pointerId !== pId || stage.classList.contains('zoomed')) return;
+                        var dx = e.clientX - startX, dy = e.clientY - startY;
+                        if (!dragging) {
+                            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                                dragging = true;
+                                try { stage.setPointerCapture(pId); } catch (err) {}
+                            } else return;
+                        }
+                        e.preventDefault();
+                        var now = performance.now();
+                        if (now > lastT) vel = (e.clientX - lastX) / (now - lastT);
+                        lastX = e.clientX; lastT = now;
+                        curDx = effDx(dx);
+                        if (!dragRaf) {
+                            dragRaf = requestAnimationFrame(function () {
+                                dragRaf = 0;
+                                quranTrackSet(curDx, false);
+                            });
+                        }
+                    });
+                    function endPointer(e, cancelled) {
+                        if (e.pointerId !== pId) return;
+                        pId = null;
+                        var dx = e.clientX - startX, dy = e.clientY - startY;
+                        if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+                        if (!dragging) {
+                            if (!cancelled && Math.abs(dx) <= 14 && Math.abs(dy) <= 14) tapAt();
+                            return;
+                        }
+                        dragging = false;
+                        var dir = 0;
+                        if (!cancelled) {
+                            if (curDx > 60 || (curDx > 25 && vel > 0.45)) dir = 1;
+                            else if (curDx < -60 || (curDx < -25 && vel < -0.45)) dir = -1;
+                        }
+                        if (dir && (__quranPage + dir < 1 || __quranPage + dir > QURAN_TOTAL)) dir = 0;
+                        animating = true;
+                        quranTrackSet(dir ? dir * pageW() : 0, true);
+                        setTimeout(function () {
+                            animating = false;
+                            if (!dir) { quranTrackSet(0, false); return; }
+                            var nb = document.getElementById(dir > 0 ? 'quranNextImg' : 'quranPrevImg');
+                            if (nb && nb.getAttribute('src') && img) {
+                                img.src = nb.getAttribute('src');
+                                img.style.visibility = 'visible';
+                            }
+                            __quranTurnDir = 0;
+                            quranShowPage(__quranPage + dir);
+                        }, 310);
+                    }
+                    stage.addEventListener('pointerup', function (e) { endPointer(e, false); });
+                    stage.addEventListener('pointercancel', function (e) { endPointer(e, true); });
                 }
                 document.addEventListener('keydown', function (e) {
                     if (typeof currentTab === 'undefined' || currentTab !== 'quran-sharif') return;
